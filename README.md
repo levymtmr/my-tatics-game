@@ -5,3 +5,5 @@ Selecione um aliado pelo toque ou direcional e A. Escolha Mover, Ataque normal, 
 Abra game/project.godot no Godot 4.5.1. No computador de desenvolvimento, bash build.sh usa o ambiente local indicado em env.sh e requer a chave privada original em .local. Em outro ambiente configure os caminhos do SDK, JDK e modelos ou use o editor com assinatura própria para uma instalação independente.
 
 Para publicar, incremente version/code no preset e o limite data.code em main.gd, atualize a versão no projeto e preset, gere o APK e inclua o arquivo assinado com git add -f apk/brasas-VERSÃO.apk. Envie o commit à main. O workflow cria a tag vVERSÃO. O GitHub Actions publica a release com o APK, SHA-256 e update.json.
+
+[Histórico de versões](CHANGELOG.md)

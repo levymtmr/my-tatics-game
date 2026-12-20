@@ -2,7 +2,7 @@ name: Publicar APK
 on:
   push:
     branches: [main]
-    paths: ['apk/*.apk']
+    paths: ['apk/*.apk', 'CHANGELOG.md']
 permissions:
   contents: write
 jobs:
@@ -14,9 +14,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(sed -n 's|^config/version="\(.*\)"|\1|p' game/project.godot)
-          if gh release view "v$version" >/dev/null 2>&1; then exit 0; fi
           cp "apk/brasas-$version.apk" brasas.apk
           sha256sum brasas.apk > brasas.apk.sha256
           code=$(sed -n 's/^version\/code=//p' game/export_presets.cfg)
           printf '{"code":%s,"version":"%s"}\n' "$code" "$version" >update.json
-          gh release create "v$version" brasas.apk brasas.apk.sha256 update.json --target "$GITHUB_SHA" --title "Brasas Táticas $version" --notes "Android ARM64. Abra brasas.apk e confirme a instalação."
+          awk -v v="$version" '$1=="##"{show=($2==v);next} show && NF {print}' CHANGELOG.md > notas.md
+          test -s notas.md
+          printf '\nAndroid ARM64. Abra brasas.apk e confirme a atualização sem desinstalar.\n' >> notas.md
+          if gh release view "v$version" >/dev/null 2>&1; then
+            gh release edit "v$version" --notes-file notas.md
+            exit 0
+          fi
+          gh release create "v$version" brasas.apk brasas.apk.sha256 update.json --target "$GITHUB_SHA" --title "Brasas Táticas $version" --notes-file notas.md
