@@ -2,6 +2,8 @@ name: Publicar APK
 on:
   push:
     tags: ['v*']
+    branches: [main]
+    paths: ['apk/*.apk', '.github/workflows/release.yml']
 permissions:
   contents: write
 jobs:
@@ -12,9 +14,11 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=${GITHUB_REF_NAME#v}
+          version=$(sed -n 's|^config/version="\(.*\)"|\1|p' game/project.godot)
+          git ls-remote --exit-code origin "refs/tags/v$version" || exit 0
+          if gh release view "v$version" >/dev/null 2>&1; then exit 0; fi
           cp "apk/brasas-$version.apk" brasas.apk
           sha256sum brasas.apk > brasas.apk.sha256
           code=$(sed -n 's/^version\/code=//p' game/export_presets.cfg)
           printf '{"code":%s,"version":"%s"}\n' "$code" "$version" >update.json
-          gh release create "$GITHUB_REF_NAME" brasas.apk brasas.apk.sha256 update.json --verify-tag --title "Brasas Táticas $version" --notes "Android ARM64. Abra brasas.apk e confirme a instalação."
+          gh release create "v$version" brasas.apk brasas.apk.sha256 update.json --verify-tag --title "Brasas Táticas $version" --notes "Android ARM64. Abra brasas.apk e confirme a instalação."
