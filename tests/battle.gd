@@ -14,7 +14,12 @@ func button(b,key=JOY_BUTTON_A):
 func run():
 	var b=load("res://main.tscn").instantiate()
 	root.add_child(b)
+	b.career=b.Career.new()
+	b.career.path="user://test-battle.cfg"
+	b.reset_battle()
 	touch(b,b.menu_rect(0).get_center())
+	touch(b,b.menu_rect(0).get_center())
+	touch(b,b.menu_rect(6).get_center())
 	assert(b.mode=="select")
 	touch(b,b.screen(b.army[2].p))
 	assert(b.turn==2 and b.mode=="actions")
@@ -32,7 +37,7 @@ func run():
 	touch(b,b.screen(b.army[0].p))
 	touch(b,b.CONFIRM.get_center())
 	while b.locked:await process_frame
-	assert(b.army[0].hp==13 and b.army[2].energy==1)
+	assert(b.army[0].hp==13 and b.army[2].mp==7)
 	for i in 300:
 		if b.result!="":break
 		if b.turn<3:
@@ -56,7 +61,7 @@ func run():
 				while b.locked:await process_frame
 			if b.target(victim):
 				button(b,JOY_BUTTON_DPAD_DOWN)
-				if u.energy:
+				if u.mp>=4:
 					button(b,JOY_BUTTON_DPAD_DOWN)
 					button(b)
 				button(b)

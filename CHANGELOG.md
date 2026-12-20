@@ -1,5 +1,15 @@
 # Histórico de Brasas Táticas
 
+## 0.6.0
+
+- Campanha com cinco missões rejogáveis, formações diferentes e uma batalha final contra a Imperatriz.
+- Escolha três dos seis aliados. Naraí luta com os punhos, Zahir manipula areia e Yuna usa gelo.
+- Touro, Corvo e Imperatriz entram para o Clã Rubro com Abalo de Bronze, Plumas da Noite e Lua Escarlate.
+- Jutsus custam de 4 a 8 MP. Ataques normais recuperam 3 MP e Aguardar recupera 6 MP.
+- Lanternas adjacentes restauram mais 3 MP ao agir. Bordos adjacentes reduzem em 1 o dano à distância. Selecione o obstáculo para consultar seu efeito.
+- Cada vitória aumenta o nível dos três participantes até o nível 10. Cada nível concede 1 PV e 2 MP adicionais. As três primeiras vitórias de cada ninja concedem um ponto de domínio por vitória.
+- No dojo, fortaleça os jutsus próprios ou aprenda Ecos da Brasa ou Esfera do Vendaval conforme o ninja. O progresso fica salvo no aparelho entre missões.
+
 ## 0.5.0
 
 - Campo ampliado na tela, com as mesmas 49 casas e alvos de toque maiores no piso.

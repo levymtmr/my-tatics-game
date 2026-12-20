@@ -4,7 +4,7 @@ const GOLD=Color("ffcf79")
 const BLUE=Color("65ebde")
 const RED=Color("ff806d")
 const DIR=[Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]
-const ROCK=[Vector2i(2,2),Vector2i(4,4),Vector2i(3,1),Vector2i(3,5)]
+var ROCK=[]
 var army=[]
 var turn=0
 var round_no=1
@@ -16,15 +16,138 @@ var update="Atualizações"
 var url=""
 var busy=false
 
+const Career=preload("res://career.gd")
+const CLANS=preload("res://clans.png")
+const PAGES=["missions","party","dojo","train"]
+var career=Career.new()
+var saved=true
+
 func _ready():
+	career.load_data()
 	reset_battle()
 
 func reset_battle():
-	for i in 6:
-		var k=i%3
-		var hp=[14,9,10][k]
-		army.append({"energy":2,"p":Vector2i(1 if i<3 else 5,[3,5,1][k]),"hp":hp,"max":hp,"kind":k,"title":["Guardião","Arqueira","Oráculo"][k],"reach":[1,3,2][k],"power":[5,3,4][k],"red":i>=3})
+	army.clear()
+	turn=0
+	round_no=1
+	result=""
+	spent.clear()
+	ROCK=career.stones()
+	for k in career.party:
+		var ally=career.fighter(k)
+		ally.p=Vector2i(1,[3,5,1][army.size()])
+		army.append(ally)
+	var slots=[Vector2i(5,3),Vector2i(5,5),Vector2i(5,1),Vector2i(6,2),Vector2i(6,4)]
+	for k in Career.WAVES[career.mission]:
+		var enemy=career.fighter(k,true)
+		enemy.p=slots[army.size()-3]
+		army.append(enemy)
 	begin()
+
+func page_options():
+	match mode:
+		"missions":return Career.MAPS+["Voltar"]
+		"party":return Career.NAMES+["Iniciar missão","Voltar"]
+		"dojo":return Career.NAMES+["Voltar"]
+		"train":return [ARTS[Career.BASIC[career.student]],ARTS[Career.SPECIAL[career.student]],"Arte compartilhada","Voltar"]
+	return []
+
+func page_rect(i):
+	if mode=="missions":
+		if i==5:return Rect2(72,599,245,72)
+		return Rect2(72,129+89*i,555,79)
+	if mode=="train":return Rect2(625,162+i*110,629,97)
+	if i<6:return Rect2(71+(i%3)*411,116+int(i/3)*209,397,196)
+	if mode=="party" and i==6:return Rect2(923,578,366,84)
+	return Rect2(71,578,204,84)
+
+func page_choose():
+	match mode:
+		"missions":
+			if choice==5:open("home")
+			elif choice<=career.clears:
+				career.mission=choice
+				open("party")
+			else:hint="Vença a missão anterior"
+		"party":
+			if choice==7:open("missions")
+			elif choice==6:
+				if career.party.size()!=3:
+					hint="Selecione três ninjas"
+					return
+				saved=career.save()
+				reset_battle()
+				open("select")
+			elif choice in career.party:
+				career.party.erase(choice)
+				hint=""
+			elif career.party.size()<3:
+				career.party.append(choice)
+				hint=""
+			else:hint="Retire um ninja para trocar"
+		"dojo":
+			if choice==6:open("home")
+			else:
+				career.student=choice
+				open("train")
+		"train":
+			if choice==3:open("dojo")
+			elif career.training[career.student]&(1<<choice):hint="Técnica já dominada"
+			elif career.points(career.student)<=0:hint="Vença uma missão com este ninja"
+			else:
+				saved=career.learn(choice)
+				hint="Domínio adquirido" if saved else "Falha ao salvar"
+
+func page_draw():
+	box(39,25,1282,671,Color("111829ed"))
+	box(39,25,1282,4,GOLD)
+	var titles=["Missões   /   %d de 5 concluídas"%career.clears,"Equipe   /   "+Career.MAPS[career.mission],"Dojo   /   Escolha um ninja","Carreira   /   "+Career.NAMES[career.student]]
+	label(72,84,titles[PAGES.find(mode)],35,GOLD)
+	for i in options().size():
+		var r=page_rect(i)
+		var p=r.position
+		var active=choice==i
+		draw_rect(r,Color("773426") if active else Color("222d42"))
+		draw_rect(r,GOLD if active else Color("746153"),false,2)
+		if mode in ["party","dojo"] and i<6:
+			var w=career.fighter(i)
+			var on_team=i in career.party and mode=="party"
+			if on_team:box(p.x,p.y,7,196,BLUE)
+			ninja(w,Rect2(p+Vector2(8,18),Vector2(154,154)))
+			label(p.x+170,p.y+44,w.title,27,GOLD)
+			label(p.x+170,p.y+78,"%s  ·  Nv. %d"%[Career.ROLES[i],career.level(i)],19)
+			label(p.x+170,p.y+112,"%d PV   %d MP"%[w.hp,w.mp],19)
+			var tagline="Equipe  ·  %d"%(career.party.find(i)+1) if on_team else "Disponível"
+			if mode=="dojo":tagline="%s  ·  %d pt"%[career.rank(i),career.points(i)]
+			label(p.x+170,p.y+164,tagline,18,BLUE)
+		elif mode=="missions" and i<5:
+			label(p.x+20,p.y+48,"%02d    %s"%[i+1,Career.MAPS[i]],24)
+			label(p.x+391,p.y+47,"Concluída" if i<career.clears else ("Disponível" if i==career.clears else "Bloqueada"),18,BLUE if i<=career.clears else GOLD)
+		elif mode=="train" and i<3:
+			var k=career.student
+			var shared=ARTS[shared_id(k)]
+			var lesson=shared if i==2 else options()[i]
+			label(p.x+19,p.y+37,lesson,25,GOLD)
+			label(p.x+19,p.y+72,["+2 de dano no jutsu base","+2 de dano no jutsu avançado","Aprender técnica extra  ·  7 MP"][i],19)
+			label(p.x+473,p.y+39,"Dominado" if career.training[k]&(1<<i) else "1 ponto",18,BLUE)
+		else:label(p.x+23,p.y+r.size.y/2+9,options()[i],24)
+	if mode=="missions":
+		var m=mini(choice,4)
+		label(696,171,"CLÃ RUBRO   /   %d inimigos"%Career.WAVES[m].size(),23,GOLD)
+		for j in Career.WAVES[m].size():
+			ninja(career.fighter(Career.WAVES[m][j],true),Rect2(666+j%3*191,196+int(j/3)*170,169,169))
+		label(682,585,"Lanterna adjacente   +3 MP ao agir",21,GOLD)
+		label(682,624,"Árvore adjacente   −1 dano à distância",21,BLUE)
+		label(341,646,hint,19,RED)
+	elif mode=="train":
+		var k=career.student
+		ninja(career.fighter(k),Rect2(132,127,345,345))
+		label(100,520,"%s   ·   Nível %d   ·   %d vitórias"%[career.rank(k),career.level(k),career.wins[k]],22)
+		label(100,563,"Pontos de domínio   %d"%career.points(k),24,BLUE)
+		label(100,614,hint if hint!="" else "Um ponto por vitória, até três.",21,GOLD)
+	else:
+		label(311,616,hint if hint!="" else ("Toque para trocar   ·   %d/3"%career.party.size() if mode=="party" else "Vença missões para dominar jutsus."),22,GOLD)
+		if mode=="party":label(311,650,"A ordem define a posição inicial.",18)
 
 func unit(p):
 	for u in army:
@@ -88,14 +211,18 @@ func begin():
 
 func finish(v=null):
 	var u=army[turn]
-	normal=mode=="basic" or (u.red and u.energy==0)
+	normal=mode=="basic" or (u.red and u.mp<4)
+	if u.red:skill=ENEMY_SKILLS[u.kind]
+	if v and not normal and u.mp<cost(skill):return
 	hits.clear()
-	u.energy=clampi(u.energy+(1 if normal or not v else (-2 if mode=="ultimate" else -1)),0,2)
+	var gain=6 if not v else (3 if normal else -cost(skill))
+	if near_object(u.p,false):gain+=3
+	u.mp=clampi(u.mp+gain,0,u.maxmp)
 	logline=u.title+" aguardou"
 	if v:
 		locked=true
 		foe=v
-		art=3 if v.red==u.red else u.kind+(4 if mode=="ultimate" else 0)
+		art=0 if normal else skill
 		logline="Ataque normal" if normal else ARTS[art]
 		hits=calculate(v)
 		delta_hp=hits[army.find(v)]
@@ -109,11 +236,12 @@ func finish(v=null):
 	for side in [true,false]:
 		if not army.any(func(a):return a.hp>0 and a.red==side):
 			result="Vitória" if side else "Derrota"
+			if side:saved=career.award()
 			open("end")
 			return
 	spent.append(turn)
 	var next=-1
-	for i in 6:
+	for i in army.size():
 		if army[i].hp>0 and i not in spent:
 			next=i
 			break
@@ -146,7 +274,7 @@ func check_update():
 			var data=JSON.parse_string(r[3].get_string_from_utf8())
 			if data is Dictionary and data.has("code"):
 				update="Versão atual"
-				if int(data.code)>5:
+				if int(data.code)>6:
 					url="https://github.com/levymtmr/my-tatics-game/releases/latest/download/brasas.apk"
 					update="Baixar atualização"
 	req.queue_free()
@@ -158,7 +286,7 @@ var choice=0
 var spent=[]
 var hint=""
 var clock=0.0
-const MENUS=["home","help","actions","skills","pause","end"]
+const MENUS=["missions","party","dojo","train","home","help","actions","skills","pause","end"]
 const AIM=["basic","spell","heal","ultimate"]
 const INK=Color("141824f5")
 const BACK=Rect2(1110,628,194,71)
@@ -175,22 +303,23 @@ func open(page):
 	queue_redraw()
 
 func options():
+	if mode in PAGES:return page_options()
 	var u=army[turn]
 	match mode:
-		"home":return ["Iniciar batalha","Como jogar",update]
+		"home":return ["Campanha","Dojo de jutsus","Como jogar",update]
 		"help":return ["Voltar"]
 		"pause":return ["Continuar","Menu inicial"]
-		"end":return ["Jogar novamente","Menu inicial"]
-		"actions":return ["Mover" if u.p==start else "Desfazer movimento","Ataque normal","Jutsus  ·  %d/2"%u.energy,"Aguardar","Voltar"]
+		"end":return ["Missões" if result=="Vitória" else "Tentar novamente","Menu inicial"]
+		"actions":return ["Mover" if u.p==start else "Desfazer movimento","Ataque normal","Jutsus  ·  %d MP"%u.mp,"Aguardar","Voltar"]
 		"skills":
-			var names=[ARTS[u.kind]]
-			if u.kind==2:names.append(ARTS[3])
-			names.append(ARTS[u.kind+4])
+			var names=[]
+			for id in skills(u):names.append(ARTS[id])
 			return names+["Voltar"]
 	return []
 
 func menu_rect(i):
-	if mode=="home":return Rect2(108,328+i*89,370,74)
+	if mode in PAGES:return page_rect(i)
+	if mode=="home":return Rect2(108,308+i*78,370,68)
 	if mode=="help":return Rect2(165,545,300,72)
 	if mode in ["end","pause"]:return Rect2(500,327+i*88,360,74)
 	return Rect2(58 if screen(army[turn].p).x>=680 else 982,211+i*79,320,73)
@@ -204,6 +333,9 @@ func allowed(v):
 
 func back():
 	match mode:
+		"party":open("missions")
+		"missions","dojo":open("home")
+		"train":open("dojo")
 		"help":open("home")
 		"select":open("pause")
 		"pause":open("select")
@@ -216,16 +348,25 @@ func back():
 		"end":get_tree().reload_current_scene()
 
 func choose():
+	if mode in PAGES:
+		page_choose()
+		return
 	var u=army[turn]
 	match mode:
 		"home":
-			if choice==0:open("select")
-			elif choice==1:open("help")
+			if choice==0:
+				open("missions")
+				choice=mini(4,career.clears)
+			elif choice==1:open("dojo")
+			elif choice==2:open("help")
 			else:check_update()
 		"help":back()
 		"pause","end":
 			if choice==1:get_tree().reload_current_scene()
 			elif mode=="pause":open("select")
+			elif result=="Vitória":
+				open("missions")
+				choice=mini(4,career.clears)
 			else:
 				army.clear()
 				round_no=1
@@ -243,18 +384,42 @@ func choose():
 					else:open("move")
 				1:aim("basic")
 				2:
-					if u.energy>0:open("skills")
-					else:hint="Ataque ou aguarde para recuperar energia"
+					open("skills")
 				3:finish()
 				4:back()
 		"skills":
 			if choice==options().size()-1:back()
-			elif choice==options().size()-2:
-				if u.energy<2:hint="São necessários 2 pontos de energia"
-				else:aim("ultimate")
-			else:aim("spell" if choice==0 else "heal")
+			else:
+				var id=skills(u)[choice]
+				if u.mp<cost(id):hint="MP insuficiente · Ataque ou aguarde"
+				else:
+					skill=id
+					aim("heal" if id==3 else ("spell" if choice==0 else "ultimate"))
+
+const ENEMY_SKILLS=[0,1,2,13,14,15]
+var skill=0
+
+func shared_id(k):
+	return 6 if k in [0,1,3] else 4
+
+func skills(u):
+	var k=u.kind
+	var ids=[Career.BASIC[k]]
+	if k==2:ids.append(3)
+	ids.append(Career.SPECIAL[k])
+	if career.training[k]&4:ids.append(shared_id(k))
+	return ids
+
+func cost(id):
+	return [4,4,4,5,7,7,7,4,5,4,8,7,7,4,4,4][id]
+
+func near_object(p,tree):
+	for stone in ROCK:
+		if (stone.x==3)==tree and distance(stone,p)==1:return true
+	return false
 
 func aim(page):
+	if page=="heal":skill=3
 	open(page)
 	for v in army:
 		if allowed(v):
@@ -265,11 +430,16 @@ func aim(page):
 func confirm():
 	var v=unit(cursor)
 	if mode=="select":
-		if v and not v.red and army.find(v) not in spent:
+		if cursor in ROCK:
+			hint="Bordo · −1 dano à distância nas casas vizinhas" if cursor.x==3 else "Lanterna · +3 MP ao agir nas casas vizinhas"
+		elif v and not v.red and army.find(v) not in spent:
 			turn=army.find(v)
 			begin()
 			open("actions")
-		elif v:hint="%s  ·  %d/%d PV  ·  %s"%[v.title,v.hp,v.max,"Clã Rubro" if v.red else "Já agiu"]
+		elif v:
+			var detail=ARTS[ENEMY_SKILLS[v.kind]] if v.red else "Já agiu"
+			hint="%s   %d PV   %d MP   ·   %s"%[v.title,v.hp,v.mp,detail]
+		else:hint=""
 	elif mode=="move":
 		if cursor in moves():
 			await jump(cursor)
@@ -327,7 +497,9 @@ func _input(e):
 	if cmd==5 or (cmd==7 and mode=="select"):back()
 	elif cmd==6 and mode=="actions":finish()
 	elif mode in MENUS:
-		if cmd<4:choice=posmod(choice+(-1 if cmd in [0,2] else 1),options().size())
+		if cmd<4:
+			var step=3 if mode in ["party","dojo"] and cmd>=2 and choice<6 else 1
+			choice=posmod(choice+(-step if cmd in [0,2] else step),options().size())
 		elif cmd==4:choose()
 	elif cmd<4:
 		hint=""
@@ -354,11 +526,13 @@ func panel():
 	elif mode=="help":
 		box(100,65,1160,590,INK)
 		label(165,150,"Como jogar",44,GOLD)
-		var lines=["Elimine o Clã Rubro. Cada aliado age uma vez por rodada.","Toque em um ninja ou use o direcional e A para selecionar.","Mova até duas casas. Você pode desfazer antes de agir.","Ataque normal ou Aguardar recupera 1 de energia. Jutsus custam 1 ou 2.","O Oráculo também cura aliados. Use B ou Voltar para cancelar.","Veja a previsão e confirme com A ou toque no alvo novamente."]
+		var lines=["Elimine o Clã Rubro. Cada aliado age uma vez por rodada.","Toque em um ninja ou use o direcional e A para selecionar.","Mova até duas casas. Você pode desfazer antes de agir.","Ataque normal recupera 3 MP. Aguardar recupera 6 MP.","O Oráculo também cura aliados. Use B ou Voltar para cancelar.","Veja a previsão e confirme com A ou toque no alvo novamente."]
 		for i in lines.size():label(165,218+i*53,lines[i],25)
 	elif mode in ["pause","end"]:
 		box(0,0,1360,720,Color("101523b0"))
 		box(455,197,450,343,INK)
+		if mode=="end" and result=="Vitória":
+			label(488,309,"Equipe evoluiu · Confira o dojo" if saved else "Falha ao salvar progresso",20,BLUE)
 		label(510,278,result if mode=="end" else "Pausa",43,GOLD)
 	elif mode in ["actions","skills"]:
 		var p=menu_rect(0).position
@@ -384,11 +558,12 @@ func hud():
 		return
 	if mode in MENUS:panel()
 	else:button(BACK,"Pausa" if mode=="select" else "Voltar",false)
+	if not saved:label(955,65,"Falha ao salvar",22,RED)
 	var msg=hint
 	if msg=="":
 		match mode:
 			"select":msg="Selecione um aliado"
-			"move":msg="Escolha uma casa azul"
+			"move":msg="Lanterna +3 MP   ·   Árvore −1 dano à distância"
 			"basic":msg="Ataque normal  ·  %d dano"%(army[turn].power-2)
 			"spell":msg="%s  ·  %d dano"%[ARTS[army[turn].kind],army[turn].power]
 			"heal":msg="Selo da Primavera  ·  +4 PV"
@@ -406,6 +581,15 @@ const NINJAS=preload("res://ninjas.png")
 const VALLEY=preload("res://vale.png")
 
 func ninja(v,rect):
+	if v.kind>=3:
+		var frame_id=0
+		if locked and v==army[turn]:
+			if not foe:frame_id=1 if int(phase*4)%2==0 else 0
+			elif phase<0.31:frame_id=2
+			elif phase<0.85:frame_id=3
+		var src=Vector2((v.kind-3)*512+frame_id%2*256,(512 if v.red else 0)+int(frame_id/2)*256)
+		draw_texture_rect_region(CLANS,rect,Rect2(src,Vector2(256,256)))
+		return
 	var origin=Vector2(v.kind*512,512 if v.red else 0)
 	if locked and v==army[turn]:
 		var index=-1
@@ -427,6 +611,9 @@ const MOTION=preload("res://motion.png")
 
 func _draw():
 	draw_texture_rect(VALLEY,Rect2(0,0,1360,720),false)
+	if mode in PAGES:
+		page_draw()
+		return
 	if mode in ["home","help"]:
 		panel()
 		return
@@ -456,6 +643,8 @@ func _draw():
 					draw_colored_polygon([tip,tip+Vector2(-8,-10),tip+Vector2(8,-10)],BLUE)
 				box(a-30,b+13,60,9,Color("100e16"))
 				box(a-28,b+15,56.0*v.hp/v.max,5,tint)
+				box(a-30,b+22,60,6,Color("100e16"))
+				box(a-28,b+23,56.0*v.mp/v.maxmp,3,Color("70adff"))
 	if mode in AIM and not locked:trajectory()
 	if locked:
 		draw_action(u)
@@ -470,8 +659,8 @@ func _draw():
 	hud()
 
 const STRIKE=preload("res://ataques.png")
-const ARTS=["Corte da Fornalha","Flecha da Tempestade","Vórtice de Jade","Selo da Primavera","Ecos da Brasa","Tempestade Celeste","Esfera do Vendaval"]
-const COLORS=[Color("ff7024"),Color("64bdff"),Color("48ffdf"),Color("98ff78"),Color("ffc064"),Color("a4baff"),Color("57eeff")]
+const ARTS=["Corte da Fornalha","Flecha da Tempestade","Vórtice de Jade","Selo da Primavera","Ecos da Brasa","Tempestade Celeste","Esfera do Vendaval","Punho de Bronze","Laço das Dunas","Agulhas de Gelo","Rajada dos Oito Sóis","Mar de Areia","Lótus Glacial","Abalo de Bronze","Plumas da Noite","Lua Escarlate"]
+const COLORS=[Color("ff7024"),Color("64bdff"),Color("48ffdf"),Color("98ff78"),Color("ffc064"),Color("a4baff"),Color("57eeff"),GOLD,Color("ffac43"),BLUE,GOLD,Color("ffc76c"),Color("adfaff"),Color("ff9328"),Color("ac7dff"),RED]
 var locked=false
 var phase=0.0
 var foe
@@ -549,7 +738,7 @@ func draw_action(u):
 	var travel=clampf((t-0.32)/0.28,0,1)
 	var hit=clampf((t-0.6)/0.4,0,1)
 	var head=a.lerp(b,travel)
-	if art>=4 and t>=0.32:ultimate_fx(u,a,b,head,travel,hit,c)
+	if art>=4 and not normal and t>=0.32:ultimate_fx(u,a,b,head,travel,hit,c)
 	if normal:
 		if t>=0.32 and t<0.6:
 			draw_line(head-d*30,head,Color.WHITE,4,true)
@@ -626,22 +815,30 @@ var marked=Vector2i.ZERO
 var hits={}
 
 func reach():
-	return [2,4,3][army[turn].kind] if mode=="ultimate" else army[turn].reach
+	if mode=="ultimate":return {4:2,5:4,6:3,10:2,11:3,12:4}.get(skill,2)
+	return army[turn].reach
 
 func radius():
-	return 1 if mode=="ultimate" and army[turn].kind!=0 else 0
+	return 1 if (mode=="ultimate" and skill in [5,6,11,12]) or (mode=="enemy" and not normal and skill in [13,15]) else 0
+
+func power(u,id):
+	var base=[5,3,4,4,8,5,6,6,5,4,10,6,5,5,4,6][id]
+	if u.red:return base
+	var mastery=career.training[u.kind]
+	if (id==Career.BASIC[u.kind] and mastery&1) or (id==Career.SPECIAL[u.kind] and mastery&2):base+=2
+	return base
 
 func calculate(v):
 	var u=army[turn]
-	var amount=u.power
-	if mode=="basic" or (mode=="enemy" and normal):amount-=2
-	if mode=="ultimate":amount=[8,5,6][u.kind]
+	var amount=u.power-2 if mode=="basic" or (mode=="enemy" and normal) else power(u,skill)
 	var values={}
 	for id in army.size():
 		var w=army[id]
 		if w.hp<=0 or w.red!=v.red or distance(w.p,v.p)>radius():continue
 		var change=amount if w==v else 3
-		if mode!="heal":change=-change
+		if mode!="heal":
+			if distance(u.p,w.p)>1 and near_object(w.p,true):change=maxi(1,change-1)
+			change=-change
 		values[id]=clampi(w.hp+change,0,w.max)-w.hp
 	return values
 
@@ -658,7 +855,10 @@ func terrain(q,p,v,cells):
 	var tint=Color.TRANSPARENT
 	var pulse=sin(clock*5)
 	if not locked:
-		if q in cells:tint=Color("087fadc7")
+		if q in cells:
+			tint=Color("087fadc7")
+			if near_object(q,false):tint=Color("2653c8cf")
+			elif near_object(q,true):tint=Color("138671d9")
 		if mode in AIM and q not in ROCK:
 			var ally=mode=="heal"
 			if distance(army[turn].p,q)<=reach() and (ally or q!=army[turn].p):
@@ -673,6 +873,9 @@ func terrain(q,p,v,cells):
 	if not locked and (q==cursor or (q==army[turn].p and mode!="select")):
 		draw_polyline(poly,Color("48232a"),7,true)
 		draw_polyline(poly,GOLD if q==cursor else Color.WHITE,4+pulse,true)
+	if mode=="move" and not locked and q in cells and not v:
+		if near_object(q,false):label(p.x-24,p.y+7,"+3 MP",17,Color.WHITE)
+		elif near_object(q,true):label(p.x-23,p.y+7,"Def +1",17,Color.WHITE)
 	if q in ROCK:
 		var tree=q.x==3
 		var sway=sin(clock*1.8+q.y)*0.03
@@ -719,7 +922,7 @@ func trajectory():
 func forecast():
 	var u=army[turn]
 	var v=unit(cursor)
-	var title="Ataque normal" if mode=="basic" else ARTS[3 if mode=="heal" else u.kind+(4 if mode=="ultimate" else 0)]
+	var title="Ataque normal" if mode=="basic" else ARTS[skill]
 	var x=47 if cursor.x>=cursor.y else 991
 	var values=calculate(v) if allowed(v) else {}
 	var h=123+maxi(values.size(),1)*37
@@ -745,7 +948,7 @@ func card_header(p,u):
 	draw_circle(p+Vector2(52,-54),42,Color("963c2c"))
 	ninja(u,Rect2(p+Vector2(4,-101),Vector2(94,94)))
 	label(p.x+108,p.y-70,u.title,25,GOLD)
-	label(p.x+108,p.y-42,"%d / %d PV    ·    EN %d/2"%[u.hp,u.max,u.energy],18)
+	label(p.x+108,p.y-42,"%d/%d PV   %d/%d MP"%[u.hp,u.max,u.mp,u.maxmp],17)
 	box(p.x+108,p.y-28,192,5,Color("45465b"))
 	box(p.x+108,p.y-28,192.0*u.hp/u.max,5,BLUE)
 
@@ -754,12 +957,12 @@ func action_card(i,u):
 	var p=rect.position
 	var selected=i==choice
 	var accent=GOLD if selected else Color("b3ac99")
-	var desc=["Até 2 casas" if start==u.p else "Retornar à origem","%d dano   ·   +1 energia"%(u.power-2),"Técnicas elementais","Encerrar turno   ·   +1 energia","Cancelar seleção"][i]
+	var desc=["Até 2 casas" if start==u.p else "Retornar à origem","%d dano   ·   +3 MP"%(u.power-2),"Técnicas elementais","Encerrar turno   ·   +6 MP","Cancelar seleção"][i]
 	if mode=="skills":
 		if i==options().size()-1:desc="Ações do ninja"
-		elif i==options().size()-2:desc="%d dano   ·   2 EN   ·   %s"%[[8,5,6][u.kind],"único" if u.kind==0 else "área"]
-		elif i==0:desc="%d dano   ·   1 EN"%u.power
-		else:desc="Cura 4 PV   ·   1 EN"
+		else:
+			var id=skills(u)[i]
+			desc="%d %s  ·  %d MP  ·  %s"%[power(u,id),"cura" if id==3 else "dano",cost(id),"área" if id in [5,6,11,12] else "único"]
 	draw_rect(rect,Color("892f22") if selected else Color("1d2331"))
 	draw_rect(rect,accent,false,2 if selected else 1)
 	box(p.x,p.y,4,73,accent)
@@ -777,7 +980,7 @@ func ultimate_fx(u,a,b,head,travel,hit,c):
 			for side in [-1,1]:
 				var p=a.lerp(b,travel*0.78)+Vector2(side*58,-30)*sin(travel*PI*0.75)
 				if hit<0.35:
-					draw_texture_rect_region(STRIKE,Rect2(p-Vector2(47,47),Vector2(94,94)),Rect2(0,0,512,512),Color(1,0.8,0.55,0.8))
+					ninja(u,Rect2(p-Vector2(47,47),Vector2(94,94)))
 				draw_line(p,b.lerp(p,1-travel),ink,5,true)
 		5:
 			for i in 3:
@@ -792,3 +995,27 @@ func ultimate_fx(u,a,b,head,travel,hit,c):
 				var angle=i*TAU/8+phase*26
 				draw_arc(head,15+i*3+hit*46,angle,angle+PI,25,ink,4,true)
 			glow(head,19*(1-hit),c)
+		7,10,13:
+			for i in 8:
+				var theta=i*TAU/8+phase*5
+				var ray=Vector2.from_angle(theta)
+				var length=18+32*fmod(travel*2+i*0.32,1.0)+hit*45
+				draw_line(head+ray*length,head+ray*12,ink,6,true)
+				draw_arc(head,length,theta,theta+0.5,8,ink,3,true)
+			glow(head,11*(1-hit),c)
+		8,11:
+			for i in 45:
+				var angle=i*2.4+phase*19
+				var grain=head+Vector2(cos(angle)*(21+i%27),sin(angle)*13+27-i*1.3)
+				draw_circle(grain,2+i%5,ink)
+		9,12,14:
+			for i in 9:
+				var dir=Vector2.from_angle(i*TAU/9+phase*3)
+				var tip=head+dir*(58-32*travel+hit*38)
+				draw_colored_polygon([tip-dir*21,tip+dir.orthogonal()*6,tip+dir*19,tip-dir.orthogonal()*5],ink)
+				draw_line(tip-dir*14,tip+dir*15,Color(Color.WHITE,1-hit),2,true)
+		15:
+			for i in 4:
+				var angle=phase*12+i*PI/2
+				draw_arc(head,45+hit*40,angle,angle+1.3,24,ink,9,true)
+			glow(head,20*(1-hit),c)
