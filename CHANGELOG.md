@@ -1,5 +1,13 @@
 # Histórico de Brasas Táticas
 
+## 0.5.0
+
+- Campo ampliado na tela, com as mesmas 49 casas e alvos de toque maiores no piso.
+- Piso de pedra, bordos ao vento, folhas caindo e lanternas com luz pulsante. Árvores e lanternas bloqueiam o deslocamento.
+- A mira mostra o alcance, a trajetória e os pontos de vida previstos de cada alvo. Toque novamente ou pressione A para confirmar. Voltar cancela sem gastar energia.
+- Novos cartões com retrato, vida, energia, custos e efeitos das ações.
+- Três jutsus de 2 pontos de energia. Ecos da Brasa causa 8 de dano a um alvo. Tempestade Celeste e Esfera do Vendaval causam 5 e 6 respectivamente, mais 3 aos inimigos nas quatro casas vizinhas. Aliados ficam protegidos.
+
 ## 0.4.0
 
 - Toque direto na tela e navegação pelo controle físico.

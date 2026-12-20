@@ -30,6 +30,7 @@ func run():
 	touch(b,b.menu_rect(2).get_center())
 	touch(b,b.menu_rect(1).get_center())
 	touch(b,b.screen(b.army[0].p))
+	touch(b,b.CONFIRM.get_center())
 	while b.locked:await process_frame
 	assert(b.army[0].hp==13 and b.army[2].energy==1)
 	for i in 300:
@@ -60,6 +61,7 @@ func run():
 					button(b)
 				button(b)
 				b.cursor=victim.p
+				button(b)
 				button(b)
 			else:button(b,JOY_BUTTON_X)
 			while b.locked:await process_frame
