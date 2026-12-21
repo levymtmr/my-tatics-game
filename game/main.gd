@@ -473,6 +473,7 @@ func tap(p):
 		confirm()
 
 func _input(e):
+	if camera_input(e):return
 	if mode=="deploy" and (e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion):
 		deploy_pointer(e)
 		return
@@ -627,18 +628,27 @@ func _draw():
 	var u=army[turn]
 	var cells=moves() if mode=="move" else []
 	weather()
-	for code in Fields.TERRACES[stage]:
-		var center=screen(Vector2(Fields.coords(code))+Vector2.ONE*0.5)
-		if stage in [2,4]:
-			stone_terrace(Fields.coords(code))
-			continue
-		Fields.prop(self,3,center+Vector2(0,32),Vector2(344,172 if mode=="deploy" else 209))
-	for q in depth_order:terrain(q,screen(q),unit(q),cells)
 	for q in depth_order:
-		if q in foundations:
-			if foundations[q]==q:building(q)
-		elif q in ROCK:obstacle(q,screen(q))
+		world.ground(q,elevation(q),22 if q in high else 0)
+	for code in Fields.BUILDINGS[stage]:world.shadow(Fields.coords(code))
 	for q in depth_order:
+		terrain(q,screen(q),unit(q),cells)
+	# Insert walls by the depth of the centre, independent of the rear corner.
+	var pending=[]
+	for code in Fields.BUILDINGS[stage]:pending.append(Fields.coords(code))
+	pending.sort_custom(func(a,b):return world.project(a).y>world.project(b).y)
+	var acting=locked
+	var actor_depth=world.project(u.p).y
+	if locked and not foe and landing!=null:actor_depth=lerpf(actor_depth,world.project(landing).y,phase)
+	for q in depth_order:
+		var depth=world.project(q).y
+		while pending and world.project(Vector2(pending.back())+Vector2.ONE*0.5).y<=depth:
+			var anchor=pending.pop_back()
+			world.house(anchor,props[anchor]==1)
+		if acting and actor_depth<=depth:
+			draw_action(u)
+			acting=false
+		if q in ROCK and q not in foundations:obstacle(q,screen(q))
 		var p=screen(q)
 		var v=unit(q)
 		if v and not (locked and v==u):
@@ -657,17 +667,11 @@ func _draw():
 			if mode=="select" and not v.red and army.find(v) not in spent:
 				var tip=p+Vector2(0,-91+breath)
 				draw_colored_polygon([tip,tip+Vector2(-8,-10),tip+Vector2(8,-10)],BLUE)
-	# Render meters last so foreground foliage cannot hide a unit's state.
-	for v in army:
-		if v.hp<=0 or (locked and v==u):continue
-		var p=screen(v.p)
-		var tint=RED if v.red else (Color.GRAY if army.find(v) in spent else BLUE)
-		box(p.x-30,p.y+11,60,14,Color("100e16"))
-		box(p.x-28,p.y+13,56.0*v.hp/v.max,5,tint)
-		box(p.x-28,p.y+20,56.0*v.mp/v.maxmp,3,Color("70adff"))
+			box(a-30,b+11,60,14,Color("100e16"))
+			box(a-28,b+13,56.0*v.hp/v.max,5,tint)
+			box(a-28,b+20,56.0*v.mp/v.maxmp,3,Color("70adff"))
 	if mode in AIM and not locked:trajectory()
 	if locked:
-		draw_action(u)
 		if foe and phase>=0.6:
 			for id in hits:
 				if army[id]==foe:continue
@@ -678,6 +682,7 @@ func _draw():
 	leaves()
 	if mode=="deploy":deploy_hud()
 	else:hud()
+	if camera_enabled() and not locked:camera_hud()
 
 const STRIKE=preload("res://ataques.png")
 const ARTS=["Corte da Fornalha","Flecha da Tempestade","Vórtice de Jade","Selo da Primavera","Ecos da Brasa","Tempestade Celeste","Esfera do Vendaval","Punho de Bronze","Laço das Dunas","Agulhas de Gelo","Rajada dos Oito Sóis","Mar de Areia","Lótus Glacial","Abalo de Bronze","Plumas da Noite","Lua Escarlate"]
@@ -722,30 +727,77 @@ func settings_action():
 	if cfg.save(settings_path)!=OK:hint="Falha ao salvar"
 	queue_redraw()
 
+var world=preload("res://volume.gd").new()
+var facing=0
+var rotating=false
+const CAM=[Rect2(20,161,94,72),Rect2(1246,161,94,72)]
+
+func elevation(q):
+	return 22 if q in high else 0
+
 func screen(p):
-	var x=680.0+(p.x-p.y)*76
-	var y=184.0+(p.x+p.y)*33
-	# Follow the high ridge and the terrace on the western bank.
-	var ridge=(1.0-smoothstep(160,248,y))*(18+9*sin(x/120))
-	var bank=16*(1.0-smoothstep(220,510,x))*smoothstep(350,430,y)
-	if stage!=0:
-		ridge=0
-		bank=0
-		if stage==1:ridge=22*smoothstep(810,1130,x)
-		if stage==2:ridge=23*(1-smoothstep(244,357,y))
-		if stage==3:bank=18*(1-smoothstep(300,495,x))
-		if stage==4:ridge=24*(1-smoothstep(272,382,y))
-	var z=0
-	if p is Vector2i and p in high:z=16
-	if mode=="deploy":y=115+(y-118)*0.74
-	return Vector2(x,y-ridge-bank-z)
+	return world.project(p,elevation(p))
 
 func cell_at(p):
-	for q in high:
-		if screen(q).distance_to(p)<20:return q
-	for q in depth_order:
+	for i in range(depth_order.size()-1,-1,-1):
+		var q=depth_order[i]
 		if Geometry2D.is_point_in_polygon(p,diamonds[q]):return q
 	return Vector2i(-5,-5)
+
+func camera_rect(i):
+	var r=CAM[i]
+	if mode in AIM:r.position.y=312
+	return r
+
+func camera_enabled():
+	return mode in ["deploy","select","move","actions","skills"] or mode in AIM
+
+func camera_step(angle):
+	world.yaw=angle
+	for q in depth_order:diamonds[q]=world.ring(Vector2(q),0.5,elevation(q))
+	depth_order.sort_custom(func(a,b):return world.project(a).y<world.project(b).y)
+	queue_redraw()
+
+func rotate_view(step):
+	rotating=true
+	var target=(facing+step)*PI/2
+	var motion=create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	motion.tween_method(camera_step,world.yaw,target,0.36)
+	await motion.finished
+	facing=posmod(facing+step,4)
+	camera_step(facing*PI/2)
+	rotating=false
+
+func camera_input(e):
+	if rotating:return true
+	if not camera_enabled() or locked or dragging:return false
+	var step=0
+	if e is InputEventJoypadButton and e.pressed:
+		if e.button_index==JOY_BUTTON_LEFT_SHOULDER:step=-1
+		if e.button_index==JOY_BUTTON_RIGHT_SHOULDER:step=1
+	elif e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode==KEY_Q:step=-1
+		if e.keycode==KEY_E:step=1
+	elif (e is InputEventScreenTouch and e.index==0) or (e is InputEventMouseButton and e.button_index==1):
+		for i in 2:
+			if camera_rect(i).has_point(e.position):
+				if not e.pressed:return true
+				step=i*2-1
+	if step==0:return false
+	held=-1
+	rotate_view(step)
+	return true
+
+func camera_hud():
+	for i in 2:
+		var r=camera_rect(i)
+		var p=r.get_center()
+		var side=i*2-1
+		box(r.position.x,r.position.y,r.size.x,r.size.y,INK)
+		draw_arc(p-Vector2(0,7),21,PI*1.06,PI*1.94,24,GOLD,3,true)
+		var end=p+Vector2(21*side,-9)
+		draw_colored_polygon([end+Vector2(2*side,5),end+Vector2(-9*side,-4),end+Vector2(5*side,-9)],GOLD)
+		label(p.x-13,p.y+25,["L1","R1"][i],19)
 
 func weather():
 	# Mist rises from the waterfall, with short ribbons of reflected light.
@@ -805,7 +857,7 @@ func draw_action(u):
 		draw_set_transform(pos,0,Vector2(1,0.34))
 		draw_circle(Vector2.ZERO,28,Color("15152699"))
 		draw_set_transform(Vector2.ZERO)
-		pos.y-=abs(sin(t*TAU))*7
+		pos.y-=abs(sin(t*TAU))*7+sin(t*PI)*abs(elevation(u.p)-elevation(landing))*0.75
 		for i in 5:
 			var dust=fmod(t*2+i*0.2,1.0)
 			draw_circle(pos-d*dust*36+Vector2(0,5-dust*9),2+4*dust,Color(GOLD,0.5*(1-dust)))
@@ -968,64 +1020,17 @@ func terrain(q,p,v,cells):
 		elif near_object(q,false):label(p.x-24,p.y+7,"+3 MP",17,Color.WHITE)
 		elif near_object(q,true):label(p.x-23,p.y+7,"Def +1",17,Color.WHITE)
 
-func perimeter(anchor):
-	var points=PackedVector2Array()
-	for i in 4:
-		points.append(diamonds[anchor+Fields.BASE[[2,0,1,3][i]]][i])
-	return points
-
-func stone_terrace(anchor):
-	var points=perimeter(anchor)
-	var drop=Vector2(0,17)
-	var edge=Color("e6af60") if stage==4 else Color("cec0a0")
-	for i in [2,3]:
-		var a=points[i]
-		var b=points[(i+1)%4]
-		draw_colored_polygon([a,b,b+drop,a+drop],Color("342433") if i==2 else Color("57414a"))
-		draw_line(a+drop,b+drop,Color("241a26"),3,true)
-		for j in 6:
-			var joint=a.lerp(b,j/6.0)
-			draw_line(joint,joint+drop,Color("221a23"),2,true)
-	draw_colored_polygon(points,Color("764451") if stage==4 else Color("817573"))
-	var center=(points[0]+points[2])*0.5
-	points.append(points[0])
-	draw_polyline(points,edge,3,true)
-	for i in points.size():points[i]=points[i].lerp(center,0.14)
-	draw_polyline(points,edge,1.5,true)
-
-func building(anchor):
-	var center=screen(Vector2(anchor)+Vector2.ONE*0.5)
-	var tower=props[anchor]==1
-	var h=278 if tower else 248
-	if mode=="deploy":h*=0.79
-	var outline=perimeter(anchor)
-	draw_colored_polygon(outline,Color("30171377"))
-	var selected=foundations.get(cursor)==anchor
-	var pointer=screen(cursor)-center
-	var obscured=abs(pointer.x)<136 and pointer.y<0 and pointer.y>-h*0.72
-	var alpha=0.32 if selected or obscured or mode in ["move","deploy"] else 1.0
-	for v in army:
-		var delta=screen(v.p)-center
-		if v.hp>0 and abs(delta.x)<128 and delta.y<0 and delta.y>-h*0.68:
-			alpha=min(alpha,0.44)
-	Fields.prop(self,props[anchor],center+Vector2(0,10),Vector2(340,h),alpha)
-	if grid or selected:
-		outline.append(outline[0])
-		draw_polyline(outline,GOLD if selected else Color("fbd79ca6"),3,true)
-
 func obstacle(q,p):
 	var id=props[q]
 	var tree=id in [7,5]
 	var sway=sin(clock*1.8+q.y)*0.03
 	draw_set_transform(p,0,Vector2(1,0.35))
 	draw_circle(Vector2.ZERO,47,Color("32172166"))
-	var behind=unit(q-Vector2i.ONE)
 	var scale_factor=0.86 if mode=="deploy" else 1.0
-	draw_set_transform(p,sway if tree else 0,Vector2.ONE*scale_factor)
+	draw_set_transform(p,sway if tree else 0,Vector2(-1 if facing in [1,2] else 1,1)*scale_factor)
 	if id<6:
-		var size=[151,160,105,122,120,134][id]
-		var alpha=0.48 if behind or (mode=="deploy" and q-Vector2i.ONE in zones) else 1.0
-		Fields.prop(self,id,Vector2.ZERO,Vector2(size,size),alpha)
+		var size=[0,0,139,0,154,151][id]
+		Fields.prop(self,id,Vector2.ZERO,Vector2(size,size))
 		if id==4:glow(Vector2(0,-48),4+sin(clock*4),GOLD)
 	elif tree:draw_texture_rect_region(TEMPLE,Rect2(-55,-92,120,114),Rect2(626,625,625,610))
 	else:
@@ -1073,7 +1078,7 @@ func forecast():
 	var u=army[turn]
 	var v=unit(cursor)
 	var title="Ataque normal" if mode=="basic" else ARTS[skill]
-	var x=47 if cursor.x>=cursor.y else 991
+	var x=47 if screen(cursor).x>=680 else 991
 	var values=calculate(v) if allowed(v) else {}
 	var h=123+maxi(values.size(),1)*37
 	box(x,99,321,h,INK)
@@ -1210,11 +1215,9 @@ func configure_field():
 			var q=Vector2i(x,y)
 			if not Fields.shape(stage,q):continue
 			depth_order.append(q)
-			var poly=PackedVector2Array()
-			for d in [Vector2(-0.5,0.5),Vector2(-0.5,-0.5),Vector2(0.5,-0.5),Vector2(0.5,0.5)]:
-				poly.append(screen(Vector2(q)+d)-Vector2(0,16 if q in high else 0))
-			diamonds[q]=poly
-	depth_order.sort_custom(func(a,b):return screen(a).y<screen(b).y)
+	world.canvas=self
+	world.compact=mode=="deploy"
+	camera_step(world.yaw)
 
 func prepare():
 	reset_battle()
@@ -1449,7 +1452,7 @@ func prop_hint(q):
 
 func move_cursor(cmd):
 	if mode=="select":threat.clear()
-	var dest=cursor+DIR[cmd]
+	var dest=cursor+Vector2i(Vector2(DIR[cmd]).rotated(-world.yaw).round())
 	if dest in diamonds:cursor=dest
 
 func show_threat(q,enemy):

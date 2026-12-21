@@ -1,5 +1,11 @@
 # Histórico de Brasas Táticas
 
+## 0.9.2
+
+- Gire a câmera em passos de 90° pelas setas laterais, com L1/R1 no controle ou Q/E no teclado. A rotação funciona na formação, na escolha de ações e na mira.
+- Casas e torres ganharam fundações, paredes e telhados com volume. Construções, rochas e pilares agora escondem os ninjas atrás deles. Gire a câmera para revelar a posição.
+- O terreno e os mirantes acompanham a rotação. O salto muda de altura ao subir ou descer. O toque e o direcional acompanham o novo ângulo sem alterar a formação.
+
 ## 0.9.1
 
 - Casas e torres ocupam quatro casas do mapa (2 × 2). Aliados e inimigos contornam toda a construção e recebem cobertura junto às paredes.
