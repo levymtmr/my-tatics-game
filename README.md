@@ -1,9 +1,9 @@
 # Brasas Táticas
 [Baixar o APK Android ARM64](https://github.com/levymtmr/my-tatics-game/releases/latest/download/brasas.apk)
 
-Em Opções, no início ou durante a pausa, ajuste a grade, a música e os efeitos. O campo 9 × 9 preserva os destaques de movimento e ataque com a grade desligada.
+Em Opções, no início ou durante a pausa, ajuste a grade, a música e os efeitos. Os mapas preservam os destaques de movimento e ataque com a grade desligada.
 
-Em Campanha, escolha uma missão e três ninjas. Para trocar, toque em um aliado selecionado e escolha outro. As vitórias liberam missões e rendem pontos de domínio individuais para gastar no Dojo de jutsus. O progresso é salvo localmente.
+Em Campanha, escolha uma missão. Arraste os retratos até as posições azuis ou toque no ninja e na posição. Toque em um inimigo para inspecionar sua área de ameaça. Inicie com três aliados. Cada missão salva sua última formação. As vitórias liberam missões e rendem pontos de domínio individuais para gastar no Dojo de jutsus. O progresso é salvo localmente.
 
 Selecione um aliado pelo toque ou direcional e A. Escolha Mover, Ataque normal, Jutsus ou Aguardar. B volta. Ataque normal recupera 3 MP e Aguardar recupera 6 MP.
 

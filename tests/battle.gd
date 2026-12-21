@@ -19,7 +19,7 @@ func run():
 	b.reset_battle()
 	touch(b,b.menu_rect(0).get_center())
 	touch(b,b.menu_rect(0).get_center())
-	touch(b,b.menu_rect(6).get_center())
+	b.deploy_option(8)
 	assert(b.mode=="select")
 	touch(b,b.screen(b.army[2].p))
 	assert(b.turn==2 and b.mode=="actions")

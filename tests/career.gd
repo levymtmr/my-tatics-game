@@ -13,9 +13,10 @@ func run():
 	assert(b.mode=="missions")
 	b.choice=0
 	b.choose()
-	for i in 7:
-		b.choice=i
-		b.choose()
+	for i in 3:
+		b.deploy_option(i+3)
+		b.inspect_at(b.zones[i])
+	b.deploy_option(8)
 	assert(c.party==[3,4,5] and b.mode=="select")
 	for m in 5:
 		c.mission=m

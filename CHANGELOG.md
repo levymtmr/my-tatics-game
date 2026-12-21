@@ -1,5 +1,13 @@
 # Histórico de Brasas Táticas
 
+## 0.9.0
+
+- Prepare a equipe no próprio cenário. Toque no retrato e em uma posição azul ou arraste o ninja. Troque aliados de lugar, retire combatentes ou use Auto. Cada missão lembra a última formação iniciada.
+- No controle, use o direcional e A para escolher e posicionar. B cancela, X inspeciona ou retira o aliado selecionado e Start inicia com três ninjas.
+- Inspecione um inimigo para ver sua técnica e o alcance após movimento. Na preparação, o laranja indica uma posição inicial ameaçada.
+- Cinco campos com limites e obstáculos próprios. Explore o vale, a ravina ao luar, o portão fortificado, a vila dos bordos e o palácio carmesim.
+- Casas, torres e rochedos bloqueiam caminhos e oferecem cobertura. Os mirantes concedem +1 de dano em ataques à distância contra alvos abaixo. A previsão já inclui esse bônus.
+
 ## 0.8.1
 
 - A consulta de atualizações agora usa um endereço exclusivo por verificação para evitar respostas antigas em cache logo após a publicação.
