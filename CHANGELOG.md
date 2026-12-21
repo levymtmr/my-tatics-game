@@ -1,5 +1,10 @@
 # Histórico de Brasas Táticas
 
+## 0.8.1
+
+- A consulta de atualizações agora usa um endereço exclusivo por verificação para evitar respostas antigas em cache logo após a publicação.
+- Inclui o download interno, a verificação do APK e a abertura do instalador Android da 0.8.0. Instale esta versão sobre a anterior sem desinstalar.
+
 ## 0.8.0
 
 - O menu Atualizações no Android agora consulta o GitHub e baixa o APK dentro do jogo, com progresso na tela.

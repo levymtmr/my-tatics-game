@@ -13,6 +13,7 @@ public class ReleaseCheck {
         String version = args[0];
         String manifest = ReleaseFiles.manifest();
         System.out.println(manifest);
+        if (!manifest.contains("\"version\":\"" + version + "\"")) throw new AssertionError("stale version");
         String sha = ReleaseFiles.checksum(version);
         File file = new File(args[1]);
         ReleaseFiles.download(version, file, (n,total) -> {

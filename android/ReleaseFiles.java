@@ -10,7 +10,7 @@ final class ReleaseFiles {
     interface Progress { void received(long bytes, long total) throws IOException; }
 
     static String manifest() throws IOException {
-        return text(ROOT + "latest/download/update.json");
+        return text(ROOT + "latest/download/update.json?check=" + System.currentTimeMillis());
     }
 
     static String folder(String version) throws IOException {
