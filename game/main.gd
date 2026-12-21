@@ -627,13 +627,20 @@ func _draw():
 	var u=army[turn]
 	var cells=moves() if mode=="move" else []
 	weather()
-	for q in high:
-		Fields.prop(self,3,screen(q)+Vector2(0,25),Vector2(135,88))
+	for code in Fields.TERRACES[stage]:
+		var center=screen(Vector2(Fields.coords(code))+Vector2.ONE*0.5)
+		if stage in [2,4]:
+			stone_terrace(Fields.coords(code))
+			continue
+		Fields.prop(self,3,center+Vector2(0,32),Vector2(344,172 if mode=="deploy" else 209))
 	for q in depth_order:terrain(q,screen(q),unit(q),cells)
+	for q in depth_order:
+		if q in foundations:
+			if foundations[q]==q:building(q)
+		elif q in ROCK:obstacle(q,screen(q))
 	for q in depth_order:
 		var p=screen(q)
 		var v=unit(q)
-		if q in ROCK:obstacle(q,p)
 		if v and not (locked and v==u):
 			var tint=RED if v.red else (Color.GRAY if army.find(v) in spent else BLUE)
 			var a=p.x
@@ -961,6 +968,51 @@ func terrain(q,p,v,cells):
 		elif near_object(q,false):label(p.x-24,p.y+7,"+3 MP",17,Color.WHITE)
 		elif near_object(q,true):label(p.x-23,p.y+7,"Def +1",17,Color.WHITE)
 
+func perimeter(anchor):
+	var points=PackedVector2Array()
+	for i in 4:
+		points.append(diamonds[anchor+Fields.BASE[[2,0,1,3][i]]][i])
+	return points
+
+func stone_terrace(anchor):
+	var points=perimeter(anchor)
+	var drop=Vector2(0,17)
+	var edge=Color("e6af60") if stage==4 else Color("cec0a0")
+	for i in [2,3]:
+		var a=points[i]
+		var b=points[(i+1)%4]
+		draw_colored_polygon([a,b,b+drop,a+drop],Color("342433") if i==2 else Color("57414a"))
+		draw_line(a+drop,b+drop,Color("241a26"),3,true)
+		for j in 6:
+			var joint=a.lerp(b,j/6.0)
+			draw_line(joint,joint+drop,Color("221a23"),2,true)
+	draw_colored_polygon(points,Color("764451") if stage==4 else Color("817573"))
+	var center=(points[0]+points[2])*0.5
+	points.append(points[0])
+	draw_polyline(points,edge,3,true)
+	for i in points.size():points[i]=points[i].lerp(center,0.14)
+	draw_polyline(points,edge,1.5,true)
+
+func building(anchor):
+	var center=screen(Vector2(anchor)+Vector2.ONE*0.5)
+	var tower=props[anchor]==1
+	var h=278 if tower else 248
+	if mode=="deploy":h*=0.79
+	var outline=perimeter(anchor)
+	draw_colored_polygon(outline,Color("30171377"))
+	var selected=foundations.get(cursor)==anchor
+	var pointer=screen(cursor)-center
+	var obscured=abs(pointer.x)<136 and pointer.y<0 and pointer.y>-h*0.72
+	var alpha=0.32 if selected or obscured or mode in ["move","deploy"] else 1.0
+	for v in army:
+		var delta=screen(v.p)-center
+		if v.hp>0 and abs(delta.x)<128 and delta.y<0 and delta.y>-h*0.68:
+			alpha=min(alpha,0.44)
+	Fields.prop(self,props[anchor],center+Vector2(0,10),Vector2(340,h),alpha)
+	if grid or selected:
+		outline.append(outline[0])
+		draw_polyline(outline,GOLD if selected else Color("fbd79ca6"),3,true)
+
 func obstacle(q,p):
 	var id=props[q]
 	var tree=id in [7,5]
@@ -968,7 +1020,7 @@ func obstacle(q,p):
 	draw_set_transform(p,0,Vector2(1,0.35))
 	draw_circle(Vector2.ZERO,47,Color("32172166"))
 	var behind=unit(q-Vector2i.ONE)
-	var scale_factor=0.66 if behind else (0.86 if mode=="deploy" else 1.0)
+	var scale_factor=0.86 if mode=="deploy" else 1.0
 	draw_set_transform(p,sway if tree else 0,Vector2.ONE*scale_factor)
 	if id<6:
 		var size=[151,160,105,122,120,134][id]
@@ -1121,6 +1173,7 @@ func ultimate_fx(u,a,b,head,travel,hit,c):
 const Fields=preload("res://fields.gd")
 var stage=0
 var props={}
+var foundations={}
 var high=[]
 var zones=[]
 var lineup={}
@@ -1140,8 +1193,16 @@ func configure_field():
 	zones=Fields.ZONES[stage].map(Fields.coords)
 	props.clear()
 	for code in Fields.PROPS[stage]:props[Fields.coords(code)]=Fields.PROPS[stage][code]
+	foundations.clear()
+	for code in Fields.BUILDINGS[stage]:
+		var anchor=Fields.coords(code)
+		for offset in Fields.BASE:
+			foundations[anchor+offset]=anchor
+			props[anchor+offset]=Fields.BUILDINGS[stage][code]
 	ROCK=props.keys()
-	high=Fields.HEIGHTS[stage].map(Fields.coords)
+	high.clear()
+	for code in Fields.TERRACES[stage]:
+		for offset in Fields.BASE:high.append(Fields.coords(code)+offset)
 	depth_order.clear()
 	diamonds.clear()
 	for y in range(-1,8):
@@ -1151,7 +1212,7 @@ func configure_field():
 			depth_order.append(q)
 			var poly=PackedVector2Array()
 			for d in [Vector2(-0.5,0.5),Vector2(-0.5,-0.5),Vector2(0.5,-0.5),Vector2(0.5,0.5)]:
-				poly.append(screen(Vector2(q)+d))
+				poly.append(screen(Vector2(q)+d)-Vector2(0,16 if q in high else 0))
 			diamonds[q]=poly
 	depth_order.sort_custom(func(a,b):return screen(a).y<screen(b).y)
 
@@ -1383,6 +1444,7 @@ func deploy_hud():
 		ninja(career.fighter(held),Rect2(drag_pos-Vector2(52,89),Vector2(104,104)))
 
 func prop_hint(q):
+	if q in foundations:return Fields.NAMES[props[q]]+" · 2 × 2 · Cobertura nas laterais"
 	return Fields.NAMES[props[q]]+(" · +3 MP ao agir ao lado" if props[q] in [4,6] else " · Proteção contra ataques à distância")
 
 func move_cursor(cmd):

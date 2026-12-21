@@ -1,6 +1,6 @@
 extends RefCounted
 
-# xy coordinate codes for the inner eight rows. Props occupy one cell each.
+# xy coordinate codes for the inner eight rows. Large structures use the rear corner of a 2 × 2 footprint.
 const ZONES=[
 	[13,15,11,2,4,12,14,3],
 	[13,15,11,1,3,5,12,14],
@@ -8,12 +8,14 @@ const ZONES=[
 	[13,15,11,10,16,12,14,3],
 	[13,15,11,2,4,3,12,14,23]]
 const PROPS=[
-	{22:6,44:6,31:7,35:7},
+	{22:6,44:6,42:7,46:7},
 	{21:2,24:5,32:5,34:2,45:6,40:2,26:2},
-	{20:1,7:1,33:4,42:1,46:1,36:2,30:2},
-	{6:0,20:0,30:7,36:7,43:6,41:0,47:0},
-	{21:4,25:4,32:4,34:4,40:1,46:1,60:4,66:4}]
-const HEIGHTS=[[20,26,46],[12,25,43,54],[23,31,35,63],[14,32,44,51],[13,33,52,54]]
+	{33:4},
+	{46:7,41:6,40:7},
+	{21:4,25:4,60:4,66:4}]
+const BUILDINGS=[{},{},{30:1,35:1},{20:0,26:0,65:0},{31:1,34:1}]
+const TERRACES=[[20,25],[12,52],[52],[32],[52]]
+const BASE=[Vector2i.ZERO,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.ONE]
 const NAMES=["Casa","Torre","Rochedo","Mirante","Pilar","Pinheiro","Lanterna","Bordo"]
 const SKY=preload("res://lands.png")
 const OBJECTS=preload("res://props.png")

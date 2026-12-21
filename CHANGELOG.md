@@ -1,5 +1,11 @@
 # Histórico de Brasas Táticas
 
+## 0.9.1
+
+- Casas e torres ocupam quatro casas do mapa (2 × 2). Aliados e inimigos contornam toda a construção e recebem cobertura junto às paredes.
+- Ative a grade ou selecione a construção para ver o contorno da base. Telhados ficam translúcidos para mostrar ninjas e posições de movimento.
+- Os mirantes agora formam áreas contínuas de 2 × 2, com plataformas de pedra no Portão de Bronze e no palácio. O bônus de ataque à distância continua valendo contra alvos abaixo.
+
 ## 0.9.0
 
 - Prepare a equipe no próprio cenário. Toque no retrato e em uma posição azul ou arraste o ninja. Troque aliados de lugar, retire combatentes ou use Auto. Cada missão lembra a última formação iniciada.
