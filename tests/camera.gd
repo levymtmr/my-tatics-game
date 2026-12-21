@@ -10,6 +10,9 @@ func run():
 		b.prepare()
 		for page in ["deploy","select"]:
 			b.open(page)
+			var gate=b.world.outskirts.filter(func(item):return item[1]==9)[0][0]
+			var initial=b.world.project(gate)
+			var origin=b.world.project(Vector2(3,3))
 			var before=b.army.map(func(v):return v.p)
 			var start=b.cursor
 			for side in 4:
@@ -25,6 +28,10 @@ func run():
 				assert(b.rotating)
 				while b.rotating:await process_frame
 				assert(b.facing==(side+1)%4 and b.cursor==start)
+				var offset=b.world.project(gate)-origin
+				var expected=(initial-origin)*Vector2(1,72.0/31)
+				expected=expected.rotated((side+1)*PI/2)
+				assert((offset*Vector2(1,72.0/31)).distance_to(expected)<0.01)
 				assert(b.army.map(func(v):return v.p)==before)
 				for q in b.diamonds:
 					assert(b.cell_at(b.screen(q))==q)

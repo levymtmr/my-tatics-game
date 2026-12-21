@@ -9,11 +9,11 @@
 config_version=5
 
 [application]
-config/quit_on_go_back=false
 
 config/name="Brasas Táticas"
-config/version="0.9.2"
+config/version="0.9.3"
 run/main_scene="res://main.tscn"
+config/quit_on_go_back=false
 config/features=PackedStringArray("4.7")
 
 [display]
@@ -26,11 +26,12 @@ window/stretch/mode="canvas_items"
 
 project/assembly_name="Brasas Táticas"
 
+[input_devices]
+
+pointing/emulate_mouse_from_touch=false
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
-
-[input_devices]
-pointing/emulate_mouse_from_touch=false

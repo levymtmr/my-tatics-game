@@ -33,12 +33,6 @@ static func shape(m,p):
 		4:return p.x+p.y>=2 and p.x+p.y<=12 and d<=6 and (p.x>=0 and p.y>=0)
 	return true
 
-static func background(canvas,m,rect):
-	if m==0:canvas.draw_texture_rect(canvas.CLEARING,rect,false)
-	else:
-		var offset=Vector2((m-1)%2*887,int((m-1)/2)*444)
-		canvas.draw_texture_rect_region(SKY,rect,Rect2(offset+Vector2(2,2),Vector2(882,438)))
-
 static func prop(canvas,id,p,size,alpha=1.0):
 	var region=Rect2((id%3)*512,int(id/3)*512,512,512)
 	canvas.draw_texture_rect_region(OBJECTS,Rect2(p-Vector2(size.x/2,size.y*0.78),size),region,Color(1,1,1,alpha))

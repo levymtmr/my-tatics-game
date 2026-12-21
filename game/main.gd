@@ -618,7 +618,7 @@ const MOTION=preload("res://motion.png")
 func _draw():
 	var menu=mode in PAGES or mode in ["home","help"] or (mode=="settings" and previous=="home")
 	if menu:draw_texture_rect(VALLEY,Rect2(0,0,1360,720),false)
-	else:Fields.background(self,stage,Rect2(0,0,1360,720))
+
 	if mode in PAGES:
 		page_draw()
 		return
@@ -627,9 +627,10 @@ func _draw():
 		return
 	var u=army[turn]
 	var cells=moves() if mode=="move" else []
+	world.landscape()
 	weather()
-	for q in depth_order:
-		world.ground(q,elevation(q),22 if q in high else 0)
+	for q in high:world.ground(q,elevation(q),22)
+	var edge=world.outskirts.size()-1
 	for code in Fields.BUILDINGS[stage]:world.shadow(Fields.coords(code))
 	for q in depth_order:
 		terrain(q,screen(q),unit(q),cells)
@@ -642,6 +643,9 @@ func _draw():
 	if locked and not foe and landing!=null:actor_depth=lerpf(actor_depth,world.project(landing).y,phase)
 	for q in depth_order:
 		var depth=world.project(q).y
+		while edge>=0 and world.project(world.outskirts[edge][0]).y<=depth:
+			world.scenery(world.outskirts[edge])
+			edge-=1
 		while pending and world.project(Vector2(pending.back())+Vector2.ONE*0.5).y<=depth:
 			var anchor=pending.pop_back()
 			world.house(anchor,props[anchor]==1)
@@ -663,13 +667,16 @@ func _draw():
 			if foe and army.find(v) in hits and art!=3 and phase>=0.6:
 				kick=sin((phase-0.6)*TAU*6)*12*(1-phase)/0.4
 			var breath=sin(clock*3+army.find(v))*1.6
-			ninja(v,Rect2(a-49+kick,b-88-breath,98,98+breath))
+			ninja(v,Rect2(p+Vector2(-49+kick,-88-breath)*world.zoom(),Vector2(98,98+breath)*world.zoom()))
 			if mode=="select" and not v.red and army.find(v) not in spent:
 				var tip=p+Vector2(0,-91+breath)
 				draw_colored_polygon([tip,tip+Vector2(-8,-10),tip+Vector2(8,-10)],BLUE)
 			box(a-30,b+11,60,14,Color("100e16"))
 			box(a-28,b+13,56.0*v.hp/v.max,5,tint)
 			box(a-28,b+20,56.0*v.mp/v.maxmp,3,Color("70adff"))
+	while edge>=0:
+		world.scenery(world.outskirts[edge])
+		edge-=1
 	if mode in AIM and not locked:trajectory()
 	if locked:
 		if foe and phase>=0.6:
@@ -754,6 +761,7 @@ func camera_enabled():
 
 func camera_step(angle):
 	world.yaw=angle
+	world.outskirts.sort_custom(func(a,b):return world.project(a[0]).y>world.project(b[0]).y)
 	for q in depth_order:diamonds[q]=world.ring(Vector2(q),0.5,elevation(q))
 	depth_order.sort_custom(func(a,b):return world.project(a).y<world.project(b).y)
 	queue_redraw()
@@ -800,14 +808,8 @@ func camera_hud():
 		label(p.x-13,p.y+25,["L1","R1"][i],19)
 
 func weather():
-	# Mist rises from the waterfall, with short ribbons of reflected light.
-	for i in (23 if stage==0 else 0):
-		var t=fmod(clock*(0.55+i%4*0.06)+i*0.381,1.0)
-		var p=Vector2(1323-i%5*5-30*t,25+117*t)
-		draw_line(p,p+Vector2(-2,4+i%9),Color(0.86,0.97,1,0.28*sin(t*PI)),1.4,true)
-		draw_circle(Vector2(1285+sin(i*37)*28+t*20,162-t*25),7+t*15,Color(0.84,0.93,1,0.04*sin(t*PI)))
 	for i in 34:
-		var p=Vector2(80+(i*271)%1190,98+(i*73)%520)
+		var p=world.project(Vector2((i*7)%13-3,(i*11)%17-5),22)
 		p+=Vector2(sin(clock+i)*16,cos(clock*0.7+i)*12)
 		draw_circle(p,1.8,Color(1,0.93,0.56,0.35+0.35*sin(clock*1.7+i)))
 
@@ -1026,8 +1028,8 @@ func obstacle(q,p):
 	var sway=sin(clock*1.8+q.y)*0.03
 	draw_set_transform(p,0,Vector2(1,0.35))
 	draw_circle(Vector2.ZERO,47,Color("32172166"))
-	var scale_factor=0.86 if mode=="deploy" else 1.0
-	draw_set_transform(p,sway if tree else 0,Vector2(-1 if facing in [1,2] else 1,1)*scale_factor)
+	var scale_factor=world.zoom()
+	draw_set_transform(p,sway if tree else 0,Vector2.ONE*scale_factor)
 	if id<6:
 		var size=[0,0,139,0,154,151][id]
 		Fields.prop(self,id,Vector2.ZERO,Vector2(size,size))
@@ -1041,11 +1043,11 @@ func obstacle(q,p):
 func leaves():
 	if stage in [1,2,4]:
 		for i in 24:
-			var pos=Vector2(53+i*227%1250+sin(clock+i)*22,640-fmod(i*53+clock*16,550))
+			var pos=world.project(Vector2(i*7%15-4,i*3%17-5),fmod(i*53+clock*16,180))
 			draw_circle(pos,2.0,Color(BLUE if stage==1 else GOLD,0.44+0.4*sin(i+clock*2)))
 		return
 	for i in 15:
-		var p=Vector2(fmod(i*317+clock*34,1410)-25,fmod(i*109+clock*26,750)-15)
+		var p=world.project(Vector2(i*7%13-3,i*11%17-5),180-fmod(i*109+clock*26,180))
 		p.x+=sin(i+clock*2)*15
 		draw_set_transform(p,i+clock*2)
 		draw_colored_polygon([Vector2(-7,0),Vector2(1,-3),Vector2(6,0),Vector2(-1,3)],Color("d85222aa"))
@@ -1216,6 +1218,7 @@ func configure_field():
 			if not Fields.shape(stage,q):continue
 			depth_order.append(q)
 	world.canvas=self
+	world.populate()
 	world.compact=mode=="deploy"
 	camera_step(world.yaw)
 
@@ -1340,9 +1343,9 @@ func deploy_rect(i):
 func deploy_pick(p):
 	var q=cell_at(p)
 	if q in zones and p.distance_to(screen(q))<22:return q
-	var nearest=44.0
+	var nearest=44.0*world.zoom()
 	for v in army:
-		var gap=p.distance_to(screen(v.p)-Vector2(0,32))
+		var gap=p.distance_to(screen(v.p)-Vector2(0,32)*world.zoom())
 		if gap<nearest:
 			nearest=gap
 			q=v.p

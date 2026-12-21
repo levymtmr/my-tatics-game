@@ -1,5 +1,11 @@
 # Histórico de Brasas Táticas
 
+## 0.9.3
+
+- Gire a câmera com L1/R1 ou pelas setas da tela. O piso, os mirantes, as construções, as árvores e as cercas do entorno acompanham a mesma rotação nos cinco mapas.
+- Use o portal vermelho como referência para reconhecer os lados do campo após o giro.
+- A formação agora usa a mesma proporção horizontal e vertical da batalha, com a câmera mais afastada para dar espaço às cartas.
+
 ## 0.9.2
 
 - Gire a câmera em passos de 90° pelas setas laterais, com L1/R1 no controle ou Q/E no teclado. A rotação funciona na formação, na escolha de ações e na mira.
