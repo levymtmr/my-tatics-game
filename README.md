@@ -5,9 +5,18 @@ Em Opções, no início ou durante a pausa, ajuste a grade, a música e os efeit
 
 Em Campanha, escolha uma missão e três ninjas. Para trocar, toque em um aliado selecionado e escolha outro. As vitórias liberam missões e rendem pontos de domínio individuais para gastar no Dojo de jutsus. O progresso é salvo localmente.
 
-Selecione um aliado pelo toque ou direcional e A. Escolha Mover, Ataque normal, Jutsus ou Aguardar. B volta. Ataque normal recupera 3 MP e Aguardar recupera 6 MP. No menu inicial, use Atualizações e abra o APK baixado para atualizar sem desinstalar.
+Selecione um aliado pelo toque ou direcional e A. Escolha Mover, Ataque normal, Jutsus ou Aguardar. B volta. Ataque normal recupera 3 MP e Aguardar recupera 6 MP.
+
+## Atualizações no Android
+
+Instale a 0.8.0 ou mais recente sobre a versão anterior. No menu inicial, toque em **Atualizações** e depois em **Baixar** quando uma versão nova estiver disponível. O jogo baixa e verifica o arquivo. Toque em **Instalar** e confirme a atualização no Android. Se o sistema solicitar autorização para essa fonte, volte ao jogo após autorizar e toque em **Instalar**. Não desinstale o jogo para manter a carreira.
+
+## Compilação
+
+O módulo em android/ usa o [AndroidRuntime e JavaClassWrapper do Godot](https://docs.godotengine.org/en/4.5/tutorials/platform/android/javaclasswrapper_and_androidruntimeplugin.html). Use bash build.sh para preparar o modelo local antes da exportação. Defina ANDROID_JAR para o android.jar do SDK 35 em outro computador.
+
 Abra game/project.godot no Godot 4.5.1. No computador de desenvolvimento, bash build.sh usa o ambiente local indicado em env.sh e requer a chave privada original em .local. Em outro ambiente configure os caminhos do SDK, JDK e modelos ou use o editor com assinatura própria para uma instalação independente.
 
-Para publicar, incremente version/code no preset e o limite data.code em main.gd, atualize a versão no projeto e preset, gere o APK e inclua o arquivo assinado com git add -f apk/brasas-VERSÃO.apk. Envie o commit à main. O workflow cria a tag vVERSÃO. O GitHub Actions publica a release com o APK, SHA-256 e update.json.
+Para publicar, incremente version/code no preset, atualize a versão no projeto e preset, gere o APK e inclua o arquivo assinado com git add -f apk/brasas-VERSÃO.apk. Envie o commit à main. O workflow cria a tag vVERSÃO. O GitHub Actions publica a release com o APK, SHA-256 e update.json.
 
 [Histórico de versões](CHANGELOG.md)

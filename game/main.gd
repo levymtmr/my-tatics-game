@@ -13,8 +13,6 @@ var start
 var result=""
 var logline="Derrote a guarda rubra"
 var update="Atualizações"
-var url=""
-var busy=false
 
 const Career=preload("res://career.gd")
 const CLANS=preload("res://clans.png")
@@ -263,28 +261,15 @@ func finish(v=null):
 	begin()
 
 func check_update():
-	if url!="":
-		OS.shell_open(url)
-		return
-	if busy:return
-	busy=true
-	update="Consultando..."
-	queue_redraw()
-	var req=HTTPRequest.new()
-	add_child(req)
-	req.timeout=12
-	update="Consulta indisponível"
-	if req.request("https://github.com/levymtmr/my-tatics-game/releases/latest/download/update.json")==OK:
-		var r=await req.request_completed
-		if r[1]==200:
-			var data=JSON.parse_string(r[3].get_string_from_utf8())
-			if data is Dictionary and data.has("code"):
-				update="Versão atual"
-				if int(data.code)>7:
-					url="https://github.com/levymtmr/my-tatics-game/releases/latest/download/brasas.apk"
-					update="Baixar atualização"
-	req.queue_free()
-	busy=false
+	if OS.get_name()!="Android":
+		update="Disponível no Android"
+	elif Engine.has_singleton("AndroidRuntime") and Engine.has_singleton("JavaClassWrapper"):
+		var runtime=Engine.get_singleton("AndroidRuntime")
+		var bridge=Engine.get_singleton("JavaClassWrapper").wrap("com.levymtmr.brasas.Updater")
+		if bridge:
+			bridge.launch(runtime.getActivity())
+		else:update="Atualizador indisponível"
+	else:update="Android indisponível"
 	queue_redraw()
 
 var mode="home"

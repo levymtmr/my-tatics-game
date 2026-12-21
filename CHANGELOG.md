@@ -1,5 +1,13 @@
 # Histórico de Brasas Táticas
 
+## 0.8.0
+
+- O menu Atualizações no Android agora consulta o GitHub e baixa o APK dentro do jogo, com progresso na tela.
+- Antes de abrir o instalador, o jogo verifica o SHA-256, a assinatura, o pacote e a versão do arquivo.
+- Se você cancelar a instalação, abra Atualizações novamente para usar o APK já verificado.
+- Na primeira atualização pelo jogo, o Android pode pedir autorização para instalar a partir de Brasas Táticas. Volte ao jogo e toque em Instalar. A confirmação final é feita pelo Android.
+- Para migrar da 0.7.0 ou anterior, instale o APK desta versão por cima da anterior, sem desinstalar. O fluxo interno estará disponível para as próximas versões.
+
 ## 0.7.0
 
 - O campo passou de 49 para 81 casas. A partir da segunda missão, as formações inimigas usam as novas bordas.
