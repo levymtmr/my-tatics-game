@@ -1,5 +1,16 @@
 # Histórico de Brasas Táticas
 
+## 0.10.0
+
+- Duelo solo no menu inicial. Escolha qualquer um dos seis ninjas e enfrente um rival do mesmo nível. A vitória dá um nível até o 10 e conta para o domínio no dojo. O resultado vale na campanha e preserva as missões e a formação.
+- Na formação da campanha, confira o nível dos rivais ao trocar os aliados. Ele considera a média do trio e o ninja mais forte. PV, MP e poder acompanham a progressão.
+- No dojo, alterne o jutsu avançado entre execução imediata e selos. A versão com selos ganha +3 no centro e cobre uma cruz após a fase rival. Saia da área marcada ou interrompa o conjurador. Uma guarda aliada adjacente protege contra uma interrupção.
+- Ataques corpo a corpo ganham +1 pelo flanco e +2 pelas costas. Respirar recupera MP e prepara um revide frontal. Confira a direção das setas e a previsão de combate.
+- Água conduz raios. Empurrões contra lama ou barreiras causam impacto e atordoamento. Chamas ferem no fim da rodada e névoa restringe disparos. A prévia mostra o destino do empurrão.
+- Descubra os estilos de cada ninja no dojo. O Guardião memoriza uma técnica ao sobreviver a certos golpes e vencer. Use a cópia em vitórias para reduzir o custo. Termine uma ação sobre o pergaminho e vença para aprender uma técnica extra.
+- Na Trilha do Corvo, também vale sobreviver quatro rodadas. No Cerco dos Bordos, mantenha o selo por dois finais de rodada consecutivos. Eliminar todos os rivais continua valendo.
+- Ative o ritmo rápido em Opções para encurtar deslocamentos e ataques comuns.
+
 ## 0.9.3
 
 - Gire a câmera com L1/R1 ou pelas setas da tela. O piso, os mirantes, as construções, as árvores e as cercas do entorno acompanham a mesma rotação nos cinco mapas.

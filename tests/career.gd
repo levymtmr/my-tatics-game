@@ -43,7 +43,7 @@ func run():
 	assert(other.level(3)==6 and other.points(3)==1)
 	c.mission=0
 	b.reset_battle()
-	assert(b.skills(b.army[0])==[7,10,6] and b.power(b.army[0],7)==8)
+	assert(b.skills(b.army[0])==[7,10,6] and b.power(b.army[0],7)==9)
 	b.army[0].mp=1
 	b.open("skills")
 	b.choose()
@@ -53,6 +53,6 @@ func run():
 	assert(b.army[0].mp==10)
 	b.army[3].p=Vector2i(3,2)
 	b.open("basic")
-	assert(b.calculate(b.army[3])[3]==-1)
+	assert(b.calculate(b.army[3])[3]==-2)
 	print("OK campanha, MP, cobertura, domínio e gravação")
 	quit()

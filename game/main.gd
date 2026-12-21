@@ -16,7 +16,9 @@ var update="Atualizações"
 
 const Career=preload("res://career.gd")
 const CLANS=preload("res://clans.png")
-const PAGES=["missions","dojo","train"]
+const PAGES=["missions","dojo","train","duels"]
+var solo=-1
+var enemy_level=1
 var career=Career.new()
 var saved=true
 
@@ -32,32 +34,39 @@ func reset_battle():
 	result=""
 	spent.clear()
 	configure_field()
-	for k in career.party:
+	setup_rules()
+	var team=career.party if solo<0 else [solo]
+	enemy_level=career.opposition(team)
+	for k in team:
 		var ally=career.fighter(k)
 		var saved_team=career.formations.get(stage,{})
-		ally.p=saved_team[k] if saved_team.keys()==career.party else zones[army.size()]
+		ally.p=saved_team[k] if solo<0 and saved_team.keys()==career.party else zones[army.size()]
 		army.append(ally)
 	var slots=[Vector2i(5,3),Vector2i(5,5),Vector2i(5,1),Vector2i(6,2),Vector2i(6,4)]
 	if career.mission>0:
 		slots=[Vector2i(5,3),Vector2i(5,6),Vector2i(5,0),Vector2i(7,2),Vector2i(7,4)]
-	for k in Career.WAVES[career.mission]:
-		var enemy=career.fighter(k,true)
-		enemy.p=slots[army.size()-3]
+	var wave=Career.WAVES[stage] if solo<0 else [duel_enemy(solo)]
+	for k in wave:
+		var enemy=career.fighter(k,true,enemy_level)
+		enemy.p=slots[army.size()-team.size()]
 		army.append(enemy)
 	begin()
+
+func duel_enemy(k):
+	return [0,1,2,4,3,5][career.duels[k]%6]
 
 func page_options():
 	match mode:
 		"missions":return Career.MAPS+["Voltar"]
-		"dojo":return Career.NAMES+["Voltar"]
-		"train":return [ARTS[Career.BASIC[career.student]],ARTS[Career.SPECIAL[career.student]],"Arte compartilhada","Voltar"]
+		"dojo","duels":return Career.NAMES+["Voltar"]
+		"train":return [ARTS[Career.BASIC[career.student]],ARTS[Career.SPECIAL[career.student]],"Arte compartilhada","Estilo avançado","Voltar"]
 	return []
 
 func page_rect(i):
 	if mode=="missions":
 		if i==5:return Rect2(72,599,245,72)
 		return Rect2(72,129+89*i,555,79)
-	if mode=="train":return Rect2(625,162+i*110,629,97)
+	if mode=="train":return Rect2(625,119+i*108,629,97)
 	if i<6:return Rect2(71+(i%3)*411,116+int(i/3)*209,397,196)
 	return Rect2(71,578,204,84)
 
@@ -69,13 +78,24 @@ func page_choose():
 				career.mission=choice
 				prepare()
 			else:hint="Vença a missão anterior"
+		"duels":
+			if choice==6:open("home")
+			else:
+				solo=choice
+				career.mission=career.duels[solo]%(mini(4,career.clears)+1)
+				reset_battle()
+				open("select")
 		"dojo":
 			if choice==6:open("home")
 			else:
 				career.student=choice
 				open("train")
 		"train":
-			if choice==3:open("dojo")
+			if choice==4:open("dojo")
+			elif choice==3:
+				career.focus[career.student]=not career.focus[career.student]
+				saved=career.save()
+				hint="Estilo alterado" if saved else "Falha ao salvar"
 			elif career.training[career.student]&(1<<choice):hint="Técnica já dominada"
 			elif career.points(career.student)<=0:hint="Vença uma missão com este ninja"
 			else:
@@ -85,7 +105,7 @@ func page_choose():
 func page_draw():
 	box(39,25,1282,671,Color("111829ed"))
 	box(39,25,1282,4,GOLD)
-	var titles=["Missões   /   %d de 5 concluídas"%career.clears,"Dojo   /   Escolha um ninja","Carreira   /   "+Career.NAMES[career.student]]
+	var titles=["Missões   /   %d de 5 concluídas"%career.clears,"Dojo   /   Escolha um ninja","Carreira   /   "+Career.NAMES[career.student],"Duelo solo   /   Escolha quem treinar"]
 	label(72,84,titles[PAGES.find(mode)],35,GOLD)
 	for i in options().size():
 		var r=page_rect(i)
@@ -93,7 +113,7 @@ func page_draw():
 		var active=choice==i
 		draw_rect(r,Color("773426") if active else Color("222d42"))
 		draw_rect(r,GOLD if active else Color("746153"),false,2)
-		if mode=="dojo" and i<6:
+		if mode in ["dojo","duels"] and i<6:
 			var w=career.fighter(i)
 			ninja(w,Rect2(p+Vector2(8,18),Vector2(154,154)))
 			label(p.x+170,p.y+44,w.title,27,GOLD)
@@ -101,9 +121,17 @@ func page_draw():
 			label(p.x+170,p.y+112,"%d PV   %d MP"%[w.hp,w.mp],19)
 			var tagline="%s  ·  %d pt"%[career.rank(i),career.points(i)]
 			label(p.x+170,p.y+164,tagline,18,BLUE)
+			if mode=="duels":
+				box(p.x+154,p.y+88,238,100,Color("222d42"))
+				label(p.x+164,p.y+118,"vs %s · Nv. %d"%[Career.FOES[duel_enemy(i)],career.level(i)],18,RED)
+				label(p.x+164,p.y+153,"%d vitórias solo"%career.duels[i],18,GOLD)
 		elif mode=="missions" and i<5:
 			label(p.x+20,p.y+48,"%02d    %s"%[i+1,Career.MAPS[i]],24)
 			label(p.x+391,p.y+47,"Concluída" if i<career.clears else ("Disponível" if i==career.clears else "Bloqueada"),18,BLUE if i<=career.clears else GOLD)
+		elif mode=="train" and i==3:
+			var focus=career.focus[career.student]
+			label(p.x+19,p.y+37,"Estilo   /   "+("Selos" if focus else "Imediato"),24,GOLD)
+			label(p.x+19,p.y+72,"Toque para alternar · Selos dão +3 em área após o turno rival",18)
 		elif mode=="train" and i<3:
 			var k=career.student
 			var shared=ARTS[shared_id(k)]
@@ -117,17 +145,18 @@ func page_draw():
 		label(696,171,"CLÃ RUBRO   /   %d inimigos"%Career.WAVES[m].size(),23,GOLD)
 		for j in Career.WAVES[m].size():
 			ninja(career.fighter(Career.WAVES[m][j],true),Rect2(666+j%3*191,196+int(j/3)*170,169,169))
-		label(682,585,"Mirante   +1 de dano à distância contra alvos abaixo",19,GOLD)
+		label(682,585,PURPOSE[m],19,GOLD)
 		label(682,624,"Abrigo   −1 dano à distância    ·    Lanterna   +3 MP",19,BLUE)
 		label(341,646,hint,19,RED)
 	elif mode=="train":
 		var k=career.student
 		ninja(career.fighter(k),Rect2(132,127,345,345))
+		label(100,473,["Copia golpes ao sobreviver","Marca e conduz raios na água","Cura e possui · corpo exposto","Drena MP e empurra","Prende por mais tempo junto à cobertura","Cria névoa contra disparos"][k],19,BLUE)
 		label(100,520,"%s   ·   Nível %d   ·   %d vitórias"%[career.rank(k),career.level(k),career.wins[k]],22)
 		label(100,563,"Pontos de domínio   %d"%career.points(k),24,BLUE)
 		label(100,614,hint if hint!="" else "Um ponto por vitória, até três.",21,GOLD)
 	else:
-		label(311,616,"Vença missões para dominar jutsus.",22,GOLD)
+		label(311,616,"Vitória solo · +1 nível até 10, sem avançar a campanha" if mode=="duels" else "Vença missões ou duelos para dominar jutsus.",22,GOLD)
 
 func unit(p):
 	for u in army:
@@ -140,7 +169,9 @@ func distance(a,b):
 
 func moves():
 	var cells=[start]
-	for step in 2:
+	var u=army[turn]
+	if u.root>=round_no:return cells
+	for step in (1 if u.tired>=round_no else 2):
 		for p in cells.duplicate():
 			for d in DIR:
 				var q=p+d
@@ -164,6 +195,223 @@ func pursuit(origin,enemy,reach):
 				costs[q]=costs[p]+1
 	return 100
 
+var seals={}
+var fire={}
+var mist={}
+var wet=[]
+var mud=[]
+var scroll
+var bursts=[]
+var picked=-1
+var observed=-1
+var practiced=false
+var control=0
+var fast=false
+var notice=""
+var until=0.0
+const ALTAR=Vector2i(4,3)
+const PURPOSE=["Elimine os rubros","Resista 4 rodadas ou elimine os rubros","Elimine os rubros","Ocupe o selo por 2 rodadas ou elimine os rubros","Elimine os rubros"]
+
+func setup_rules():
+	seals.clear()
+	bursts.clear()
+	fire.clear()
+	mist.clear()
+	control=0
+	picked=-1
+	observed=-1
+	practiced=false
+	notice=""
+	wet=[[23,33,34],[23,33,43,53,63],[22,32,42],[24,34,44],[23,33,43]][stage].map(Fields.coords)
+	mud=[[32,45],[31,35],[24,44],[22,45],[22,24]][stage].map(Fields.coords)
+	scroll=Fields.coords([14,25,24,24,23][stage])
+
+func notify_event(msg):
+	notice=msg
+	until=clock+2.3
+	sound.play("cursor",1.18)
+
+func heading(d):
+	return Vector2i(signi(d.x),0) if abs(d.x)>=abs(d.y) else Vector2i(0,signi(d.y))
+
+func aspect(u,v):
+	if distance(u.p,v.p)!=1:return 0
+	var align=Vector2(v.look).dot(Vector2(u.p-v.p))
+	return 2 if align<0 else (1 if align==0 else 0)
+
+func attack_id():
+	return -1 if mode=="basic" or (mode=="enemy" and normal) else skill
+
+func delayed():
+	if attack_id()<0:return false
+	var u=army[turn]
+	if u.red:return skill in [13,15]
+	return mode=="ultimate" and career.focus[u.kind] and skill==Career.SPECIAL[u.kind]
+
+func push_target(u,v):
+	if attack_id() not in [7,10] or delayed():return v.p
+	var dest=v.p+heading(v.p-u.p)
+	if dest not in diamonds or dest in ROCK or unit(dest):return v.p
+	return dest
+
+func collision(u,v):
+	return attack_id() in [7,10] and not delayed() and (push_target(u,v)==v.p or push_target(u,v) in mud)
+
+func counter(u,v,change):
+	return v.guard and distance(u.p,v.p)==1 and aspect(u,v)==0 and v.hp+change>0 and not delayed() and u.red!=v.red
+
+func danger(p):
+	for cast in seals.values():
+		if distance(p,cast.at)<=1:return true
+	return false
+
+func interrupt(id):
+	if id not in seals:return
+	var caster=army[id]
+	caster.mp=mini(caster.maxmp,caster.mp+int(seals[id].paid/2))
+	seals.erase(id)
+	notify_event("Selos quebrados · metade do custo devolvida")
+
+func release_seals(red):
+	for id in seals.keys():
+		var caster=army[id]
+		if caster.red!=red:continue
+		var cast=seals[id]
+		seals.erase(id)
+		if caster.hp<=0:continue
+		for w in army:
+			if w.hp<=0 or w.red==red or distance(w.p,cast.at)>1:continue
+			var amount=cast.damage if w.p==cast.at else 4
+			if cast.kind==5 and w.p in wet:amount+=2
+			w.hp=maxi(0,w.hp-amount)
+			if w.hp==0:seals.erase(army.find(w))
+		sound.play("impacto")
+		bursts.append([cast.at,clock,cast.kind])
+		notify_event("%s · %s atingiu a área"%[caster.title,ARTS[cast.kind]])
+
+func describe_hit(u,v,values):
+	var notes=[]
+	if delayed():return "Após a fase rival · pode ser interrompido. Dano se o alvo ficar."
+	if u.red==v.red:return "Cura"
+	var id=attack_id()
+	if aspect(u,v)>0:notes.append(["","Flanco +1","Costas +2"][aspect(u,v)])
+	if v.mark>=round_no:notes.append("Marca +1")
+	if v.exposed>=round_no:notes.append("Exposto +2")
+	if id in [1,5] and v.p in wet:notes.append("Raio +2")
+	if collision(u,v):notes.append("Impacto +2 · atordoa")
+	elif push_target(u,v)!=v.p and v.hp+values[army.find(v)]>0:notes.append("Empurra")
+	if counter(u,v,values[army.find(v)]):notes.append("Revide −2 PV")
+	if army.find(v) in seals and breaks_cast(u,v):
+		notes.append("Guarda protege selos" if protector(v) else "Interrompe")
+	if id==0 and v.p not in wet:notes.append("Fogo −2/rodada")
+	if id==2 and not u.red and v.hp+values[army.find(v)]>0:notes.append("Posse · corpo exposto")
+	if id in [8,11]:notes.append("Prisão")
+	if id in [9,12]:notes.append("Névoa")
+	if id in [7,10]:notes.append("Drena MP")
+	if id==10:notes.append("Exaustão")
+	if id==1 and not u.red:notes.append("Marca")
+	return " · ".join(notes)
+
+func protector(v):
+	for ally in army:
+		if ally.guard and ally.hp>0 and ally.red==v.red and distance(ally.p,v.p)==1:return ally
+	return null
+
+func breaks_cast(u,v):
+	return distance(u.p,v.p)==1 or attack_id() in [7,8,9,10,11,12,14]
+
+func impact(u,v):
+	var retaliate=counter(u,v,hits[army.find(v)])
+	var dest=push_target(u,v)
+	var slam=collision(u,v)
+	var msg=describe_hit(u,v,hits)
+	for id in hits:
+		var w=army[id]
+		w.hp+=hits[id]
+		if w.red==u.red:continue
+		if not normal and art==0 and w.p not in wet:fire[w.p]=round_no+1
+		if not normal and art in [9,12]:mist[w.p]=round_no+1
+		if w.hp<=0:
+			seals.erase(id)
+			continue
+		if id in seals and breaks_cast(u,w):
+			var guard=protector(w)
+			if guard:
+				guard.guard=false
+				notify_event(guard.title+" protegeu os selos")
+			else:interrupt(id)
+		if not w.red and w.kind==0 and not normal and art in [1,2,14]:
+			observed=art
+			notify_event("Guardião observou "+ARTS[art])
+		if normal:continue
+		match art:
+			1:w.mark=round_no+1
+			2:
+				if not u.red:
+					w.mind=turn
+					u.exposed=round_no
+			7,10:
+				var drain=mini(3,w.mp)
+				w.mp-=drain
+				u.mp=mini(u.maxmp,u.mp+drain)
+				w.p=dest
+				w.stun=slam
+			8,11:w.root=round_no+(1 if near_object(w.p,true) else 0)
+	if not normal and art==10:u.tired=round_no+1
+	if retaliate:
+		u.hp=maxi(0,u.hp-2)
+		v.guard=false
+	if msg!="" and not (clock<until and ("Selos quebrados" in notice or "protegeu" in notice or "observou" in notice)):notify_event(msg)
+
+func check_result(extra=false):
+	var alive=army.any(func(a):return a.hp>0 and not a.red)
+	if alive and not extra and army.any(func(a):return a.hp>0 and a.red):return false
+	result="Vitória" if alive else "Derrota"
+	sound.play("vitoria" if alive else "derrota")
+	if alive:
+		if picked>=0:career.scrolls[picked]=true
+		if practiced:career.practice=mini(3,career.practice+1)
+		if observed>=0 and career.copied!=observed:
+			career.copied=observed
+			career.practice=0
+		saved=career.award(solo)
+	open("end")
+	return true
+
+func advance_turn():
+	if check_result():return
+	spent.append(turn)
+	var u=army[turn]
+	if not u.red and not army.any(func(a):return not a.red and a.hp>0 and army.find(a) not in spent):
+		release_seals(true)
+		if check_result():return
+	for i in army.size():
+		if army[i].hp>0 and i not in spent:
+			turn=i
+			open("select")
+			begin()
+			return
+	release_seals(false)
+	for w in army:
+		if w.hp>0 and w.p in fire:
+			w.hp=maxi(0,w.hp-2)
+			if w.hp==0:seals.erase(army.find(w))
+	if solo<0 and stage==3:
+		var holder=unit(ALTAR)
+		control=control+1 if holder and not holder.red else 0
+	if check_result(solo<0 and ((stage==1 and round_no>=4) or control>=2)):return
+	spent.clear()
+	round_no+=1
+	for area in [fire,mist]:
+		for q in area.keys():
+			if area[q]<round_no:area.erase(q)
+	for i in army.size():
+		if not army[i].red and army[i].hp>0:
+			turn=i
+			break
+	open("select")
+	begin()
+
 func begin():
 	var u=army[turn]
 	start=u.p
@@ -171,7 +419,24 @@ func begin():
 	queue_redraw()
 	if u.red:
 		open("enemy")
-		await get_tree().create_timer(0.55).timeout
+		await get_tree().create_timer(0.22 if fast else 0.55).timeout
+		if u.stun:
+			u.stun=false
+			notify_event(u.title+" · Atordoado")
+			advance_turn()
+			return
+		if u.mind>=0:
+			var owner=army[u.mind]
+			u.mind=-1
+			if owner.hp>0:
+				for ally in army:
+					if ally.red and ally!=u and ally.hp>0 and distance(ally.p,u.p)<=u.reach:
+						ally.hp=maxi(0,ally.hp-u.power)
+						interrupt(army.find(ally))
+						notify_event(u.title+" atacou "+ally.title+" sob posse")
+						break
+				advance_turn()
+				return
 		var best=99999
 		var victim
 		var dest=start
@@ -179,27 +444,51 @@ func begin():
 			for v in army:
 				if v.red or v.hp<=0:continue
 				var score=pursuit(p,v.p,u.reach)*100+v.hp+distance(p,start)
+				if army.find(v) in seals and distance(p,v.p)==1:score-=50
+				if p in fire or danger(p):score+=30
+				if v.p in mist and distance(p,v.p)>1:score+=60
 				if score<best:
 					best=score
 					dest=p
 					victim=v
+		threat=[dest,victim.p]
+		queue_redraw()
+		await get_tree().create_timer(0.16 if fast else 0.35).timeout
 		await jump(dest)
 		cursor=dest
 		queue_redraw()
 		await get_tree().create_timer(0.5).timeout
-		finish(victim if target(victim) else null)
+		finish(victim if target(victim) and (victim.p not in mist or distance(u.p,victim.p)==1 or u.kind==4) else null)
 
 func finish(v=null):
 	var u=army[turn]
 	normal=mode=="basic" or (u.red and u.mp<4)
 	if u.red:skill=ENEMY_SKILLS[u.kind]
 	if v and not normal and u.mp<cost(skill):return
+	u.guard=not v
+	if v and u.p!=v.p:u.look=heading(v.p-u.p)
+	if not v:
+		var closest=999
+		for w in army:
+			if w.red!=u.red and w.hp>0 and distance(w.p,u.p)<closest:
+				closest=distance(w.p,u.p)
+				u.look=heading(w.p-u.p)
+	if u.p==scroll and not u.red and not career.scrolls[u.kind]:
+		picked=u.kind
+		scroll=null
+		notify_event("Pergaminho · vença para aprender")
 	hits.clear()
 	var gain=6 if not v else (3 if normal else -cost(skill))
+	if not v and army.any(func(w):return w.red!=u.red and w.hp>0 and distance(w.p,u.p)==1):gain=3
 	if near_object(u.p,false):gain+=3
 	u.mp=clampi(u.mp+gain,0,u.maxmp)
 	logline=u.title+" aguardou"
-	if v:
+	if v and not u.red and u.kind==0 and not normal and skill==career.copied:practiced=true
+	if v and delayed():
+		seals[turn]={"at":v.p,"kind":skill,"paid":cost(skill),"damage":power(u,skill)+3}
+		sound.play(sound.CAST[skill])
+		notify_event(u.title+" · Selos · interrompa em corpo a corpo")
+	elif v:
 		locked=true
 		foe=v
 		art=0 if normal else skill
@@ -210,34 +499,12 @@ func finish(v=null):
 		await animate(0.0,0.6,0.37 if normal else 0.68)
 		sound.play("cura" if art==3 else "impacto",1.22 if art==3 else (0.84 if mode=="ultimate" else 1.0))
 		var amount=delta_hp
-		for id in hits:army[id].hp+=hits[id]
+		impact(u,v)
 		await animate(0.6,1.0,0.46)
 		locked=false
 		foe=null
 		logline="%s  →  %s  %+d" % [u.title,v.title,amount]
-	for side in [true,false]:
-		if not army.any(func(a):return a.hp>0 and a.red==side):
-			result="Vitória" if side else "Derrota"
-			sound.play("vitoria" if side else "derrota")
-			if side:saved=career.award()
-			open("end")
-			return
-	spent.append(turn)
-	var next=-1
-	for i in army.size():
-		if army[i].hp>0 and i not in spent:
-			next=i
-			break
-	if next<0:
-		spent.clear()
-		round_no+=1
-		for i in 3:
-			if army[i].hp>0:
-				next=i
-				break
-	turn=next
-	open("select")
-	begin()
+	advance_turn()
 
 func check_update():
 	if OS.get_name()!="Android":
@@ -256,7 +523,7 @@ var choice=0
 var spent=[]
 var hint=""
 var clock=0.0
-const MENUS=["settings","missions","dojo","train","home","help","actions","skills","pause","end"]
+const MENUS=["duels","settings","missions","dojo","train","home","help","actions","skills","pause","end"]
 const AIM=["basic","spell","heal","ultimate"]
 const INK=Color("141824f5")
 const BACK=Rect2(1110,628,194,71)
@@ -279,12 +546,12 @@ func options():
 	if mode in PAGES:return page_options()
 	var u=army[turn]
 	match mode:
-		"home":return ["Campanha","Dojo de jutsus","Como jogar","Opções",update]
-		"settings":return ["Grade   ·   "+("Visível" if grid else "Oculta"),"Música   ·   "+("Ligada" if sound.music else "Desligada"),"Efeitos   ·   "+("Ligados" if sound.effects else "Desligados"),"Voltar"]
+		"home":return ["Campanha","Dojo de jutsus","Como jogar","Opções",update,"Duelo solo"]
+		"settings":return ["Grade   ·   "+("Visível" if grid else "Oculta"),"Música   ·   "+("Ligada" if sound.music else "Desligada"),"Efeitos   ·   "+("Ligados" if sound.effects else "Desligados"),"Ritmo · "+("Rápido" if fast else "Normal"),"Voltar"]
 		"help":return ["Voltar"]
 		"pause":return ["Continuar","Opções","Menu inicial"]
-		"end":return ["Missões" if result=="Vitória" else "Tentar novamente","Menu inicial"]
-		"actions":return ["Mover" if u.p==start else "Desfazer movimento","Ataque normal","Jutsus  ·  %d MP"%u.mp,"Aguardar","Voltar"]
+		"end":return [("Escolher ninja" if solo>=0 else "Missões") if result=="Vitória" else "Tentar novamente","Menu inicial"]
+		"actions":return ["Mover" if u.p==start else "Desfazer movimento","Ataque normal","Jutsus  ·  %d MP"%u.mp,"Respirar e guardar","Voltar"]
 		"skills":
 			var names=[]
 			for id in skills(u):names.append(ARTS[id])
@@ -293,9 +560,9 @@ func options():
 
 func menu_rect(i):
 	if mode in PAGES:return page_rect(i)
-	if mode=="home":return Rect2(108,302+i*73,370,65)
+	if mode=="home":return Rect2(108,298+i*61,370,56)
 	if mode=="help":return Rect2(165,545,300,72)
-	if mode in ["pause","settings"]:return Rect2(480,225+i*92,400,78)
+	if mode in ["pause","settings"]:return Rect2(480,207+i*79,400,70)
 	if mode=="end":return Rect2(500,327+i*88,360,74)
 	return Rect2(58 if screen(army[turn].p).x>=680 else 982,211+i*79,320,73)
 
@@ -303,6 +570,7 @@ func allowed(v):
 	if not v or v.hp<=0:return false
 	var u=army[turn]
 	if distance(u.p,v.p)>reach():return false
+	if v.p in mist and distance(u.p,v.p)>1 and u.kind not in [2,3] and v.red:return false
 	if mode=="heal":return not v.red and v.hp<v.max
 	return v.red
 
@@ -315,7 +583,7 @@ func back():
 		open(previous)
 		return
 	match mode:
-		"missions","dojo":open("home")
+		"missions","dojo","duels":open("home")
 		"train":open("dojo")
 		"help":open("home")
 		"select":open("pause")
@@ -348,11 +616,15 @@ func choose():
 				choice=mini(4,career.clears)
 			elif choice==1:open("dojo")
 			elif choice==2:open("help")
+			elif choice==5:open("duels")
 			else:check_update()
 		"help":back()
 		"pause","end":
 			if choice==options().size()-1:get_tree().reload_current_scene()
 			elif mode=="pause":open("select")
+			elif solo>=0 and result=="Vitória":
+				open("duels")
+				choice=solo
 			elif result=="Vitória":
 				open("missions")
 				choice=mini(4,career.clears)
@@ -397,9 +669,14 @@ func skills(u):
 	if k==2:ids.append(3)
 	ids.append(Career.SPECIAL[k])
 	if career.training[k]&4:ids.append(shared_id(k))
+	if career.scrolls[k]:
+		var extra=12 if k==1 else 5
+		if extra not in ids:ids.append(extra)
+	if k==0 and career.copied>=0 and career.copied not in ids:ids.append(career.copied)
 	return ids
 
 func cost(id):
+	if id>=0 and id==career.copied and not army[turn].red and army[turn].kind==0:return 7-career.practice
 	return [4,4,4,5,7,7,7,4,5,4,8,7,7,4,4,4][id]
 
 func near_object(p,tree):
@@ -431,6 +708,11 @@ func confirm():
 			if v.red:show_threat(v.p,v)
 			var detail=ARTS[ENEMY_SKILLS[v.kind]] if v.red else "Já agiu"
 			hint="%s   %d PV   %d MP   ·   %s"%[v.title,v.hp,v.mp,detail]
+		elif cursor==scroll:hint="Pergaminho · termine a ação aqui e vença para aprender"
+		elif cursor in fire:hint="Chamas · −2 PV no fim da rodada"
+		elif cursor in mist:hint="Névoa · bloqueia disparos sem sensor"
+		elif cursor in wet:hint="Água · +2 de dano elétrico"
+		elif cursor in mud:hint="Lama · empurrão causa impacto e atordoa"
 		elif cursor in high:hint="Mirante · +1 dano à distância contra alvos abaixo"
 		else:hint=""
 	elif mode=="move":
@@ -498,7 +780,7 @@ func _input(e):
 	elif cmd==6 and mode=="actions":finish()
 	elif mode in MENUS:
 		if cmd<4:
-			var step=3 if mode=="dojo" and cmd>=2 and choice<6 else 1
+			var step=3 if mode in ["dojo","duels"] and cmd>=2 and choice<6 else 1
 			choice=posmod(choice+(-step if cmd in [0,2] else step),options().size())
 		elif cmd==4:choose()
 	elif cmd<4:
@@ -526,19 +808,22 @@ func panel():
 		label(108,157,"PASSO  DO  ECLIPSE",21,GOLD)
 		label(103,240,"BRASAS",76)
 		label(108,285,"T Á T I C A S",32,BLUE)
-		ninja(army[1],Rect2(544,315,332,332))
-		ninja(army[2],Rect2(975,320,330,330))
-		ninja(army[0],Rect2(684,201,480,480))
+		ninja(career.fighter(career.party[1]),Rect2(544,315,332,332))
+		ninja(career.fighter(career.party[2]),Rect2(975,320,330,330))
+		ninja(career.fighter(career.party[0]),Rect2(684,201,480,480))
 	elif mode=="help":
 		box(100,65,1160,590,INK)
 		label(165,150,"Como jogar",44,GOLD)
-		var lines=["Elimine o Clã Rubro. Cada aliado age uma vez por rodada.","Toque em um ninja ou use o direcional e A para selecionar.","Mova até duas casas. Você pode desfazer antes de agir.","Ataque normal recupera 3 MP. Aguardar recupera 6 MP.","O Oráculo também cura aliados. Use B ou Voltar para cancelar.","Veja a previsão e confirme com A ou toque no alvo novamente."]
+		var lines=["Toque ou use direcional e A. B cancela. L1/R1 giram a câmera.","Ataque normal +3 MP. Respirar +6 MP ou +3 junto ao rival e guarda.","Ataque de lado +1 ou por trás +2. Guarda frontal revida com 2.","Saia dos X ou acerte o conjurador de perto para quebrar os selos.","Água amplifica raio. Empurrar contra lama ou parede atordoa.","Termine a ação no pergaminho e vença para ganhar um jutsu."]
 		for i in lines.size():label(165,218+i*53,lines[i],25)
 	elif mode=="end":
 		box(0,0,1360,720,Color("101523b0"))
 		box(455,197,450,343,INK)
 		if mode=="end" and result=="Vitória":
-			label(488,309,"Equipe evoluiu · Confira o dojo" if saved else "Falha ao salvar progresso",20,BLUE)
+			var outcome="Equipe evoluiu · Confira o dojo" if solo<0 else "%s · Nível %d · %d vitórias solo"%[Career.NAMES[solo],career.level(solo),career.duels[solo]]
+			label(488,309,outcome if saved else "Falha ao salvar progresso",19,BLUE)
+			if picked>=0:label(488,228,"Pergaminho · "+Career.NAMES[picked],18,GOLD)
+			elif observed>=0:label(488,228,"Cópia · "+ARTS[observed],18,GOLD)
 		label(510,278,result if mode=="end" else "Pausa",43,GOLD)
 	elif mode in ["actions","skills"]:
 		var p=menu_rect(0).position
@@ -548,10 +833,86 @@ func panel():
 		return
 	for i in options().size():button(menu_rect(i),options()[i],choice==i)
 
+func surface(q,p):
+	if q in ROCK:return
+	if q in wet or q in mud:
+		var water=q in wet
+		draw_colored_polygon(diamonds[q],Color("16789b90") if water else Color("64351ea3"))
+		for i in 3:
+			var at=p+Vector2(-22+i*17,-10+i*9)
+			if water:
+				at.x+=sin(clock*2+i)*5
+				draw_line(at-Vector2(14,0),at+Vector2(14,0),Color("a8efffbc"),2,true)
+			else:draw_circle(at,4,Color("472728ae"))
+	if q in fire:
+		draw_colored_polygon(diamonds[q],Color("e6472599"))
+		for i in 5:
+			var a=p+Vector2(i*12-24,5)
+			draw_colored_polygon([a-Vector2(7,0),a+Vector2(5,0),a+Vector2(3,-18+sin(i+clock*7)*9)],GOLD)
+	if q in mist:
+		for i in 5:draw_circle(p+Vector2(i*13-26,sin(i+clock)*7),20,Color("cde2f681"))
+	if q==scroll:
+		draw_set_transform(p,-0.36)
+		box(-13,-9,26,18,GOLD)
+		for x in [-16,11]:box(x,-13,5,26,Color("712421"))
+		box(-2,-9,4,18,RED)
+		draw_set_transform(Vector2.ZERO)
+	if solo<0 and stage==3 and q==ALTAR:
+		draw_arc(p,27,0,TAU,32,GOLD,4,true)
+		label(p.x-17,p.y+6,"%d/2"%control,18,GOLD)
+	if danger(q):
+		draw_colored_polygon(diamonds[q],Color(1,0.21,0.1,0.43+sin(clock*6)*0.16))
+		draw_line(p-Vector2(10,10),p+Vector2(10,10),GOLD,3)
+		draw_line(p+Vector2(-10,10),p+Vector2(10,-10),GOLD,3)
+
+func status_icon(v,p):
+	var dir=(world.project(v.p+v.look)-world.project(v.p)).normalized()
+	var arrow=p+dir*39
+	var tint=GOLD if v.guard else (RED if v.red else BLUE)
+	draw_colored_polygon([arrow+dir*9,arrow-dir.orthogonal()*6,arrow+dir.orthogonal()*6],tint)
+	var state=""
+	if v.guard:state="Guarda"
+	if v.mark>=round_no:state="Marca"
+	if v.tired>=round_no:state="Exausto"
+	if v.root>=round_no:state="Preso"
+	if v.mind>=0:state="Posse"
+	if v.exposed>=round_no:state="Exposto"
+	if v.stun:state="Atordoado"
+	if army.find(v) in seals:state="Selos"
+	if state!="":
+		box(p.x-43,p.y-119,90,24,INK)
+		label(p.x-37,p.y-101,state,16,GOLD)
+
+func tactical_hud():
+	var goal="Duelo · %s contra %s"%[army[0].title,army[1].title] if solo>=0 else PURPOSE[stage]
+	box(327,25,540,58,INK)
+	label(342,62,"%s   ·   Nv. %d"%[goal,enemy_level],18,GOLD)
+	for id in seals:
+		var a=screen(army[id].p)-Vector2(0,50)
+		var b=screen(seals[id].at)
+		draw_dashed_line(a,b,RED if army[id].red else BLUE,3,9)
+		draw_arc(b,34,0,TAU,32,GOLD,3,true)
+	for burst in bursts.duplicate():
+		var t=(clock-burst[1])/0.7
+		if t>=1:
+			bursts.erase(burst)
+			continue
+		var p=screen(burst[0])
+		draw_arc(p,15+110*t,0,TAU,48,Color(COLORS[burst[2]],1-t),8,true)
+		for i in 9:
+			draw_line(p,p+Vector2.from_angle(i*TAU/9)*100*t,Color(GOLD,1-t),3)
+	if mode=="enemy" and threat.size()==2:
+		draw_dashed_line(screen(army[turn].p),screen(threat[0]),GOLD,4,12)
+		draw_dashed_line(screen(threat[0]),screen(threat[1]),RED,4,9)
+	if clock<until and notice!="":
+		box(339,577,682,44,INK)
+		label(357,606,notice,18,GOLD)
+
 func hud():
 	if mode in ["end","pause","settings"]:
 		panel()
 		return
+	tactical_hud()
 	box(46,25,270,58,INK)
 	label(67,63,"RODADA  %02d   ·   %s"%[round_no,"Rubro" if army[turn].red else "Jade"],21,GOLD)
 	if locked or mode=="enemy":
@@ -633,6 +994,7 @@ func _draw():
 	var edge=world.outskirts.size()-1
 	for code in Fields.BUILDINGS[stage]:world.shadow(Fields.coords(code))
 	for q in depth_order:
+		surface(q,screen(q))
 		terrain(q,screen(q),unit(q),cells)
 	# Insert walls by the depth of the centre, independent of the rear corner.
 	var pending=[]
@@ -671,6 +1033,7 @@ func _draw():
 			if mode=="select" and not v.red and army.find(v) not in spent:
 				var tip=p+Vector2(0,-91+breath)
 				draw_colored_polygon([tip,tip+Vector2(-8,-10),tip+Vector2(8,-10)],BLUE)
+			if mode!="deploy":status_icon(v,p)
 			box(a-30,b+11,60,14,Color("100e16"))
 			box(a-28,b+13,56.0*v.hp/v.max,5,tint)
 			box(a-28,b+20,56.0*v.mp/v.maxmp,3,Color("70adff"))
@@ -713,6 +1076,7 @@ var depth_order=[]
 func environment_setup():
 	var cfg=ConfigFile.new()
 	cfg.load(settings_path)
+	fast=cfg.get_value("game","fast",false)
 	grid=cfg.get_value("game","grid",false)
 	sound.music=cfg.get_value("game","music",true)
 	sound.effects=cfg.get_value("game","effects",true)
@@ -723,12 +1087,14 @@ func settings_action():
 		0:grid=not grid
 		1:sound.music=not sound.music
 		2:sound.effects=not sound.effects
-		3:
+		3:fast=not fast
+		4:
 			open(previous)
 			return
 	sound.sync()
 	var cfg=ConfigFile.new()
 	cfg.set_value("game","grid",grid)
+	cfg.set_value("game","fast",fast)
 	cfg.set_value("game","effects",sound.effects)
 	cfg.set_value("game","music",sound.music)
 	if cfg.save(settings_path)!=OK:hint="Falha ao salvar"
@@ -753,7 +1119,7 @@ func cell_at(p):
 
 func camera_rect(i):
 	var r=CAM[i]
-	if mode in AIM:r.position.y=312
+	if mode in AIM or mode in ["actions","skills"]:r.position=Vector2(1090+i*116,12)
 	return r
 
 func camera_enabled():
@@ -819,6 +1185,7 @@ func frame(t):
 
 func animate(a,b,seconds):
 	frame(a)
+	if fast and (not foe or (normal and foe.hp+delta_hp>0)):seconds*=0.4
 	var tween=create_tween()
 	tween.tween_method(frame,a,b,seconds)
 	await tween.finished
@@ -962,14 +1329,15 @@ func reach():
 	return army[turn].reach
 
 func radius():
+	if delayed():return 1
 	return 1 if (mode=="ultimate" and skill in [5,6,11,12]) or (mode=="enemy" and not normal and skill in [13,15]) else 0
 
 func power(u,id):
 	var base=[5,3,4,4,8,5,6,6,5,4,10,6,5,5,4,6][id]
-	if u.red:return base
+	if u.red:return base+int((u.lv-1)/4)
 	var mastery=career.training[u.kind]
 	if (id==Career.BASIC[u.kind] and mastery&1) or (id==Career.SPECIAL[u.kind] and mastery&2):base+=2
-	return base
+	return base+int((u.lv-1)/4)
 
 func calculate(v):
 	var u=army[turn]
@@ -980,8 +1348,16 @@ func calculate(v):
 		if w.hp<=0 or w.red!=v.red or distance(w.p,v.p)>radius():continue
 		var change=amount if w==v else 3
 		if mode!="heal":
-			if u.p in high and w.p not in high and distance(u.p,w.p)>1:change+=1
-			if distance(u.p,w.p)>1 and near_object(w.p,true):change=maxi(1,change-1)
+			if delayed():
+				change=amount+3 if w==v else 4
+			else:
+				change+=aspect(u,w)
+				if w.mark>=round_no:change+=1
+				if w.exposed>=round_no:change+=2
+				if w==v and collision(u,v):change+=2
+			if attack_id() in [1,5] and w.p in wet:change+=2
+			if not delayed() and u.p in high and w.p not in high and distance(u.p,w.p)>1:change+=1
+			if not delayed() and distance(u.p,w.p)>1 and near_object(w.p,true):change=maxi(1,change-1)
 			change=-change
 		values[id]=clampi(w.hp+change,0,w.max)-w.hp
 	return values
@@ -1003,7 +1379,7 @@ func terrain(q,p,v,cells):
 			if allowed(unit(cursor)) and distance(q,cursor)<=radius():
 				tint=BLUE if ally else Color("ff6527")
 				tint.a=0.61+pulse*0.14
-	if mode=="select" and q in threat:tint=Color("e831437a")
+	if mode in ["select","enemy"] and q in threat:tint=Color("e831437a")
 	if mode=="deploy":
 		if q in threat:tint=Color("e8314395")
 		if q in zones:tint=Color("ee8052be") if q in threat else Color(0.04,0.68,0.92,0.54+0.1*pulse)
@@ -1064,6 +1440,10 @@ func trajectory():
 		for i in 12:
 			var f=fmod(clock*0.85+i/12.0,1.0)
 			draw_circle(a.lerp(b,f),3,c)
+	var dest=push_target(army[turn],v)
+	if dest!=v.p and v.hp+calculate(v)[army.find(v)]>0:
+		draw_dashed_line(screen(v.p),screen(dest),GOLD,5,8)
+		draw_arc(screen(dest),22,0,TAU,32,GOLD,3,true)
 	var theta=clock*2
 	for i in 4:
 		var angle=theta+i*PI/2
@@ -1082,7 +1462,7 @@ func forecast():
 	var title="Ataque normal" if mode=="basic" else ARTS[skill]
 	var x=47 if screen(cursor).x>=680 else 991
 	var values=calculate(v) if allowed(v) else {}
-	var h=123+maxi(values.size(),1)*37
+	var h=165+maxi(values.size(),1)*37
 	box(x,99,321,h,INK)
 	box(x,99,321,4,GOLD)
 	label(x+15,136,title,23,GOLD)
@@ -1094,6 +1474,10 @@ func forecast():
 		label(x+15,y,w.title,19)
 		label(x+148,y,"%d → %d PV  (%+d)"%[w.hp,w.hp+values[id],values[id]],18,BLUE if mode=="heal" else RED)
 		y+=37
+	if not values.is_empty():
+		var info=describe_hit(u,v,values)
+		draw_multiline_string(ThemeDB.fallback_font,Vector2(x+15,y),info,HORIZONTAL_ALIGNMENT_LEFT,290,16,2,GOLD)
+		y+=43
 	label(x+15,y,"Confirmar com A ou toque" if armed else "Selecione um alvo",17,GOLD)
 	button(BACK,"Voltar",false)
 	if armed:button(CONFIRM,"Confirmar",true)
@@ -1104,7 +1488,7 @@ func card_header(p,u):
 	box(p.x,p.y-110,320,4,GOLD)
 	draw_circle(p+Vector2(52,-54),42,Color("963c2c"))
 	ninja(u,Rect2(p+Vector2(4,-101),Vector2(94,94)))
-	label(p.x+108,p.y-70,u.title,25,GOLD)
+	label(p.x+108,p.y-70,"%s · Nv. %d"%[u.title,u.lv],20,GOLD)
 	label(p.x+108,p.y-42,"%d/%d PV   %d/%d MP"%[u.hp,u.max,u.mp,u.maxmp],17)
 	box(p.x+108,p.y-28,192,5,Color("45465b"))
 	box(p.x+108,p.y-28,192.0*u.hp/u.max,5,BLUE)
@@ -1114,12 +1498,14 @@ func action_card(i,u):
 	var p=rect.position
 	var selected=i==choice
 	var accent=GOLD if selected else Color("b3ac99")
-	var desc=["Até 2 casas" if start==u.p else "Retornar à origem","%d dano   ·   +3 MP"%(u.power-2),"Técnicas elementais","Encerrar turno   ·   +6 MP","Cancelar seleção"][i]
+	var desc=[("Exausto · 1 casa" if u.tired>=round_no else "Até 2 casas") if start==u.p else "Retornar à origem","%d dano   ·   +3 MP"%(u.power-2),"Técnicas elementais","Revide frontal · +3 a 6 MP","Cancelar seleção"][mini(i,4)]
 	if mode=="skills":
 		if i==options().size()-1:desc="Ações do ninja"
 		else:
 			var id=skills(u)[i]
 			desc="%d %s  ·  %d MP  ·  %s"%[power(u,id),"cura" if id==3 else "dano",cost(id),"área" if id in [5,6,11,12] else "único"]
+			if id==Career.SPECIAL[u.kind] and career.focus[u.kind]:desc="Selos · +3 em área · %d MP"%cost(id)
+			elif id==career.copied and u.kind==0:desc="Cópia · %d MP · domínio %d/3"%[cost(id),career.practice]
 	draw_rect(rect,Color("892f22") if selected else Color("1d2331"))
 	draw_rect(rect,accent,false,2 if selected else 1)
 	box(p.x,p.y,4,73,accent)
@@ -1223,6 +1609,7 @@ func configure_field():
 	camera_step(world.yaw)
 
 func prepare():
+	solo=-1
 	reset_battle()
 	lineup.clear()
 	for k in career.formations.get(stage,{}):
@@ -1244,7 +1631,13 @@ func auto_team():
 	for k in career.party:lineup[k]=zones[lineup.size()]
 
 func refresh_preview():
-	var enemies=army.filter(func(a):return a.red)
+	enemy_level=career.opposition(lineup.keys())
+	var enemies=[]
+	for old in army:
+		if old.red:
+			var enemy=career.fighter(old.kind,true,enemy_level)
+			enemy.p=old.p
+			enemies.append(enemy)
 	army.clear()
 	for k in lineup:
 		var ally=career.fighter(k)
@@ -1415,7 +1808,7 @@ func deploy_command(cmd):
 
 func deploy_hud():
 	box(27,17,409,75,INK)
-	label(47,48,"FORMAÇÃO    /    %d DE 3"%lineup.size(),19,GOLD)
+	label(47,48,"FORMAÇÃO %d/3     ·     Rival Nv. %d"%[lineup.size(),enemy_level],19,GOLD)
 	label(47,79,Career.MAPS[stage],24)
 	if scout and scout.red:
 		box(940,17,393,125,INK)
@@ -1425,7 +1818,7 @@ func deploy_hud():
 	elif selected>=0:
 		var a=career.fighter(selected)
 		box(940,17,393,125,INK)
-		label(959,47,"%s   ·   %d PV   %d MP"%[a.title,a.hp,a.mp],21,BLUE)
+		label(959,47,"%s · Nv. %d · %d PV · %d MP"%[a.title,a.lv,a.hp,a.mp],19,BLUE)
 		label(959,81,"%s   ·   Alcance %d"%[Career.ROLES[selected],a.reach],19)
 		label(959,115,ARTS[Career.SPECIAL[selected]],20,GOLD)
 	var text=hint
@@ -1460,8 +1853,9 @@ func move_cursor(cmd):
 
 func show_threat(q,enemy):
 	threat.clear()
+	if enemy.stun:return
 	var reachable=[q]
-	for step in 2:
+	for step in (0 if enemy.root>=round_no else 2):
 		for origin in reachable.duplicate():
 			for d in DIR:
 				var next=origin+d
@@ -1469,6 +1863,7 @@ func show_threat(q,enemy):
 	for cell in depth_order:
 		if cell in ROCK:continue
 		for origin in reachable:
+			if cell in mist and enemy.kind!=4 and distance(cell,origin)>1:continue
 			if distance(cell,origin)<=enemy.reach:
 				threat.append(cell)
 				break
