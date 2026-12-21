@@ -1,0 +1,40 @@
+extends SceneTree
+func _initialize():
+	run.call_deferred()
+
+func run():
+	var scene=load("res://main.tscn")
+	var b=scene.instantiate()
+	b.settings_path="user://terrain-test.cfg"
+	root.add_child(b)
+	assert(b.depth_order.size()==81)
+	for q in b.depth_order:
+		assert(b.cell_at(b.screen(q))==q)
+		assert(b.screen(q).y>=90 and b.screen(q).y<690)
+	for clip in b.sound.clips.values():assert(clip.get_length()>0.0)
+	var initial=[b.grid,b.sound.music,b.sound.effects]
+	b.tap(b.menu_rect(3).get_center())
+	assert(b.mode=="settings")
+	for i in 3:b.tap(b.menu_rect(i).get_center())
+	b.back()
+	assert(b.mode=="home")
+	b.queue_free()
+	await process_frame
+	b=scene.instantiate()
+	b.settings_path="user://terrain-test.cfg"
+	root.add_child(b)
+	assert([b.grid,b.sound.music,b.sound.effects]==[not initial[0],not initial[1],not initial[2]])
+	b.open("select")
+	b.back()
+	b.tap(b.menu_rect(1).get_center())
+	assert(b.mode=="settings")
+	for i in 3:b.tap(b.menu_rect(i).get_center())
+	b.back()
+	assert(b.mode=="pause")
+	b.choose()
+	assert(b.mode=="select")
+	b.army[0].p=Vector2i(0,0)
+	b.begin()
+	assert(Vector2i(-1,-1) in b.moves())
+	print("OK 81 casas, áudio, opções persistentes e pausa")
+	quit()

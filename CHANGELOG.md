@@ -1,5 +1,13 @@
 # Histórico de Brasas Táticas
 
+## 0.7.0
+
+- O campo passou de 49 para 81 casas. A partir da segunda missão, as formações inimigas usam as novas bordas.
+- A batalha acontece em um vale contínuo, com trilha de terra, encostas, degraus, cachoeira animada, folhas ao vento e partículas de luz. O relevo acompanha a projeção isométrica e não modifica o dano.
+- A grade começa oculta. Em Opções, no menu inicial ou na pausa, é possível exibir a grade e controlar música e efeitos separadamente. As preferências ficam salvas.
+- Trilha instrumental original, vento, pássaros e efeitos de menu, passos, ataques, jutsus, cura e fim de batalha.
+- As barras de vida e MP ficam à frente da vegetação. As áreas de movimento e ataque continuam visíveis mesmo com a grade oculta.
+
 ## 0.6.0
 
 - Campanha com cinco missões rejogáveis, formações diferentes e uma batalha final contra a Imperatriz.

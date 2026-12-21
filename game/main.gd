@@ -23,6 +23,7 @@ var career=Career.new()
 var saved=true
 
 func _ready():
+	environment_setup()
 	career.load_data()
 	reset_battle()
 
@@ -38,6 +39,8 @@ func reset_battle():
 		ally.p=Vector2i(1,[3,5,1][army.size()])
 		army.append(ally)
 	var slots=[Vector2i(5,3),Vector2i(5,5),Vector2i(5,1),Vector2i(6,2),Vector2i(6,4)]
+	if career.mission>0:
+		slots=[Vector2i(5,3),Vector2i(5,6),Vector2i(5,0),Vector2i(7,2),Vector2i(7,4)]
 	for k in Career.WAVES[career.mission]:
 		var enemy=career.fighter(k,true)
 		enemy.p=slots[army.size()-3]
@@ -164,7 +167,7 @@ func moves():
 		for p in cells.duplicate():
 			for d in DIR:
 				var q=p+d
-				if Rect2i(0,0,7,7).has_point(q) and q not in ROCK and not unit(q) and q not in cells:cells.append(q)
+				if FIELD.has_point(q) and q not in ROCK and not unit(q) and q not in cells:cells.append(q)
 	return cells
 
 func target(v):
@@ -179,7 +182,7 @@ func pursuit(origin,enemy,reach):
 		if distance(p,enemy)<=reach:return costs[p]
 		for d in DIR:
 			var q=p+d
-			if Rect2i(0,0,7,7).has_point(q) and q not in ROCK and q not in costs and (q==start or not unit(q)):
+			if FIELD.has_point(q) and q not in ROCK and q not in costs and (q==start or not unit(q)):
 				queue.append(q)
 				costs[q]=costs[p]+1
 	return 100
@@ -224,9 +227,11 @@ func finish(v=null):
 		foe=v
 		art=0 if normal else skill
 		logline="Ataque normal" if normal else ARTS[art]
+		sound.play("corte" if normal else sound.CAST[art])
 		hits=calculate(v)
 		delta_hp=hits[army.find(v)]
 		await animate(0.0,0.6,0.37 if normal else 0.68)
+		sound.play("cura" if art==3 else "impacto",1.22 if art==3 else (0.84 if mode=="ultimate" else 1.0))
 		var amount=delta_hp
 		for id in hits:army[id].hp+=hits[id]
 		await animate(0.6,1.0,0.46)
@@ -236,6 +241,7 @@ func finish(v=null):
 	for side in [true,false]:
 		if not army.any(func(a):return a.hp>0 and a.red==side):
 			result="Vitória" if side else "Derrota"
+			sound.play("vitoria" if side else "derrota")
 			if side:saved=career.award()
 			open("end")
 			return
@@ -274,7 +280,7 @@ func check_update():
 			var data=JSON.parse_string(r[3].get_string_from_utf8())
 			if data is Dictionary and data.has("code"):
 				update="Versão atual"
-				if int(data.code)>6:
+				if int(data.code)>7:
 					url="https://github.com/levymtmr/my-tatics-game/releases/latest/download/brasas.apk"
 					update="Baixar atualização"
 	req.queue_free()
@@ -286,7 +292,7 @@ var choice=0
 var spent=[]
 var hint=""
 var clock=0.0
-const MENUS=["missions","party","dojo","train","home","help","actions","skills","pause","end"]
+const MENUS=["settings","missions","party","dojo","train","home","help","actions","skills","pause","end"]
 const AIM=["basic","spell","heal","ultimate"]
 const INK=Color("141824f5")
 const BACK=Rect2(1110,628,194,71)
@@ -306,9 +312,10 @@ func options():
 	if mode in PAGES:return page_options()
 	var u=army[turn]
 	match mode:
-		"home":return ["Campanha","Dojo de jutsus","Como jogar",update]
+		"home":return ["Campanha","Dojo de jutsus","Como jogar","Opções",update]
+		"settings":return ["Grade   ·   "+("Visível" if grid else "Oculta"),"Música   ·   "+("Ligada" if sound.music else "Desligada"),"Efeitos   ·   "+("Ligados" if sound.effects else "Desligados"),"Voltar"]
 		"help":return ["Voltar"]
-		"pause":return ["Continuar","Menu inicial"]
+		"pause":return ["Continuar","Opções","Menu inicial"]
 		"end":return ["Missões" if result=="Vitória" else "Tentar novamente","Menu inicial"]
 		"actions":return ["Mover" if u.p==start else "Desfazer movimento","Ataque normal","Jutsus  ·  %d MP"%u.mp,"Aguardar","Voltar"]
 		"skills":
@@ -319,9 +326,10 @@ func options():
 
 func menu_rect(i):
 	if mode in PAGES:return page_rect(i)
-	if mode=="home":return Rect2(108,308+i*78,370,68)
+	if mode=="home":return Rect2(108,302+i*73,370,65)
 	if mode=="help":return Rect2(165,545,300,72)
-	if mode in ["end","pause"]:return Rect2(500,327+i*88,360,74)
+	if mode in ["pause","settings"]:return Rect2(480,225+i*92,400,78)
+	if mode=="end":return Rect2(500,327+i*88,360,74)
 	return Rect2(58 if screen(army[turn].p).x>=680 else 982,211+i*79,320,73)
 
 func allowed(v):
@@ -332,6 +340,10 @@ func allowed(v):
 	return v.red
 
 func back():
+	sound.play("voltar")
+	if mode=="settings":
+		open(previous)
+		return
 	match mode:
 		"party":open("missions")
 		"missions","dojo":open("home")
@@ -348,6 +360,14 @@ func back():
 		"end":get_tree().reload_current_scene()
 
 func choose():
+	sound.play("ok")
+	if mode=="settings":
+		settings_action()
+		return
+	if (mode=="home" and choice==3) or (mode=="pause" and choice==1):
+		previous=mode
+		open("settings")
+		return
 	if mode in PAGES:
 		page_choose()
 		return
@@ -362,7 +382,7 @@ func choose():
 			else:check_update()
 		"help":back()
 		"pause","end":
-			if choice==1:get_tree().reload_current_scene()
+			if choice==options().size()-1:get_tree().reload_current_scene()
 			elif mode=="pause":open("select")
 			elif result=="Vitória":
 				open("missions")
@@ -428,6 +448,7 @@ func aim(page):
 	hint="Sem alvo ao alcance · Volte para escolher outra ação"
 
 func confirm():
+	sound.play("ok",1.12)
 	var v=unit(cursor)
 	if mode=="select":
 		if cursor in ROCK:
@@ -465,8 +486,7 @@ func tap(p):
 	if BACK.has_point(p):
 		back()
 		return
-	var offset=p-Vector2(680,104)
-	var q=Vector2i(roundi(offset.y/88+offset.x/174),roundi(offset.y/88-offset.x/174))
+	var q=cell_at(p)
 	if mode!="move":
 		var nearest=50.0
 		for v in army:
@@ -475,7 +495,7 @@ func tap(p):
 			if gap<nearest:
 				nearest=gap
 				q=v.p
-	if Rect2i(0,0,7,7).has_point(q):
+	if FIELD.has_point(q):
 		if cursor!=q:armed=false
 		cursor=q
 		confirm()
@@ -494,6 +514,7 @@ func _input(e):
 	elif e is InputEventKey and e.pressed and not e.echo:
 		cmd=[KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_ENTER,KEY_ESCAPE,KEY_SPACE,KEY_P].find(e.keycode)
 	if cmd<0:return
+	if cmd<4:sound.play("cursor")
 	if cmd==5 or (cmd==7 and mode=="select"):back()
 	elif cmd==6 and mode=="actions":finish()
 	elif mode in MENUS:
@@ -504,7 +525,7 @@ func _input(e):
 	elif cmd<4:
 		hint=""
 		armed=false
-		cursor=(cursor+DIR[cmd]).clamp(Vector2i.ZERO,Vector2i(6,6))
+		cursor=(cursor+DIR[cmd]).clamp(FIELD.position,FIELD.end-Vector2i.ONE)
 	elif cmd==4:confirm()
 
 func button(rect,title,focus):
@@ -514,8 +535,14 @@ func button(rect,title,focus):
 	label(p.x+21,p.y+rect.size.y/2+8,title,23,GOLD if focus else Color.WHITE)
 
 func panel():
-	if mode=="home":
-		box(66,80,454,555,INK)
+	if mode in ["pause","settings"]:
+		box(0,0,1360,720,Color("10152399"))
+		box(440,102,480,516,INK)
+		box(440,102,480,4,GOLD)
+		label(482,182,"Pausa" if mode=="pause" else "Opções",38,GOLD)
+		if hint!="":label(482,604,hint,18)
+	elif mode=="home":
+		box(66,80,454,599,INK)
 		box(66,80,454,5,GOLD)
 		label(108,157,"PASSO  DO  ECLIPSE",21,GOLD)
 		label(103,240,"BRASAS",76)
@@ -528,7 +555,7 @@ func panel():
 		label(165,150,"Como jogar",44,GOLD)
 		var lines=["Elimine o Clã Rubro. Cada aliado age uma vez por rodada.","Toque em um ninja ou use o direcional e A para selecionar.","Mova até duas casas. Você pode desfazer antes de agir.","Ataque normal recupera 3 MP. Aguardar recupera 6 MP.","O Oráculo também cura aliados. Use B ou Voltar para cancelar.","Veja a previsão e confirme com A ou toque no alvo novamente."]
 		for i in lines.size():label(165,218+i*53,lines[i],25)
-	elif mode in ["pause","end"]:
+	elif mode=="end":
 		box(0,0,1360,720,Color("101523b0"))
 		box(455,197,450,343,INK)
 		if mode=="end" and result=="Vitória":
@@ -543,15 +570,15 @@ func panel():
 	for i in options().size():button(menu_rect(i),options()[i],choice==i)
 
 func hud():
-	if mode in ["end","pause"]:
+	if mode in ["end","pause","settings"]:
 		panel()
 		return
 	box(46,25,270,58,INK)
 	label(67,63,"RODADA  %02d   ·   %s"%[round_no,"Rubro" if army[turn].red else "Jade"],21,GOLD)
 	if locked or mode=="enemy":
 		if foe:
-			box(454,640,452,62,INK)
-			label(485,680,logline,24,GOLD)
+			box(910,25,405,62,INK)
+			label(943,65,logline,24,GOLD)
 		return
 	if mode in AIM:
 		forecast()
@@ -568,8 +595,8 @@ func hud():
 			"spell":msg="%s  ·  %d dano"%[ARTS[army[turn].kind],army[turn].power]
 			"heal":msg="Selo da Primavera  ·  +4 PV"
 	if msg!="":
-		box(46,644,ThemeDB.fallback_font.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x+46,56,INK)
-		label(69,680,msg,22)
+		box(46,644,ThemeDB.fallback_font.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+40,56,INK)
+		label(66,679,msg,19)
 
 func label(x,y,s,size=22,c=Color.WHITE):
 	draw_string(ThemeDB.fallback_font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,c)
@@ -610,41 +637,46 @@ var normal=false
 const MOTION=preload("res://motion.png")
 
 func _draw():
-	draw_texture_rect(VALLEY,Rect2(0,0,1360,720),false)
+	var menu=mode in PAGES or mode in ["home","help"] or (mode=="settings" and previous=="home")
+	draw_texture_rect(VALLEY if menu else CLEARING,Rect2(0,0,1360,720),false)
 	if mode in PAGES:
 		page_draw()
 		return
-	if mode in ["home","help"]:
+	if mode in ["home","help"] or (mode=="settings" and previous=="home"):
 		panel()
 		return
 	var u=army[turn]
 	var cells=moves() if mode=="move" else []
-	for y in 7:
-		for x in 7:
-			var q=Vector2i(x,y)
-			var p=screen(q)
-			var v=unit(q)
-			terrain(q,p,v,cells)
-			if v and not (locked and v==u):
-				var tint=RED if v.red else (Color.GRAY if army.find(v) in spent else BLUE)
-				var a=p.x
-				var b=p.y
-				draw_set_transform(p,0,Vector2(1,0.38))
-				draw_circle(Vector2.ZERO,36,Color("16131acc"))
-				draw_arc(Vector2.ZERO,35,0,TAU,48,tint,4)
-				draw_set_transform(Vector2.ZERO)
-				var kick=0.0
-				if foe and army.find(v) in hits and art!=3 and phase>=0.6:
-					kick=sin((phase-0.6)*TAU*6)*12*(1-phase)/0.4
-				var breath=sin(clock*3+army.find(v))*1.6
-				ninja(v,Rect2(a-49+kick,b-88-breath,98,98+breath))
-				if mode=="select" and not v.red and army.find(v) not in spent:
-					var tip=p+Vector2(0,-91+breath)
-					draw_colored_polygon([tip,tip+Vector2(-8,-10),tip+Vector2(8,-10)],BLUE)
-				box(a-30,b+13,60,9,Color("100e16"))
-				box(a-28,b+15,56.0*v.hp/v.max,5,tint)
-				box(a-30,b+22,60,6,Color("100e16"))
-				box(a-28,b+23,56.0*v.mp/v.maxmp,3,Color("70adff"))
+	weather()
+	for q in depth_order:terrain(q,screen(q),unit(q),cells)
+	for q in depth_order:
+		var p=screen(q)
+		var v=unit(q)
+		if q in ROCK:obstacle(q,p)
+		if v and not (locked and v==u):
+			var tint=RED if v.red else (Color.GRAY if army.find(v) in spent else BLUE)
+			var a=p.x
+			var b=p.y
+			draw_set_transform(p,0,Vector2(1,0.38))
+			draw_circle(Vector2.ZERO,36,Color("16131acc"))
+			draw_arc(Vector2.ZERO,35,0,TAU,48,tint,4)
+			draw_set_transform(Vector2.ZERO)
+			var kick=0.0
+			if foe and army.find(v) in hits and art!=3 and phase>=0.6:
+				kick=sin((phase-0.6)*TAU*6)*12*(1-phase)/0.4
+			var breath=sin(clock*3+army.find(v))*1.6
+			ninja(v,Rect2(a-49+kick,b-88-breath,98,98+breath))
+			if mode=="select" and not v.red and army.find(v) not in spent:
+				var tip=p+Vector2(0,-91+breath)
+				draw_colored_polygon([tip,tip+Vector2(-8,-10),tip+Vector2(8,-10)],BLUE)
+	# Render meters last so foreground foliage cannot hide a unit's state.
+	for v in army:
+		if v.hp<=0 or (locked and v==u):continue
+		var p=screen(v.p)
+		var tint=RED if v.red else (Color.GRAY if army.find(v) in spent else BLUE)
+		box(p.x-30,p.y+11,60,14,Color("100e16"))
+		box(p.x-28,p.y+13,56.0*v.hp/v.max,5,tint)
+		box(p.x-28,p.y+20,56.0*v.mp/v.maxmp,3,Color("70adff"))
 	if mode in AIM and not locked:trajectory()
 	if locked:
 		draw_action(u)
@@ -668,8 +700,72 @@ var art=0
 var delta_hp=0
 var landing
 
+const FIELD=Rect2i(-1,-1,9,9)
+const CLEARING=preload("res://clearing.png")
+var settings_path="user://options.cfg"
+var sound=preload("res://soundscape.gd").new()
+var grid=false
+var previous="home"
+var diamonds={}
+var depth_order=[]
+
+func environment_setup():
+	var cfg=ConfigFile.new()
+	cfg.load(settings_path)
+	grid=cfg.get_value("game","grid",false)
+	sound.music=cfg.get_value("game","music",true)
+	sound.effects=cfg.get_value("game","effects",true)
+	add_child(sound)
+	for y in range(-1,8):
+		for x in range(-1,8):
+			var q=Vector2i(x,y)
+			depth_order.append(q)
+			var poly=PackedVector2Array()
+			for d in [Vector2(-0.5,0.5),Vector2(-0.5,-0.5),Vector2(0.5,-0.5),Vector2(0.5,0.5)]:
+				poly.append(screen(Vector2(q)+d))
+			diamonds[q]=poly
+	depth_order.sort_custom(func(a,b):return screen(a).y<screen(b).y)
+
+func settings_action():
+	match choice:
+		0:grid=not grid
+		1:sound.music=not sound.music
+		2:sound.effects=not sound.effects
+		3:
+			open(previous)
+			return
+	sound.sync()
+	var cfg=ConfigFile.new()
+	cfg.set_value("game","grid",grid)
+	cfg.set_value("game","effects",sound.effects)
+	cfg.set_value("game","music",sound.music)
+	if cfg.save(settings_path)!=OK:hint="Falha ao salvar"
+	queue_redraw()
+
 func screen(p):
-	return Vector2(680+(p.x-p.y)*87,104+(p.x+p.y)*44)
+	var x=680.0+(p.x-p.y)*76
+	var y=184.0+(p.x+p.y)*33
+	# Follow the high ridge and the terrace on the western bank.
+	var ridge=(1.0-smoothstep(160,248,y))*(18+9*sin(x/120))
+	var bank=16*(1.0-smoothstep(220,510,x))*smoothstep(350,430,y)
+	return Vector2(x,y-ridge-bank)
+
+func cell_at(p):
+	for q in depth_order:
+		if Geometry2D.is_point_in_polygon(p,diamonds[q]):return q
+	return Vector2i(-5,-5)
+
+func weather():
+	# Mist rises from the waterfall, with short ribbons of reflected light.
+	for i in 23:
+		var t=fmod(clock*(0.55+i%4*0.06)+i*0.381,1.0)
+		var p=Vector2(1323-i%5*5-30*t,25+117*t)
+		draw_line(p,p+Vector2(-2,4+i%9),Color(0.86,0.97,1,0.28*sin(t*PI)),1.4,true)
+		draw_circle(Vector2(1285+sin(i*37)*28+t*20,162-t*25),7+t*15,Color(0.84,0.93,1,0.04*sin(t*PI)))
+	for i in 34:
+		var p=Vector2(80+(i*271)%1190,98+(i*73)%520)
+		p+=Vector2(sin(clock+i)*16,cos(clock*0.7+i)*12)
+		draw_circle(p,1.8,Color(1,0.93,0.56,0.35+0.35*sin(clock*1.7+i)))
 
 func frame(t):
 	phase=t
@@ -694,6 +790,7 @@ func jump(dest):
 				break
 	for cell in path:
 		landing=cell
+		sound.play("passo",1.0 if cell.x%2==0 else 0.91)
 		await animate(0.0,1.0,0.32)
 		u.p=cell
 	locked=false
@@ -843,20 +940,12 @@ func calculate(v):
 	return values
 
 func terrain(q,p,v,cells):
-	var poly=PackedVector2Array([p+Vector2(-87,0),p+Vector2(0,-44),p+Vector2(87,0),p+Vector2(0,44)])
-	if q.x==6 or q.y==6:
-		for h in [18,13,10,5]:
-			draw_set_transform(Vector2(0,h))
-			draw_colored_polygon(poly,Color("492d29") if h!=13 else Color("bd7540"))
-		draw_set_transform(Vector2.ZERO)
-	draw_colored_polygon(poly,Color("9f7955"))
-	var src=Rect2(14,157,604,334) if (q.x*5+q.y*7)%3==0 else Rect2(635,157,606,334)
-	draw_texture_rect_region(TEMPLE,Rect2(p-Vector2(87,44),Vector2(174,88)),src,Color.WHITE if (q.x+q.y)%2 else Color("e9d6c5"))
+	var poly=diamonds[q]
 	var tint=Color.TRANSPARENT
 	var pulse=sin(clock*5)
 	if not locked:
 		if q in cells:
-			tint=Color("087fadc7")
+			tint=Color("087fad98")
 			if near_object(q,false):tint=Color("2653c8cf")
 			elif near_object(q,true):tint=Color("138671d9")
 		if mode in AIM and q not in ROCK:
@@ -868,25 +957,31 @@ func terrain(q,p,v,cells):
 				tint=BLUE if ally else Color("ff6527")
 				tint.a=0.61+pulse*0.14
 	if tint.a>0:draw_colored_polygon(poly,tint)
-	poly.append(poly[0])
-	draw_polyline(poly,Color("58372880") if not tint.a else Color("fff0bfba"),1.7,true)
+	if grid or tint.a>0:
+		for i in 4:
+			draw_line(poly[i],poly[(i+1)%4],Color("442d2650") if not tint.a else Color("ffe6a4ce"),1.6,true)
 	if not locked and (q==cursor or (q==army[turn].p and mode!="select")):
-		draw_polyline(poly,Color("48232a"),7,true)
-		draw_polyline(poly,GOLD if q==cursor else Color.WHITE,4+pulse,true)
+		draw_set_transform(p,0,Vector2(1,0.46))
+		draw_arc(Vector2.ZERO,46,0,TAU,44,Color("39221dc0"),8,true)
+		draw_arc(Vector2.ZERO,46,0,TAU,44,GOLD if q==cursor else Color.WHITE,5+pulse,true)
+		draw_set_transform(Vector2.ZERO)
 	if mode=="move" and not locked and q in cells and not v:
 		if near_object(q,false):label(p.x-24,p.y+7,"+3 MP",17,Color.WHITE)
 		elif near_object(q,true):label(p.x-23,p.y+7,"Def +1",17,Color.WHITE)
-	if q in ROCK:
-		var tree=q.x==3
-		var sway=sin(clock*1.8+q.y)*0.03
-		draw_set_transform(p,0,Vector2(1,0.35))
-		draw_circle(Vector2.ZERO,47,Color("32172166"))
-		draw_set_transform(p,sway if tree else 0)
-		if tree:draw_texture_rect_region(TEMPLE,Rect2(-55,-92,120,114),Rect2(626,625,625,610))
-		else:
-			draw_texture_rect_region(TEMPLE,Rect2(-32,-82,64,102),Rect2(116,630,388,600))
-			glow(Vector2(0,-39),5+sin(clock*6+q.x)*1.5,GOLD)
-		draw_set_transform(Vector2.ZERO)
+
+func obstacle(q,p):
+	var tree=q.x==3
+	var sway=sin(clock*1.8+q.y)*0.03
+	draw_set_transform(p,0,Vector2(1,0.35))
+	draw_circle(Vector2.ZERO,47,Color("32172166"))
+	var behind=unit(q-Vector2i.ONE)
+	var scale_factor=0.66 if behind else 1.0
+	draw_set_transform(p,sway if tree else 0,Vector2.ONE*scale_factor)
+	if tree:draw_texture_rect_region(TEMPLE,Rect2(-55,-92,120,114),Rect2(626,625,625,610))
+	else:
+		draw_texture_rect_region(TEMPLE,Rect2(-32,-82,64,102),Rect2(116,630,388,600))
+		glow(Vector2(0,-39),5+sin(clock*6+q.x)*1.5,GOLD)
+	draw_set_transform(Vector2.ZERO)
 
 func leaves():
 	for i in 15:
@@ -916,8 +1011,8 @@ func trajectory():
 		var w=army[id]
 		var p=screen(w.p)
 		var after=w.hp+calculate(v)[id]
-		box(p.x-28,p.y+15,56.0*maxi(w.hp,after)/w.max,6,Color.WHITE)
-		box(p.x-28,p.y+15,56.0*mini(w.hp,after)/w.max,6,RED if w.red else BLUE)
+		box(p.x-28,p.y+13,56.0*maxi(w.hp,after)/w.max,6,Color.WHITE)
+		box(p.x-28,p.y+13,56.0*mini(w.hp,after)/w.max,6,RED if w.red else BLUE)
 
 func forecast():
 	var u=army[turn]
