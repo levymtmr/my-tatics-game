@@ -1,5 +1,13 @@
 # Histórico de Brasas Táticas
 
+## 0.14.0
+
+- Kage Bunshin substitui Clones de Cinza. Duas cópias com o visual do seu ninja surgem na fumaça, correm e atacam pelos flancos. No modo Imediato, uma volta à guarda e absorve até 3 de dano do próximo golpe direto na rodada.
+- Rasengan e Chidori substituem Esfera do Vendaval e Lança de Plasma. O ninja concentra chakra na mão, avança, acerta o rival e volta à casa de origem. As técnicas já equipadas são preservadas.
+- No Selo do Relâmpago, acompanhe a kunai marcada até a posição de teleporte. Presas de Violeta ganha serpentes com escamas, olhos e língua bifurcada.
+- As 30 técnicas receberam ajustes de preparo ou impacto. Há novas correntes de areia, cristais facetados, prisão de água, barreira giratória e rastros de fogo.
+- O Compêndio usa seu ninja nas demonstrações das técnicas que ele equipou. Use X para rever cada etapa em câmera lenta.
+
 ## 0.13.0
 
 - Em Criar ninja, toque no nome para digitar até 12 caracteres. As setas continuam oferecendo nomes prontos.

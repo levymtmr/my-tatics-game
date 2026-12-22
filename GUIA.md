@@ -43,10 +43,10 @@ O compêndio mostra o custo e os valores básicos. A previsão da batalha inclui
 
 | Técnica | MP | Efeito imediato |
 |---|---:|---|
-| Clones de Cinza | 7 | Dois clones convergem sobre o adversário. Um clone reduz em até 3 o próximo dano direto na rodada. |
+| Kage Bunshin | 7 | Dois clones convergem sobre o adversário. Um clone reduz em até 3 o próximo dano direto na rodada. |
 | Selo do Relâmpago | 6 | Lança a marca e desloca o usuário para uma casa livre junto ao inimigo. A prévia indica o destino. |
 | Presas de Violeta | 5 | Serpentes prendem o adversário por uma fase e transferem até 2 MP ao usuário. |
-| Esfera do Vendaval | 7 | A esfera de vento explode sobre o alvo e as quatro posições vizinhas. |
+| Rasengan | 7 | O ninja avança com chakra na palma e atinge o alvo e as quatro posições vizinhas. |
 | Tempestade Celeste | 7 | Descargas atingem a cruz e ganham 2 de dano contra alvos dentro do rio. |
 
 ## Compêndio animado
@@ -62,6 +62,6 @@ As 30 demonstrações repetem o golpe em três etapas. Selecione uma linha para 
 | Repetir do início | Start |
 | Sair | B |
 
-Os novos jutsus ficam disponíveis em **Criar ninja**. As opções de base incluem Sol de Cinzas, Cárcere de Maré, Lança de Plasma, Nó do Crepúsculo, Disco de Vento e Enxame de Ônix. Para a avançada, experimente Bosque de Espinhos, Dragão da Corrente, Chuva de Brasas, Olhar do Eclipse, Cúpula Giratória e Fera da Trovoada.
+Os novos jutsus ficam disponíveis em **Criar ninja**. As opções de base incluem Sol de Cinzas, Cárcere de Maré, Chidori, Nó do Crepúsculo, Disco de Vento e Enxame de Ônix. Para a avançada, experimente Bosque de Espinhos, Dragão da Corrente, Chuva de Brasas, Olhar do Eclipse, Cúpula Giratória e Fera da Trovoada.
 
 O compêndio informa os portadores atuais. Um ninja pode aprender técnicas pelo dojo, por pergaminho ou por cópia. Os golpes exclusivos do Touro e da Imperatriz podem ser estudados na demonstração. As simulações não gastam MP, não alteram a equipe e mostram o dano base antes dos modificadores de posição ou terreno.

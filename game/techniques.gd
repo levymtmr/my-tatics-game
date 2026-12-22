@@ -7,9 +7,9 @@ const DETAILS=[
 	"Disparo elétrico. Água concede +2 de dano. A marca aumenta em 1 o dano recebido.",
 	"Possui um rival na próxima ação. Ele ataca outro rubro ao alcance ou perde a ação. Seu corpo sofre +2 de dano.",
 	"Recupera PV de um aliado ferido, inclusive do próprio conjurador.",
-	"Dois clones atacam pelos lados. Um deles permanece até o próximo turno para absorver até 3 de dano de um golpe.",
+	"Duas cópias atacam pelos flancos. Uma volta à guarda e absorve até 3 de dano do próximo golpe direto nesta rodada.",
 	"Raios atingem o alvo e as quatro casas vizinhas. Em água, o dano elétrico aumenta em 2.",
-	"Uma esfera de vento comprimido explode em cruz e atinge adversários próximos.",
+	"O ninja comprime chakra em rotação na palma, avança e atinge o alvo e as quatro casas vizinhas. Depois, volta à posição inicial.",
 	"Drena até 3 MP e empurra uma casa. Colidir ou cair na lama causa +2 de dano e atordoa.",
 	"Imobiliza o alvo sem impedir ataques. Perto do capim, dura uma rodada adicional.",
 	"Agulhas formam névoa. A casa bloqueia a mira distante de quem não tem percepção especial.",
@@ -23,7 +23,7 @@ const DETAILS=[
 	"Serpentes prendem o alvo e drenam até 2 MP. O usuário recupera os MP drenados.",
 	"A esfera de fogo queima o alvo. Chamas em terra seca retiram 2 PV ao fim de duas rodadas.",
 	"Uma prisão líquida impede o deslocamento do alvo na próxima fase. Ele ainda pode atacar.",
-	"A lança ignora cobertura e ganha 2 de dano se o alvo estiver no rio.",
+	"A investida elétrica ignora cobertura e ganha 2 de dano se o alvo estiver no rio.",
 	"A sombra impede deslocamento por uma fase e interrompe selos sem proteção.",
 	"O disco atravessa a cobertura do capim e não sofre a redução de dano à distância.",
 	"O enxame transfere até 4 MP do alvo para o usuário, respeitando o limite de chakra.",
@@ -107,9 +107,9 @@ const STEPS=[
 	"Carregue a flecha|Solte o raio|Marque o alvo",
 	"Una as mãos|Envie o pulso mental|Domine a próxima ação",
 	"Reúna chakra nas palmas|Direcione o selo ao aliado|Restaure os PV",
-	"Divida o chakra|Cerque o alvo com dois clones|Mantenha uma cópia de guarda",
+	"Faça o selo e crie duas cópias|Cerque o alvo com dois clones|Mantenha uma cópia de guarda",
 	"Marque o centro|Convoque três raios|Eletrifique a cruz",
-	"Gire o chakra na palma|Comprima a esfera|Libere o vento em cruz",
+	"Gire o chakra na palma|Avance com a esfera|Libere o vento em cruz",
 	"Firme os pés|Devolva o peso no punho|Empurre e drene MP",
 	"Erga os grãos|Envolva os pés do rival|Imobilize o alvo",
 	"Resfrie o vapor|Dispare cristais|Espalhe a névoa",
@@ -119,11 +119,11 @@ const STEPS=[
 	"Fixe o selo do Touro|Aguarde a fase rival|Abale o centro e os lados",
 	"Prepare as penas|Lance uma salva|Interrompa os selos",
 	"Trace o círculo lunar|Aguarde a fase rival|Detone a cruz",
-	"Trace o selo|Lance a marca dourada|Apareça junto ao alvo",
+	"Trace o selo|Lance a kunai marcada|Apareça junto ao alvo",
 	"Abra as mangas|Libere as duas serpentes|Prenda e drene chakra",
-	"Comprima a chama|Projete uma bola de fogo|Acenda o terreno",
-	"Reúna água|Feche os anéis da esfera|Imobilize o rival",
-	"Carregue a palma|Estenda a lança elétrica|Atravesse a cobertura",
+	"Reúna o fogo|Sopre a bola de fogo|Acenda o terreno",
+	"Reúna água|Envolva o alvo em água|Imobilize o rival",
+	"Carregue a palma|Avance com a mão carregada|Atravesse a cobertura",
 	"Junte os dedos|Estique a sombra pelo chão|Ate os pés e corte os selos",
 	"Faça o ar girar|Solte quatro lâminas|Corte através da cobertura",
 	"Chame o enxame|Cerque o rival|Recolha o chakra roubado",
@@ -203,6 +203,7 @@ static func exhibition(c):
 	var stage=0 if t<0.32 else (1 if t<0.6 else 2)
 	var red=id in [13,14,15]
 	var k=[0,1,2,2,0,1,2,3,4,5,3,4,5,3,4,5][id] if id<16 else 6
+	if not red and id in c.skills(c.career.fighter(6)):k=6
 	var caster=c.career.fighter(k,red)
 	var target=c.career.fighter(0,not red and id!=3)
 	var a=Vector2(666,350)

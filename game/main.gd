@@ -615,12 +615,16 @@ func finish(v=null):
 		logline="Ataque normal" if normal else ARTS[art]
 		sound.play("corte" if normal else sound.CAST[art])
 		hits=calculate(v)
+		intercepted.clear()
+		for idx in hits:
+			if army[idx].red!=u.red and army[idx].decoy>=round_no:intercepted.append(idx)
 		delta_hp=hits[army.find(v)]
-		await animate(0.0,0.6,0.37 if normal else 0.68)
+		await animate(0.0,0.6,0.37 if normal else (1.08 if art==4 else 0.83))
 		sound.play("cura" if art==3 else "impacto",1.22 if art==3 else (0.84 if mode=="ultimate" else 1.0))
 		var amount=delta_hp
 		impact(u,v)
-		await animate(0.6,1.0,0.46)
+		await animate(0.6,1.0,0.68 if art==4 else 0.46)
+		intercepted.clear()
 		locked=false
 		foe=null
 		logline="%s  →  %s  %+d" % [u.title,v.title,amount]
@@ -1096,12 +1100,15 @@ func tactical_hud():
 			bursts.erase(burst)
 			continue
 		var p=screen(burst[0])
-		if burst[2] in [13,15]:
-			var center=p-Vector2(0,37)
-			ultimate_fx(burst[3],screen(burst[3].p),center,center,1.0,t,COLORS[burst[2]],burst[2],0.6+0.4*t,false)
-		draw_arc(p,15+110*t,0,TAU,48,Color(COLORS[burst[2]],1-t),8,true)
-		for i in 9:
-			draw_line(p,p+Vector2.from_angle(i*TAU/9)*100*t,Color(GOLD,1-t),3)
+		var center=p-Vector2(0,37)
+		var source=screen(burst[3].p)-Vector2(0,37)
+		var id=burst[2]
+		if id==4:Motion.clones(self,burst[3],source,center,0.31+t*0.49)
+		elif id==6:Motion.sphere(self,center,t,48*(1-t),1-t)
+		elif id==10:Motion.contact(self,id,source,center,0.4+t*0.42)
+		elif id==16:Motion.mark(self,source,center,0.2+t*0.6)
+		else:ultimate_fx(burst[3],source,center,center,1.0,t,COLORS[id],id,0.6+0.4*t,false)
+		Motion.impact(self,id,center,t,COLORS[id])
 	if mode=="enemy" and threat.size()==2:
 		draw_dashed_line(screen(army[turn].p),screen(threat[0]),GOLD,4,12)
 		draw_dashed_line(screen(threat[0]),screen(threat[1]),RED,4,9)
@@ -1148,7 +1155,20 @@ func box(x,y,w,h,c):
 const NINJAS=preload("res://ninjas.png")
 const VALLEY=preload("res://vale.png")
 
+const Motion=preload("res://choreography.gd")
+
 func ninja(v,rect,preview=-1.0):
+	# Explicit run / strike poses also work for independent clone sprites.
+	if preview>=2:
+		var pose_id=int(preview)
+		if v.kind==6:
+			var slot=[1,2,5][pose_id-2]
+			draw_texture_rect_region(avatar.get_texture(),rect,Rect2(avatar.frames[slot].position,Vector2(256,256)))
+		elif v.kind<3:
+			if pose_id==4:draw_texture_rect_region(STRIKE,rect,Rect2(v.kind*512,512 if v.red else 0,512,512))
+			else:draw_texture_rect_region(MOTION,rect,Rect2(v.kind*512+(pose_id-2)*256,512 if v.red else 0,256,256))
+		else:draw_texture_rect_region(CLANS,rect,Rect2((v.kind-3)*512+(0 if pose_id==3 else 256),(512 if v.red else 0)+(256 if pose_id==4 else 0),256,256))
+		return
 	var pose=phase if preview<0 else preview
 	if v.kind==6:
 		avatar.paint(self,rect,preview)
@@ -1213,9 +1233,11 @@ func _draw():
 			acting=false
 		var p=screen(q)
 		var v=unit(q)
-		if v and v.decoy>=round_no:
-			ninja(v,Rect2(p+Vector2(9,-70),Vector2(71,71)))
-			draw_arc(p+Vector2(45,-40),35,0,TAU,36,Color("ffc26799"),2,true)
+		if v and v.decoy>=round_no and not (locked and v==u):
+			var guard=p+Vector2(47,-44)*world.zoom()
+			if locked and army.find(v) in intercepted:
+				guard=guard.lerp(p.move_toward(screen(cast_origin),39)-Vector2(0,37),smoothstep(0.31,0.58,phase))
+			Motion.twin(self,v,guard,1,1.0,world.zoom())
 		if v and not (locked and v==u):
 			var tint=RED if v.red else (Color.GRAY if army.find(v) in spent else BLUE)
 			var a=p.x
@@ -1254,7 +1276,7 @@ func _draw():
 	if camera_enabled() and not locked:camera_hud()
 
 const STRIKE=preload("res://ataques.png")
-const ARTS=["Corte da Fornalha","Flecha da Tempestade","Vórtice de Jade","Selo da Primavera","Clones de Cinza","Tempestade Celeste","Esfera do Vendaval","Punho de Bronze","Laço das Dunas","Agulhas de Gelo","Rajada dos Oito Sóis","Mar de Areia","Lótus Glacial","Abalo de Bronze","Plumas da Noite","Lua Escarlate","Selo do Relâmpago","Presas de Violeta","Sol de Cinzas","Cárcere de Maré","Lança de Plasma","Nó do Crepúsculo","Disco de Vento","Enxame de Ônix","Bosque de Espinhos","Dragão da Corrente","Chuva de Brasas","Olhar do Eclipse","Cúpula Giratória","Fera da Trovoada"]
+const ARTS=["Corte da Fornalha","Flecha da Tempestade","Vórtice de Jade","Selo da Primavera","Kage Bunshin","Tempestade Celeste","Rasengan","Punho de Bronze","Laço das Dunas","Agulhas de Gelo","Rajada dos Oito Sóis","Mar de Areia","Lótus Glacial","Abalo de Bronze","Plumas da Noite","Lua Escarlate","Selo do Relâmpago","Presas de Violeta","Sol de Cinzas","Cárcere de Maré","Chidori","Nó do Crepúsculo","Disco de Vento","Enxame de Ônix","Bosque de Espinhos","Dragão da Corrente","Chuva de Brasas","Olhar do Eclipse","Cúpula Giratória","Fera da Trovoada"]
 const COLORS=[Color("ff7024"),Color("64bdff"),Color("48ffdf"),Color("98ff78"),Color("ffc064"),Color("a4baff"),Color("57eeff"),GOLD,Color("ffac43"),BLUE,GOLD,Color("ffc76c"),Color("adfaff"),Color("ff9328"),Color("ac7dff"),RED,GOLD,Color("d096ff"),Color("ff703d"),Color("52cfee"),Color("b4deff"),Color("b18cef"),Color("85f5de"),Color("c2adff"),Color("91db75"),Color("42cdea"),Color("ffad39"),Color("e95278"),Color("64cfff"),Color("b7a0ff")]
 var locked=false
 var phase=0.0
@@ -1262,6 +1284,7 @@ var foe
 var art=0
 var delta_hp=0
 var landing
+var intercepted=[]
 var cast_origin
 
 const FIELD=Rect2i(-1,-1,9,9)
@@ -1419,6 +1442,10 @@ func draw_action(u):
 	var a=screen(cast_origin if foe else u.p)
 	var b=screen(foe.p if foe else landing)
 	render_action(u,a,b,phase,art,normal,delta_hp,not foe,false)
+	if phase>=0.6:
+		for idx in intercepted:
+			var point=screen(army[idx].p).move_toward(a,39)-Vector2(0,37)
+			Motion.puff(self,point,(phase-0.6)/0.33)
 
 func render_action(u,a,b,t,technique,basic_attack,change,moving,preview):
 	var d=a.direction_to(b)
@@ -1439,18 +1466,21 @@ func render_action(u,a,b,t,technique,basic_attack,change,moving,preview):
 		var lunge=smoothstep(0.31,0.56,t)-smoothstep(0.69,0.98,t)
 		pos+=d*(lunge*(36 if technique==0 else 9)-sin(minf(t/0.32,1)*PI)*8)
 		if not preview:box(0,0,1360,720,Color(0.04,0.02,0.11,0.27*sin(t*PI)))
+	var contact=not moving and not basic_attack and technique in [6,7,10,20]
+	var pose=t if preview else -1.0
+	if contact:
+		var dash=smoothstep(0.33,0.57,t)-smoothstep(0.7,0.98,t)
+		pos=a.lerp(b-d*43,dash)
+		if t>0.33 and t<0.54:pose=2.0+int(t*20)%2
+		elif t>=0.54 and t<0.73:pose=0.48
 	if not moving and technique==16:
 		var target=b+Vector2(82,0) if preview else screen(blink_cell(u,foe) if t<0.6 else u.p)
-		var flash=smoothstep(0.45,0.55,t)
-		pos=a.lerp(target,flash)
-		draw_dashed_line(a,target,GOLD,3,12)
-		draw_arc(target,35+sin(t*23)*4,0,TAU,36,GOLD,4,true)
-		for i in 6:
-			var echo=a.lerp(target,clampf(flash-i*0.065,0,1))
-			if flash>0 and t<0.72:draw_line(echo-Vector2(0,58),echo,Color(GOLD,0.5-i*0.07),9,true)
+		pos=a if t<0.49 else target
+		Motion.mark(self,a-Vector2(0,37),target-Vector2(0,37),t)
 	var reverse=(b.x<a.x)!=u.red and a!=b
+	if not moving and technique==16 and t>=0.49:reverse=(b.x<pos.x)!=u.red
 	draw_set_transform(pos,0,Vector2(-1 if reverse else 1,1))
-	ninja(u,Rect2(-49,-88,98,98),t if preview else -1.0)
+	ninja(u,Rect2(-49,-88,98,98),pose)
 	draw_set_transform(Vector2.ZERO)
 	if moving:return
 	a.y-=37
@@ -1459,7 +1489,13 @@ func render_action(u,a,b,t,technique,basic_attack,change,moving,preview):
 	var travel=clampf((t-0.32)/0.28,0,1)
 	var hit=clampf((t-0.6)/0.4,0,1)
 	var head=a.lerp(b,travel)
-	if technique>=4 and not basic_attack and t>=0.32:ultimate_fx(u,a,b,head,travel,hit,c,technique,t,preview)
+	if not basic_attack:
+		if technique==4:Motion.clones(self,u,a,b,t)
+		elif contact:Motion.contact(self,technique,pos-Vector2(0,37),b,t)
+		elif technique==16:
+			if t>0.5:Motion.contact(self,7,pos,b,t)
+		elif t<0.32:Motion.prepare(self,technique,a,d,t,c)
+		elif technique>=4:ultimate_fx(u,a,b,head,travel,hit,c,technique,t,preview)
 	if basic_attack:
 		if t>=0.32 and t<0.6:
 			draw_line(head-d*30,head,Color.WHITE,4,true)
@@ -1468,19 +1504,7 @@ func render_action(u,a,b,t,technique,basic_attack,change,moving,preview):
 			draw_line(b+Vector2(-32,27),b+Vector2(32,-27),Color(GOLD,1-hit),6,true)
 			label(b.x-18,b.y-37-hit*34,str(change),31)
 		return
-	if t<0.32:
-		var center=a+d*24
-		for j in 3:
-			var phi=j*TAU/3+t*9
-			draw_arc(a,32+sin(t*11)*9,phi,phi+1.6,20,Color(c,0.85),3,true)
-			var rune=a+Vector2.from_angle(phi)*38
-			draw_line(rune-Vector2(3,6),rune+Vector2(3,6),GOLD,3,true)
-		for i in 10:
-			var angle=i*TAU/10+t*6
-			var ray=Vector2.from_angle(angle)
-			draw_line(center+ray*(60-150*t),center+ray*(72-150*t),c,3,true)
-		glow(center,4+t*26,c)
-		return
+	if t<0.32:return
 	if hit<0.6:
 		var fade=1-hit/0.6
 		match technique:
@@ -1513,18 +1537,7 @@ func render_action(u,a,b,t,technique,basic_attack,change,moving,preview):
 					draw_arc(head,radius*0.83,angle,angle+0.9,16,Color.WHITE,3*fade,true)
 				glow(head,12*fade,c)
 	if t>=0.6:
-		var ink=Color(c,1-hit)
-		draw_arc(b,18+hit*58,0,TAU,48,ink,4*(1-hit)+0.1,true)
-		for i in 18:
-			var ray=Vector2.from_angle(i*TAU/18)
-			var point=b+ray*(14+sqrt(hit)*(30+i%5*10))
-			if technique==3:
-				point.y-=hit*42
-				draw_line(point-Vector2(4,0),point+Vector2(4,0),ink,3)
-				draw_line(point-Vector2(0,4),point+Vector2(0,4),ink,3)
-			else:
-				draw_line(point,point-ray*18*(1-hit),ink,4,true)
-		glow(b,16*(1-hit),c)
+		Motion.impact(self,technique,b,hit,c)
 		var y=maxf(38,b.y-44-hit*30)
 		label(b.x-17,y+2,"%+d"%change,32,Color.BLACK)
 		label(b.x-19,y,"%+d"%change,32,c)
@@ -1723,19 +1736,6 @@ func ultimate_fx(u,a,b,head,travel,hit,c,technique,t,preview):
 		preload("res://elements.gd").draw(self,technique,a,b,head,t,travel,hit,c)
 		return
 	match technique:
-		16:
-			var axis=a.direction_to(b)
-			for i in 12:
-				var ray=Vector2.from_angle(i*TAU/12+t*4)
-				var spot=b+ray*(29+hit*28)
-				draw_line(spot,spot+ray*(8+i%2*8),ink,3,true)
-			draw_arc(b,29+hit*28,0,TAU,48,ink,2,true)
-			if travel<1:
-				draw_line(a,head,Color(c,0.55),3,true)
-				draw_colored_polygon([head+axis*18,head+axis.orthogonal()*7,head-axis*12,head-axis.orthogonal()*7],GOLD)
-			for j in 4:
-				var ray=axis.rotated(j*PI/2+0.4)
-				draw_line(b-ray*35,b+ray*(15+hit*77),Color(Color.WHITE,1-hit),3,true)
 		17:
 			for side in [-1,1]:
 				var spine=PackedVector2Array()
@@ -1748,24 +1748,14 @@ func ultimate_fx(u,a,b,head,travel,hit,c,technique,t,preview):
 				draw_polyline(spine,ink,10,true)
 				for i in range(1,25,3):draw_circle(spine[i],3,Color("71459c",1-hit))
 				var p=spine[-1]
-				draw_circle(p,12,ink)
+				var cross=axis.orthogonal()
+				draw_colored_polygon([p+axis*16,p+cross*13,p-axis*14,p-cross*13],Color("32233f",1-hit))
+				draw_colored_polygon([p+axis*14,p+cross*11,p-axis*12,p-cross*11],ink)
+				draw_line(p-axis*8,p+axis*8,Color("7444a1",1-hit),3,true)
 				for signum in [-1,1]:
 					draw_circle(p+axis.orthogonal()*signum*6,3,Color(GOLD,1-hit))
 					draw_line(p+axis*9,p+axis*23+axis.orthogonal()*signum*4,Color(RED,1-hit),2)
 				if hit>0:draw_arc(b,34-hit*16,t*19,t*19+TAU*0.88,32,ink,6,true)
-		4:
-			for side in [-1,1]:
-				var anchor=a+Vector2(side*58,-7)
-				var p=anchor.lerp(b+Vector2(side*23,0),smoothstep(0.12,1.0,travel))
-				p.y-=sin(travel*PI)*42
-				if hit<0.25:
-					ninja(u,Rect2(p-Vector2(45,47),Vector2(90,90)),t if preview else -1.0)
-					draw_line(p+Vector2(side*12,15),p+Vector2(side*45,24),ink,4,true)
-				var smoke=anchor if hit==0 else p
-				var spread=travel if hit==0 else hit
-				for k in 9:
-					var pos=smoke+Vector2.from_angle(k*2.4)*(11+spread*40)-Vector2(0,spread*23)
-					draw_circle(pos,(11+k%4*3)*(1-spread),Color("e5ddce",0.76*(1-spread)))
 		5:
 			for i in 3:
 				var points=PackedVector2Array()
@@ -1774,12 +1764,7 @@ func ultimate_fx(u,a,b,head,travel,hit,c,technique,t,preview):
 					points.append(q)
 				draw_polyline(points,ink,9,true)
 				draw_polyline(points,Color(Color.WHITE,1-hit),3,true)
-		6:
-			for i in 8:
-				var angle=i*TAU/8+t*26
-				draw_arc(head,15+i*3+hit*46,angle,angle+PI,25,ink,4,true)
-			glow(head,19*(1-hit),c)
-		7,10,13:
+		13:
 			for i in 8:
 				var theta=i*TAU/8+t*5
 				var ray=Vector2.from_angle(theta)
@@ -1787,17 +1772,8 @@ func ultimate_fx(u,a,b,head,travel,hit,c,technique,t,preview):
 				draw_line(head+ray*length,head+ray*12,ink,6,true)
 				draw_arc(head,length,theta,theta+0.5,8,ink,3,true)
 			glow(head,11*(1-hit),c)
-		8,11:
-			for i in 45:
-				var angle=i*2.4+t*19
-				var grain=head+Vector2(cos(angle)*(21+i%27),sin(angle)*13+27-i*1.3)
-				draw_circle(grain,2+i%5,ink)
-		9,12,14:
-			for i in 9:
-				var dir=Vector2.from_angle(i*TAU/9+t*3)
-				var tip=head+dir*(58-32*travel+hit*38)
-				draw_colored_polygon([tip-dir*21,tip+dir.orthogonal()*6,tip+dir*19,tip-dir.orthogonal()*5],ink)
-				draw_line(tip-dir*14,tip+dir*15,Color(Color.WHITE,1-hit),2,true)
+		8,11:Motion.sand(self,technique,a,b,t,travel,hit)
+		9,12,14:Motion.crystal(self,technique,a,b,t,travel,hit)
 		15:
 			for i in 4:
 				var angle=t*12+i*PI/2
