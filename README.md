@@ -1,7 +1,7 @@
 # Tatical Ninjas
 [Baixar o APK Android ARM64](https://github.com/levymtmr/my-tatics-game/releases/latest/download/brasas.apk)
 
-Em **Criar ninja**, personalize o sétimo integrante, escolha duas técnicas e salve. Use **Duelo solo** para treiná-lo ou substitua um aliado na formação da campanha. O **Compêndio** mostra efeitos, custos e usuários. Veja também o [guia de combate](GUIA.md).
+Em **Criar ninja**, dê um nome ao sétimo integrante, combine penteado, traje, cores e duas técnicas. Use **Duelo** ou **Campanha** para salvar e jogar. O **Compêndio** mostra efeitos, custos e usuários. Veja também o [guia de combate](GUIA.md).
 Em Opções, no início ou durante a pausa, ajuste a grade, a música e os efeitos. Os mapas preservam os destaques de movimento e ataque com a grade desligada.
 
 Em Campanha, escolha uma missão. Arraste os retratos até as posições azuis ou toque no ninja e na posição. Toque em um inimigo para inspecionar sua área de ameaça. Inicie com três aliados. Cada missão salva sua última formação. As vitórias liberam missões e rendem pontos de domínio individuais para gastar no Dojo de jutsus. O progresso é salvo localmente.

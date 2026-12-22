@@ -18,6 +18,63 @@ const Career=preload("res://career.gd")
 const CLANS=preload("res://clans.png")
 const Book=preload("res://techniques.gd")
 var draft=[]
+var draft_name=""
+var entry:LineEdit
+const ACCEPT_NAME=Rect2(895,135,112,73)
+
+func edit_name():
+	entry=LineEdit.new()
+	entry.position=Vector2(349,135)
+	entry.size=Vector2(523,73)
+	entry.add_theme_font_size_override("font_size",28)
+	entry.max_length=12
+	entry.text=draft_name if draft_name!="" else Career.ALIASES[draft[0]]
+	entry.text_submitted.connect(func(_text):close_name(true))
+	add_child(entry)
+	entry.grab_focus()
+	entry.edit()
+	entry.select_all()
+
+func close_name(accept):
+	if accept:
+		draft_name=entry.text.strip_edges()
+		hint=""
+	entry.release_focus()
+	entry.queue_free()
+	entry=null
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):DisplayServer.virtual_keyboard_hide()
+
+func studio_action():
+	if choice==0:edit_name()
+	elif choice<12:Book.turn_slot(self,choice,1)
+	elif choice==15:open("home")
+	else:
+		var previous=career.style
+		var previous_name=career.custom_name
+		career.style=draft.duplicate()
+		career.custom_name=draft_name
+		saved=career.save()
+		if not saved:
+			career.style=previous
+			career.custom_name=previous_name
+			hint="Falha ao salvar"
+		elif choice==13:
+			open("duels")
+			choice=6
+			choose()
+		elif choice==14:
+			career.mission=mini(4,career.clears)
+			prepare()
+			if lineup.size()==3 and not lineup.has(6):place(6,lineup.values().back())
+			elif not lineup.has(6):
+				for q in zones:
+					if q not in lineup.values():
+						place(6,q)
+						break
+			deploy_option(10)
+		else:hint="Ninja salvo"
+
+
 var demo_time=0.0
 var demo_pause=false
 var demo_slow=false
@@ -64,7 +121,7 @@ func duel_enemy(k):
 	return [0,1,2,4,3,5][career.duels[k]%6]
 
 func page_options():
-	if mode=="studio":return Book.FIELDS+["Salvar ninja","Voltar"]
+	if mode=="studio":return Book.FIELDS+["Salvar ninja","Duelo","Campanha","Voltar"]
 	if mode=="book":return ARTS+["Voltar"]
 	match mode:
 		"missions":return Career.MAPS+["Voltar"]
@@ -87,12 +144,7 @@ func page_choose():
 		else:demo_pause=not demo_pause
 		return
 	if mode=="studio":
-		if choice==8:open("home")
-		elif choice==7:
-			career.style=draft.duplicate()
-			saved=career.save()
-			hint="Ninja salvo" if saved else "Falha ao salvar"
-		else:Book.turn_slot(draft,choice,1)
+		studio_action()
 		return
 	match mode:
 		"missions":
@@ -611,7 +663,9 @@ func open(page):
 	if page=="book":
 		demo_time=0.0
 		demo_pause=false
-	if page=="studio":draft=career.style.duplicate()
+	if page=="studio":
+		draft=career.style.duplicate()
+		draft_name=career.custom_name
 	var resize=(mode=="deploy")!=(page=="deploy")
 	armed=false
 	mode=page
@@ -820,8 +874,10 @@ func tap(p):
 		for i in options().size():
 			if menu_rect(i).has_point(p):
 				choice=i
-				if mode=="studio" and i<7 and p.x<menu_rect(i).position.x+300:
-					Book.turn_slot(draft,i,-1)
+				if mode=="studio" and i<12:
+					var dx=p.x-menu_rect(i).position.x
+					if i==0 and dx>43 and dx<357:edit_name()
+					else:Book.turn_slot(self,i,-1 if dx<100 else 1)
 					return
 				choose()
 				return
@@ -848,6 +904,12 @@ func tap(p):
 		confirm()
 
 func _input(e):
+	if entry:
+		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
+			if not entry.get_rect().has_point(e.position):close_name(ACCEPT_NAME.has_point(e.position))
+		elif e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_A,JOY_BUTTON_B]:close_name(e.button_index==JOY_BUTTON_A)
+		elif e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:close_name(false)
+		return
 	if camera_input(e):return
 	if mode=="deploy" and (e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion):
 		deploy_pointer(e)
@@ -880,8 +942,9 @@ func _input(e):
 	if cmd==5 or (cmd==7 and mode=="select"):back()
 	elif cmd==6 and mode=="actions":finish()
 	elif mode in MENUS:
-		if mode=="studio" and choice<7 and cmd in [0,1]:
-			Book.turn_slot(draft,choice,cmd*2-1)
+		if mode=="studio" and choice<12 and cmd==6:choice=(choice+6)%12
+		elif mode=="studio" and choice<12 and cmd in [0,1]:
+			Book.turn_slot(self,choice,cmd*2-1)
 		elif cmd<4:
 			var step=3 if mode in ["dojo","duels"] and cmd>=2 and choice<7 else 1
 			choice=posmod(choice+(-step if cmd in [0,2] else step),options().size())
@@ -1468,7 +1531,8 @@ func render_action(u,a,b,t,technique,basic_attack,change,moving,preview):
 
 func _notification(what):
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST and not locked and mode!="enemy":
-		if mode=="home":get_tree().quit()
+		if entry:close_name(false)
+		elif mode=="home":get_tree().quit()
 		else:back()
 
 const TEMPLE=preload("res://temple.png")

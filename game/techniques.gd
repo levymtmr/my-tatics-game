@@ -35,48 +35,72 @@ const DETAILS=[
 	"Marca o alvo para receber +1 de dano até a rodada seguinte. O rio aumenta o golpe elétrico em 2."
 ]
 const SOURCE=["Guardião","Arqueira ou cópia","Oráculo ou cópia","Oráculo","Guardião ou dojo","Arqueira ou pergaminho","Oráculo ou dojo","Naraí","Zahir","Yuna","Naraí","Zahir","Yuna ou pergaminho","Exclusivo do Touro","Guardião por cópia","Exclusivo da Imperatriz","Ninja autoral","Ninja autoral"]
-const FIELDS=["Nome","Modelo e penteado","Cabelo ou capuz","Cor do traje","Pele","Técnica base","Avançada"]
-const OPTIONS=[["Ren","Sora","Kaori","Riku","Aki","Rei","Kira","Haru","Akane","Kai"],["Coque alto · espada","Presa alta · arco","Curto · pergaminho","Cachos · punhos","Turbante · areia","Longo · leque"],["Ônix","Mogno","Neve","Índigo","Cobre","Petróleo"],["Oceano","Carmim","Ametista","Musgo","Carvão","Âmbar"],["Dourada","Bronze","Ébano","Marfim"],BASIC,ADVANCED]
+const FIELDS=["Nome · toque para escrever","Penteado","Cor do cabelo","Pele","Jutsu base","Jutsu avançado","Traje e equipamento","Estilo do traje","Cor do traje","Faixa ou gola","Calça","Acabamentos"]
+const SLOTS=[0,1,2,4,5,6,7,11,3,8,9,10]
+const DYES=["Oceano","Carmim","Ametista","Musgo","Carvão","Âmbar","Marfim","Turquesa","Noite","Ouro"]
+const OPTIONS=[preload("res://career.gd").ALIASES,["Coque alto","Presa alta","Curto","Cachos","Turbante","Longo"],["Ônix","Mogno","Neve","Índigo","Cobre","Petróleo","Rosa","Mel","Preto"],DYES,["Dourada","Bronze","Ébano","Marfim"],BASIC,ADVANCED,["Guarda da lâmina","Batedor do arco","Manto do oráculo","Lutador do sol","Véu do deserto","Quimono de gelo"],DYES,DYES,DYES,["Lisa","Listras","Losangos","Pontos","Mangas de contraste","Faixa diagonal"]]
+const Avatar=preload("res://avatar.gd")
 
-static func turn_slot(draft,index,step):
+static func turn_slot(c,row,step):
+	var index=SLOTS[row]
 	var values=OPTIONS[index]
-	if index<5:draft[index]=posmod(draft[index]+step,values.size())
-	else:draft[index]=values[posmod(values.find(draft[index])+step,values.size())]
+	if index==0:c.draft_name=""
+	if index in [5,6]:c.draft[index]=values[posmod(values.find(c.draft[index])+step,values.size())]
+	else:c.draft[index]=posmod(c.draft[index]+step,values.size())
+	c.hint=""
 
 static func rect(page,i):
 	if page=="studio":
-		if i<7:return Rect2(569,111+i*66,699,60)
-		return Rect2(570+(i-7)*354,590,343,71)
+		if i<12:return Rect2(469+int(i/6)*413,100+i%6*81,400,74)
+		return Rect2(469+(i-12)*206,602,194,66)
 	return Rect2(65,114+(i%10)*48,352,44)
 
 static func draw(c):
 	c.box(39,25,1282,671,Color("111829f5"))
 	c.box(39,25,1282,4,c.GOLD)
-	var studio=c.mode=="studio"
-	c.label(71,82,"Criar ninja   /   "+OPTIONS[0][c.draft[0]] if studio else "Compêndio de jutsus",34,c.GOLD)
-	if not studio:
+	if c.mode!="studio":
+		c.label(71,82,"Compêndio de jutsus",34,c.GOLD)
 		exhibition(c)
 		return
-	for i in c.options().size():
+	var title=c.draft_name if c.draft_name!="" else OPTIONS[0][c.draft[0]]
+	c.label(72,79,"Criar ninja",32,c.GOLD)
+	c.label(472,74,"01    IDENTIDADE E JUTSUS",19,c.BLUE)
+	c.label(884,74,"02    VESTUÁRIO",19,c.BLUE)
+	c.box(68,100,372,374,Color("202c41"))
+	c.ninja(c.career.fighter(6),Rect2(76,106,356,356))
+	c.label(78,511,title,26,c.GOLD)
+	c.label(78,545,"Nível %d   ·   %s"%[c.career.level(6),c.career.rank(6)],20,c.BLUE)
+	c.label(78,585,"← →   Alterar      X   Trocar coluna",18)
+	c.label(78,619,"Duelo e campanha salvam o ninja.",18)
+	c.label(78,659,c.hint,18,c.GOLD)
+	var labels=c.options()
+	for i in labels.size():
 		var r=rect(c.mode,i)
 		var active=c.choice==i
-		if i>=7:
-			c.button(r,c.options()[i],active)
+		if i>=12:
+			c.button(r,labels[i],active)
 			continue
 		c.draw_rect(r,Color("873c30") if active else Color("253148"))
-		c.draw_rect(r,c.GOLD if active else Color("635655"),false,2)
+		c.draw_rect(r,c.GOLD if active else Color("535771"),false,2)
 		var p=r.position
-		if studio:
-			var text=OPTIONS[i][c.draft[i]] if i<5 else c.ARTS[c.draft[i]]
-			c.label(p.x+19,p.y+38,FIELDS[i],21,c.BLUE)
-			c.label(p.x+252,p.y+38,"‹    "+text,22)
-			c.label(p.x+650,p.y+38,"›",26,c.GOLD)
-	if studio:
-		c.ninja(c.career.fighter(6),Rect2(117,127,340,340))
-		c.label(87,500,"Nível %d   ·   Progresso individual"%c.career.level(6),21,c.GOLD)
-		c.label(87,543,"Toque nas opções ou use ← e →.",19)
-		c.label(87,577,"Salve para jogar em Duelo ou Campanha.",19)
-		c.label(87,627,c.hint,19,c.BLUE)
+		var k=SLOTS[i]
+		var v=c.draft[k]
+		var caption=FIELDS[i]
+		var value=title if k==0 else (c.ARTS[v] if k in [5,6] else OPTIONS[k][v])
+		if k in [5,6]:caption+="   ·   %d MP"%c.PRICE[v]
+		c.label(p.x+44,p.y+26,caption,17,c.GOLD if active else c.BLUE)
+		c.label(p.x+44,p.y+57,value,21)
+		c.label(p.x+13,p.y+45,"‹",30,c.GOLD)
+		c.label(p.x+374,p.y+45,"›",30,c.GOLD)
+		if k in [2,3,4,8,9,10]:
+			var colors=Avatar.HAIR if k==2 else (Avatar.SKIN if k==4 else Avatar.CLOTH)
+			c.draw_circle(p+Vector2(337,37),18,Color.WHITE)
+			c.draw_circle(p+Vector2(337,37),16,Color(colors[v]))
+	if c.entry:
+		c.box(0,0,1360,720,Color("070d1acf"))
+		c.box(314,55,732,188,c.INK)
+		c.label(348,109,"Nome do ninja   ·   até 12 caracteres",23,c.GOLD)
+		c.button(c.ACCEPT_NAME,"OK",true)
 
 const STEPS=[
 	"Concentre fogo na lâmina|Corte em arco|Incendeie o chão seco",

@@ -9,8 +9,10 @@ const BASIC=[0,1,2,7,8,9,17]
 const SPECIAL=[4,5,6,10,11,12,16]
 const SAVE="user://career.cfg"
 const ALIASES=["Ren","Sora","Kaori","Riku","Aki","Rei","Kira","Haru","Akane","Kai"]
-var style=[0,0,2,1,0,17,16]
+var custom_name=""
+var style=[0,0,2,1,0,17,16,0,7,4,5,0]
 func title(k):
+	if k==6 and custom_name!="":return custom_name
 	return ALIASES[style[0]] if k==6 else NAMES[k]
 func basic(k):
 	return style[5] if k==6 else BASIC[k]
@@ -34,7 +36,8 @@ var path=SAVE
 func load_data():
 	var cfg=ConfigFile.new()
 	if cfg.load(path)!=OK:return
-	for key in ["focus","scrolls","copied","practice","duels","style"]:set(key,cfg.get_value("jade",key,get(key)))
+	for key in ["focus","scrolls","copied","practice","duels","style","custom_name"]:set(key,cfg.get_value("jade",key,get(key)))
+	if style.size()==7:style.append_array([style[1],style[3],4,5,0])
 	party=cfg.get_value("jade","party",party)
 	formations=cfg.get_value("jade","formations",{})
 	wins=cfg.get_value("jade","wins",wins)
@@ -47,7 +50,7 @@ func load_data():
 
 func save():
 	var cfg=ConfigFile.new()
-	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style"]:
+	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name"]:
 		if key!="party" or party.size()==3:cfg.set_value("jade",key,get(key))
 	return cfg.save(path)==OK
 

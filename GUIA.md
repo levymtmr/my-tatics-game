@@ -37,7 +37,7 @@ Para avaliar uma composição, repita a missão com o mesmo trio e alterne o est
 
 ## Crie seu ninja
 
-Use o direcional para escolher a linha e esquerda ou direita para trocar a opção. Na tela de toque, use as setas de cada linha. Escolha **Salvar ninja**. Há um espaço editável, com carreira própria. Cada um dos seis modelos usa os quadros originais de repouso, corrida, selos e ataque. O penteado, o corte do traje e o equipamento visual são definidos pelo modelo. As cores e as duas técnicas são independentes. Alterar o traje e as técnicas mantém as vitórias. Na formação, selecione o sétimo retrato e coloque-o sobre um aliado para substituí-lo.
+Use o direcional para navegar, esquerda e direita para mudar opções e X para alternar colunas. Toque no nome ou pressione A para digitar até 12 caracteres e confirme em OK. Combine o penteado com qualquer traje e ajuste as cores de cada parte nas setas. O equipamento visual acompanha o traje. Escolha uma técnica base e uma avançada. **Salvar ninja** guarda as mudanças no único espaço editável, mantendo a carreira. **Duelo** salva e inicia uma luta. **Campanha** salva e abre a formação da missão mais recente disponível. Se a equipe estiver cheia, o ninja entra no lugar do terceiro aliado na prévia. Você pode reorganizar o grupo antes de começar.
 
 O compêndio mostra o custo e os valores básicos. A previsão da batalha inclui os modificadores de nível e terreno. Para ver o efeito específico da técnica avançada, use o estilo Imediato no dojo.
 

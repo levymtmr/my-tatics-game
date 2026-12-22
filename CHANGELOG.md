@@ -1,5 +1,13 @@
 # Histórico de Brasas Táticas
 
+## 0.13.0
+
+- Em Criar ninja, toque no nome para digitar até 12 caracteres. As setas continuam oferecendo nomes prontos.
+- Combine seis penteados com seis trajes. Escolha entre tecido liso, listras, losangos, pontos, mangas de contraste e faixa diagonal.
+- Ajuste cabelo, pele, traje, faixa ou gola, calça e acabamentos separadamente. A prévia animada usa os sprites do combate.
+- Escolha um dos 14 jutsus de base e um dos 13 avançados com o custo em MP à vista.
+- Duelo salva o ninja e inicia a luta. Campanha salva e abre a formação com ele selecionado. O nível e as vitórias do ninja anterior são mantidos.
+
 ## 0.12.0
 
 - O Compêndio agora mostra as 30 técnicas em movimento. Acompanhe as instruções de preparo, execução e impacto, com os sprites, sons e efeitos de combate.
