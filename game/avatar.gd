@@ -56,9 +56,10 @@ func configure(c,s):
 		sprite.scale=Vector2.ONE*SIDE/pixels
 	render_target_update_mode=SubViewport.UPDATE_ONCE
 
-func paint(c,rect):
+func paint(c,rect,preview=-1.0):
 	var index=0
-	if c.locked and c.army[c.turn].kind==6 and not c.army[c.turn].red:
+	if preview>=0:index=3 if preview<0.32 else (4 if preview<0.86 else 0)
+	elif c.locked and c.army[c.turn].kind==6 and not c.army[c.turn].red:
 		if not c.foe:index=1+int(c.phase*4)%2
 		elif c.phase<0.32:index=3
 		elif c.phase<0.86:index=5 if c.normal else 4

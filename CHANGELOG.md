@@ -1,5 +1,13 @@
 # Histórico de Brasas Táticas
 
+## 0.12.0
+
+- O Compêndio agora mostra as 30 técnicas em movimento. Acompanhe as instruções de preparo, execução e impacto, com os sprites, sons e efeitos de combate.
+- Toque na linha do tempo para parar em um instante. Use A para pausar ou continuar, X para câmera lenta, Start para repetir e B para sair. Esquerda e direita trocam a página.
+- Em Criar ninja, escolha entre as novas técnicas de base Sol de Cinzas, Cárcere de Maré, Lança de Plasma, Nó do Crepúsculo, Disco de Vento e Enxame de Ônix.
+- Seis novas avançadas chegam ao criador. Bosque de Espinhos prende, Dragão da Corrente apaga chamas, Chuva de Brasas incendeia, Olhar do Eclipse atordoa, Cúpula Giratória prepara a guarda e Fera da Trovoada marca o rival.
+- A demonstração usa os valores base. Para manter o efeito imediato de uma avançada, escolha Imediato no dojo. O estilo Selos troca o efeito por dano canalizado em cruz.
+
 ## 0.11.0
 
 - Brasas Táticas agora se chama Tatical Ninjas e tem um novo ícone. Instale sobre a versão anterior para conservar o progresso.

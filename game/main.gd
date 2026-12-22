@@ -18,6 +18,9 @@ const Career=preload("res://career.gd")
 const CLANS=preload("res://clans.png")
 const Book=preload("res://techniques.gd")
 var draft=[]
+var demo_time=0.0
+var demo_pause=false
+var demo_slow=false
 const PAGES=["studio","book","missions","dojo","train","duels"]
 var solo=-1
 var enemy_level=1
@@ -80,7 +83,8 @@ func page_rect(i):
 
 func page_choose():
 	if mode=="book":
-		if choice==18:open("home")
+		if choice==ARTS.size():open("home")
+		else:demo_pause=not demo_pause
 		return
 	if mode=="studio":
 		if choice==8:open("home")
@@ -314,11 +318,11 @@ func release_seals(red):
 		for w in army:
 			if w.hp<=0 or w.red==red or distance(w.p,cast.at)>1:continue
 			var amount=cast.damage if w.p==cast.at else 4
-			if cast.kind==5 and w.p in wet:amount+=2
+			if cast.kind in [5,29] and w.p in wet:amount+=2
 			w.hp=maxi(0,w.hp-amount)
 			if w.hp==0:seals.erase(army.find(w))
 		sound.play("impacto")
-		bursts.append([cast.at,clock,cast.kind])
+		bursts.append([cast.at,clock,cast.kind,caster])
 		notify_event("%s · %s atingiu a área"%[caster.title,ARTS[cast.kind]])
 
 func describe_hit(u,v,values):
@@ -329,7 +333,7 @@ func describe_hit(u,v,values):
 	if aspect(u,v)>0:notes.append(["","Flanco +1","Costas +2"][aspect(u,v)])
 	if v.mark>=round_no:notes.append("Marca +1")
 	if v.exposed>=round_no:notes.append("Exposto +2")
-	if id in [1,5] and v.p in wet:notes.append("Raio +2")
+	if id in [1,5,20,29] and v.p in wet:notes.append("Raio +2")
 	if collision(u,v):notes.append("Impacto +2 · atordoa")
 	elif push_target(u,v)!=v.p and v.hp+values[army.find(v)]>0:notes.append("Empurra")
 	if counter(u,v,values[army.find(v)]):notes.append("Revide −2 PV")
@@ -344,6 +348,14 @@ func describe_hit(u,v,values):
 	if id==1 and not u.red:notes.append("Marca")
 	if id==4:notes.append("Clone · proteção 3")
 	if id==16:notes.append("Salto ao selo")
+	if id in [18,26] and v.p not in wet:notes.append("Chamas")
+	if id in [19,21,24]:notes.append("Prisão")
+	if id in [20,22]:notes.append("Ignora cobertura")
+	if id==23:notes.append("Drena até 4 MP")
+	if id==25:notes.append("Apaga chamas")
+	if id==27:notes.append("Atordoa")
+	if id==28:notes.append("Guarda")
+	if id==29:notes.append("Marca")
 	if id==17:notes.append("Prende · drena 2 MP")
 	if v.decoy>=round_no:notes.append("Clone −3")
 	return " · ".join(notes)
@@ -354,7 +366,7 @@ func protector(v):
 	return null
 
 func breaks_cast(u,v):
-	return distance(u.p,v.p)==1 or attack_id() in [7,8,9,10,11,12,14]
+	return distance(u.p,v.p)==1 or attack_id() in [7,8,9,10,11,12,14,21,27]
 
 func impact(u,v):
 	var retaliate=counter(u,v,hits[army.find(v)])
@@ -367,7 +379,8 @@ func impact(u,v):
 		w.hp+=hits[id]
 		if w.red==u.red:continue
 		w.decoy=0
-		if not normal and art==0 and w.p not in wet:fire[w.p]=round_no+1
+		if not normal and art in [0,18,26] and w.p not in wet:fire[w.p]=round_no+1
+		if not normal and art==25:fire.erase(w.p)
 		if not normal and art in [9,12]:mist[w.p]=round_no+1
 		if w.hp<=0:
 			seals.erase(id)
@@ -383,7 +396,13 @@ func impact(u,v):
 			notify_event("Guardião observou "+ARTS[art])
 		if normal:continue
 		match art:
-			1:w.mark=round_no+1
+			19,21,24:w.root=round_no
+			23:
+				var taken=mini(4,w.mp)
+				w.mp-=taken
+				u.mp=mini(u.maxmp,u.mp+taken)
+			27:w.stun=true
+			1,29:w.mark=round_no+1
 			2:
 				if not u.red:
 					w.mind=turn
@@ -400,6 +419,7 @@ func impact(u,v):
 				u.mp=mini(u.maxmp,u.mp+siphon)
 				w.root=round_no
 			8,11:w.root=round_no+(1 if near_object(w.p,true) else 0)
+	if not normal and art==28:u.guard=true
 	if not normal and art==4:u.decoy=round_no
 	if not normal and art==16:
 		u.p=blink
@@ -579,10 +599,18 @@ const BACK=Rect2(1110,628,194,71)
 
 func _process(dt):
 	clock+=dt
+	if mode=="book" and not demo_pause:
+		var before=demo_time
+		demo_time=fmod(demo_time+dt*(0.5 if demo_slow else 1.0),Book.LOOP)
+		if before<0.32*Book.LENGTH and demo_time>=0.32*Book.LENGTH:sound.play(sound.CAST[choice])
+		if before<0.6*Book.LENGTH and demo_time>=0.6*Book.LENGTH:sound.play("cura" if choice==3 else "impacto")
 	avatar.configure(self,draft if mode=="studio" else career.style)
 	if not locked and mode not in ["help","home","pause","end"]:queue_redraw()
 
 func open(page):
+	if page=="book":
+		demo_time=0.0
+		demo_pause=false
 	if page=="studio":draft=career.style.duplicate()
 	var resize=(mode=="deploy")!=(page=="deploy")
 	armed=false
@@ -729,8 +757,8 @@ func skills(u):
 	if k==0 and career.copied>=0 and career.copied not in ids:ids.append(career.copied)
 	return ids
 
-const PRICE=[4,4,4,5,7,7,7,4,5,4,8,7,7,4,4,4,6,5]
-const STRENGTH=[5,3,4,4,8,5,6,6,5,4,10,6,5,5,4,6,7,4]
+const PRICE=[4,4,4,5,7,7,7,4,5,4,8,7,7,4,4,4,6,5,4,5,5,4,4,5,7,7,8,8,6,8]
+const STRENGTH=[5,3,4,4,8,5,6,6,5,4,10,6,5,5,4,6,7,4,5,4,6,3,5,3,5,6,5,4,5,7]
 
 func cost(id):
 	if id>=0 and id==career.copied and not army[turn].red and army[turn].kind==0:return 7-career.practice
@@ -785,6 +813,9 @@ func confirm():
 			marked=cursor
 
 func tap(p):
+	if mode=="book":
+		Book.tap(self,p)
+		return
 	if mode in MENUS:
 		for i in options().size():
 			if menu_rect(i).has_point(p):
@@ -839,6 +870,9 @@ func _input(e):
 	elif e is InputEventKey and e.pressed and not e.echo:
 		cmd=[KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_ENTER,KEY_ESCAPE,KEY_SPACE,KEY_P].find(e.keycode)
 	if cmd<0:return
+	if mode=="book":
+		Book.input_command(self,cmd)
+		return
 	if cmd<4:sound.play("cursor")
 	if mode=="deploy":
 		deploy_command(cmd)
@@ -848,8 +882,6 @@ func _input(e):
 	elif mode in MENUS:
 		if mode=="studio" and choice<7 and cmd in [0,1]:
 			Book.turn_slot(draft,choice,cmd*2-1)
-		elif mode=="book" and choice<18 and cmd in [0,1]:
-			choice=(choice+9)%18
 		elif cmd<4:
 			var step=3 if mode in ["dojo","duels"] and cmd>=2 and choice<7 else 1
 			choice=posmod(choice+(-step if cmd in [0,2] else step),options().size())
@@ -1001,6 +1033,9 @@ func tactical_hud():
 			bursts.erase(burst)
 			continue
 		var p=screen(burst[0])
+		if burst[2] in [13,15]:
+			var center=p-Vector2(0,37)
+			ultimate_fx(burst[3],screen(burst[3].p),center,center,1.0,t,COLORS[burst[2]],burst[2],0.6+0.4*t,false)
 		draw_arc(p,15+110*t,0,TAU,48,Color(COLORS[burst[2]],1-t),8,true)
 		for i in 9:
 			draw_line(p,p+Vector2.from_angle(i*TAU/9)*100*t,Color(GOLD,1-t),3)
@@ -1050,26 +1085,27 @@ func box(x,y,w,h,c):
 const NINJAS=preload("res://ninjas.png")
 const VALLEY=preload("res://vale.png")
 
-func ninja(v,rect):
+func ninja(v,rect,preview=-1.0):
+	var pose=phase if preview<0 else preview
 	if v.kind==6:
-		avatar.paint(self,rect)
+		avatar.paint(self,rect,preview)
 		return
 	if v.kind>=3:
 		var frame_id=0
-		if locked and v==army[turn]:
-			if not foe:frame_id=1 if int(phase*4)%2==0 else 0
-			elif phase<0.31:frame_id=2
-			elif phase<0.85:frame_id=3
+		if preview>=0 or (locked and v==army[turn]):
+			if preview<0 and not foe:frame_id=1 if int(pose*4)%2==0 else 0
+			elif pose<0.31:frame_id=2
+			elif pose<0.85:frame_id=3
 		var src=Vector2((v.kind-3)*512+frame_id%2*256,(512 if v.red else 0)+int(frame_id/2)*256)
 		draw_texture_rect_region(CLANS,rect,Rect2(src,Vector2(256,256)))
 		return
 	var origin=Vector2(v.kind*512,512 if v.red else 0)
-	if locked and v==army[turn]:
+	if preview>=0 or (locked and v==army[turn]):
 		var index=-1
-		if not foe:index=int(phase*4)%2
-		elif not normal and phase<0.22:index=2
-		elif not normal and phase>=0.34 and phase<0.77 and v.kind==2:index=3
-		elif phase<0.86 and (v.kind!=1 or phase<0.36):
+		if preview<0 and not foe:index=int(pose*4)%2
+		elif (preview>=0 or not normal) and pose<0.22:index=2
+		elif (preview>=0 or not normal) and pose>=0.34 and pose<0.77 and v.kind==2:index=3
+		elif pose<0.86 and (v.kind!=1 or pose<0.36):
 			draw_texture_rect_region(STRIKE,rect,Rect2(origin,Vector2(512,512)))
 			return
 		if index>=0:
@@ -1155,8 +1191,8 @@ func _draw():
 	if camera_enabled() and not locked:camera_hud()
 
 const STRIKE=preload("res://ataques.png")
-const ARTS=["Corte da Fornalha","Flecha da Tempestade","Vórtice de Jade","Selo da Primavera","Clones de Cinza","Tempestade Celeste","Esfera do Vendaval","Punho de Bronze","Laço das Dunas","Agulhas de Gelo","Rajada dos Oito Sóis","Mar de Areia","Lótus Glacial","Abalo de Bronze","Plumas da Noite","Lua Escarlate","Selo do Relâmpago","Presas de Violeta"]
-const COLORS=[Color("ff7024"),Color("64bdff"),Color("48ffdf"),Color("98ff78"),Color("ffc064"),Color("a4baff"),Color("57eeff"),GOLD,Color("ffac43"),BLUE,GOLD,Color("ffc76c"),Color("adfaff"),Color("ff9328"),Color("ac7dff"),RED,GOLD,Color("d096ff")]
+const ARTS=["Corte da Fornalha","Flecha da Tempestade","Vórtice de Jade","Selo da Primavera","Clones de Cinza","Tempestade Celeste","Esfera do Vendaval","Punho de Bronze","Laço das Dunas","Agulhas de Gelo","Rajada dos Oito Sóis","Mar de Areia","Lótus Glacial","Abalo de Bronze","Plumas da Noite","Lua Escarlate","Selo do Relâmpago","Presas de Violeta","Sol de Cinzas","Cárcere de Maré","Lança de Plasma","Nó do Crepúsculo","Disco de Vento","Enxame de Ônix","Bosque de Espinhos","Dragão da Corrente","Chuva de Brasas","Olhar do Eclipse","Cúpula Giratória","Fera da Trovoada"]
+const COLORS=[Color("ff7024"),Color("64bdff"),Color("48ffdf"),Color("98ff78"),Color("ffc064"),Color("a4baff"),Color("57eeff"),GOLD,Color("ffac43"),BLUE,GOLD,Color("ffc76c"),Color("adfaff"),Color("ff9328"),Color("ac7dff"),RED,GOLD,Color("d096ff"),Color("ff703d"),Color("52cfee"),Color("b4deff"),Color("b18cef"),Color("85f5de"),Color("c2adff"),Color("91db75"),Color("42cdea"),Color("ffad39"),Color("e95278"),Color("64cfff"),Color("b7a0ff")]
 var locked=false
 var phase=0.0
 var foe
@@ -1319,10 +1355,12 @@ func glow(p,r,c):
 func draw_action(u):
 	var a=screen(cast_origin if foe else u.p)
 	var b=screen(foe.p if foe else landing)
+	render_action(u,a,b,phase,art,normal,delta_hp,not foe,false)
+
+func render_action(u,a,b,t,technique,basic_attack,change,moving,preview):
 	var d=a.direction_to(b)
-	var t=phase
 	var pos=a
-	if not foe:
+	if moving:
 		pos=a.lerp(b,t)
 		draw_set_transform(pos,0,Vector2(1,0.34))
 		draw_circle(Vector2.ZERO,28,Color("15152699"))
@@ -1336,10 +1374,10 @@ func draw_action(u):
 			draw_line(trail,trail-d*(20+i*7),Color(Color.WHITE,0.55),2)
 	else:
 		var lunge=smoothstep(0.31,0.56,t)-smoothstep(0.69,0.98,t)
-		pos+=d*(lunge*(36 if art==0 else 9)-sin(minf(t/0.32,1)*PI)*8)
-		box(0,0,1360,720,Color(0.04,0.02,0.11,0.27*sin(t*PI)))
-	if foe and art==16:
-		var target=screen(blink_cell(u,foe) if t<0.6 else u.p)
+		pos+=d*(lunge*(36 if technique==0 else 9)-sin(minf(t/0.32,1)*PI)*8)
+		if not preview:box(0,0,1360,720,Color(0.04,0.02,0.11,0.27*sin(t*PI)))
+	if not moving and technique==16:
+		var target=b+Vector2(82,0) if preview else screen(blink_cell(u,foe) if t<0.6 else u.p)
 		var flash=smoothstep(0.45,0.55,t)
 		pos=a.lerp(target,flash)
 		draw_dashed_line(a,target,GOLD,3,12)
@@ -1349,23 +1387,23 @@ func draw_action(u):
 			if flash>0 and t<0.72:draw_line(echo-Vector2(0,58),echo,Color(GOLD,0.5-i*0.07),9,true)
 	var reverse=(b.x<a.x)!=u.red and a!=b
 	draw_set_transform(pos,0,Vector2(-1 if reverse else 1,1))
-	ninja(u,Rect2(-49,-88,98,98))
+	ninja(u,Rect2(-49,-88,98,98),t if preview else -1.0)
 	draw_set_transform(Vector2.ZERO)
-	if not foe:return
+	if moving:return
 	a.y-=37
 	b.y-=37
-	var c=COLORS[art]
+	var c=COLORS[technique]
 	var travel=clampf((t-0.32)/0.28,0,1)
 	var hit=clampf((t-0.6)/0.4,0,1)
 	var head=a.lerp(b,travel)
-	if art>=4 and not normal and t>=0.32:ultimate_fx(u,a,b,head,travel,hit,c)
-	if normal:
+	if technique>=4 and not basic_attack and t>=0.32:ultimate_fx(u,a,b,head,travel,hit,c,technique,t,preview)
+	if basic_attack:
 		if t>=0.32 and t<0.6:
 			draw_line(head-d*30,head,Color.WHITE,4,true)
 			draw_line(head-d*9+d.orthogonal()*5,head,GOLD,3,true)
 		elif t>=0.6:
 			draw_line(b+Vector2(-32,27),b+Vector2(32,-27),Color(GOLD,1-hit),6,true)
-			label(b.x-18,b.y-37-hit*34,str(delta_hp),31)
+			label(b.x-18,b.y-37-hit*34,str(change),31)
 		return
 	if t<0.32:
 		var center=a+d*24
@@ -1382,7 +1420,7 @@ func draw_action(u):
 		return
 	if hit<0.6:
 		var fade=1-hit/0.6
-		match art:
+		match technique:
 			0:
 				var pivot=b-d*44
 				var angle=d.angle()-1.3+travel*2.5
@@ -1417,7 +1455,7 @@ func draw_action(u):
 		for i in 18:
 			var ray=Vector2.from_angle(i*TAU/18)
 			var point=b+ray*(14+sqrt(hit)*(30+i%5*10))
-			if art==3:
+			if technique==3:
 				point.y-=hit*42
 				draw_line(point-Vector2(4,0),point+Vector2(4,0),ink,3)
 				draw_line(point-Vector2(0,4),point+Vector2(0,4),ink,3)
@@ -1425,8 +1463,8 @@ func draw_action(u):
 				draw_line(point,point-ray*18*(1-hit),ink,4,true)
 		glow(b,16*(1-hit),c)
 		var y=maxf(38,b.y-44-hit*30)
-		label(b.x-17,y+2,"%+d"%delta_hp,32,Color.BLACK)
-		label(b.x-19,y,"%+d"%delta_hp,32,c)
+		label(b.x-17,y+2,"%+d"%change,32,Color.BLACK)
+		label(b.x-19,y,"%+d"%change,32,c)
 
 func _notification(what):
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST and not locked and mode!="enemy":
@@ -1440,12 +1478,12 @@ var marked=Vector2i.ZERO
 var hits={}
 
 func reach():
-	if mode=="ultimate":return {16:4,4:2,5:4,6:3,10:2,11:3,12:4}.get(skill,2)
+	if mode=="ultimate":return {24:3,25:4,26:4,27:3,28:2,29:4,16:4,4:2,5:4,6:3,10:2,11:3,12:4}.get(skill,2)
 	return army[turn].reach
 
 func radius():
 	if delayed():return 1
-	return 1 if (mode=="ultimate" and skill in [5,6,11,12]) or (mode=="enemy" and not normal and skill in [13,15]) else 0
+	return 1 if (mode=="ultimate" and skill in [5,6,11,12,24,25,26,28]) or (mode=="enemy" and not normal and skill in [13,15]) else 0
 
 func power(u,id):
 	var base=STRENGTH[id]
@@ -1470,9 +1508,9 @@ func calculate(v):
 				if w.mark>=round_no:change+=1
 				if w.exposed>=round_no:change+=2
 				if w==v and collision(u,v):change+=2
-			if attack_id() in [1,5] and w.p in wet:change+=2
+			if attack_id() in [1,5,20,29] and w.p in wet:change+=2
 			if not delayed() and u.p in high and w.p not in high and distance(u.p,w.p)>1:change+=1
-			if not delayed() and distance(u.p,w.p)>1 and near_object(w.p,true):change=maxi(1,change-1)
+			if not delayed() and distance(u.p,w.p)>1 and attack_id() not in [20,22] and near_object(w.p,true):change=maxi(1,change-1)
 			if not delayed() and w.decoy>=round_no:change=maxi(0,change-3)
 			change=-change
 		values[id]=clampi(w.hp+change,0,w.max)-w.hp
@@ -1602,7 +1640,7 @@ func action_card(i,u):
 		if i==options().size()-1:desc="Ações do ninja"
 		else:
 			var id=skills(u)[i]
-			desc="%d %s  ·  %d MP  ·  %s"%[power(u,id),"cura" if id==3 else "dano",cost(id),"área" if id in [5,6,11,12] else "único"]
+			desc="%d %s  ·  %d MP  ·  %s"%[power(u,id),"cura" if id==3 else "dano",cost(id),"área" if id in [5,6,11,12,24,25,26,28] else "único"]
 			if id==career.special(u.kind) and career.focus[u.kind]:desc="Selos · +3 em área · %d MP"%cost(id)
 			elif id==career.copied and u.kind==0:desc="Cópia · %d MP · domínio %d/3"%[cost(id),career.practice]
 	draw_rect(rect,Color("892f22") if selected else Color("1d2331"))
@@ -1615,13 +1653,16 @@ func action_card(i,u):
 	label(p.x+65,p.y+31,options()[i],21,Color.WHITE)
 	label(p.x+65,p.y+57,desc,17,accent)
 
-func ultimate_fx(u,a,b,head,travel,hit,c):
+func ultimate_fx(u,a,b,head,travel,hit,c,technique,t,preview):
 	var ink=Color(c,1-hit)
-	match art:
+	if technique>=18:
+		preload("res://elements.gd").draw(self,technique,a,b,head,t,travel,hit,c)
+		return
+	match technique:
 		16:
 			var axis=a.direction_to(b)
 			for i in 12:
-				var ray=Vector2.from_angle(i*TAU/12+phase*4)
+				var ray=Vector2.from_angle(i*TAU/12+t*4)
 				var spot=b+ray*(29+hit*28)
 				draw_line(spot,spot+ray*(8+i%2*8),ink,3,true)
 			draw_arc(b,29+hit*28,0,TAU,48,ink,2,true)
@@ -1637,7 +1678,7 @@ func ultimate_fx(u,a,b,head,travel,hit,c):
 				var axis=a.direction_to(b)
 				for i in 27:
 					var f=i/26.0
-					var p=a.lerp(b,f*travel)+axis.orthogonal()*side*(sin(f*PI)*46+sin(phase*18-f*11)*9)*travel
+					var p=a.lerp(b,f*travel)+axis.orthogonal()*side*(sin(f*PI)*46+sin(t*18-f*11)*9)*travel
 					spine.append(p)
 				draw_polyline(spine,Color(INK,1-hit),15,true)
 				draw_polyline(spine,ink,10,true)
@@ -1647,14 +1688,14 @@ func ultimate_fx(u,a,b,head,travel,hit,c):
 				for signum in [-1,1]:
 					draw_circle(p+axis.orthogonal()*signum*6,3,Color(GOLD,1-hit))
 					draw_line(p+axis*9,p+axis*23+axis.orthogonal()*signum*4,Color(RED,1-hit),2)
-				if hit>0:draw_arc(b,34-hit*16,phase*19,phase*19+TAU*0.88,32,ink,6,true)
+				if hit>0:draw_arc(b,34-hit*16,t*19,t*19+TAU*0.88,32,ink,6,true)
 		4:
 			for side in [-1,1]:
 				var anchor=a+Vector2(side*58,-7)
 				var p=anchor.lerp(b+Vector2(side*23,0),smoothstep(0.12,1.0,travel))
 				p.y-=sin(travel*PI)*42
 				if hit<0.25:
-					ninja(u,Rect2(p-Vector2(45,47),Vector2(90,90)))
+					ninja(u,Rect2(p-Vector2(45,47),Vector2(90,90)),t if preview else -1.0)
 					draw_line(p+Vector2(side*12,15),p+Vector2(side*45,24),ink,4,true)
 				var smoke=anchor if hit==0 else p
 				var spread=travel if hit==0 else hit
@@ -1665,18 +1706,18 @@ func ultimate_fx(u,a,b,head,travel,hit,c):
 			for i in 3:
 				var points=PackedVector2Array()
 				for j in 11:
-					var q=b+Vector2(sin(j*23+i*9+phase*90)*(10-j)*3,(j-10)*33)
+					var q=b+Vector2(sin(j*23+i*9+t*90)*(10-j)*3,(j-10)*(12 if preview else 33))
 					points.append(q)
 				draw_polyline(points,ink,9,true)
 				draw_polyline(points,Color(Color.WHITE,1-hit),3,true)
 		6:
 			for i in 8:
-				var angle=i*TAU/8+phase*26
+				var angle=i*TAU/8+t*26
 				draw_arc(head,15+i*3+hit*46,angle,angle+PI,25,ink,4,true)
 			glow(head,19*(1-hit),c)
 		7,10,13:
 			for i in 8:
-				var theta=i*TAU/8+phase*5
+				var theta=i*TAU/8+t*5
 				var ray=Vector2.from_angle(theta)
 				var length=18+32*fmod(travel*2+i*0.32,1.0)+hit*45
 				draw_line(head+ray*length,head+ray*12,ink,6,true)
@@ -1684,18 +1725,18 @@ func ultimate_fx(u,a,b,head,travel,hit,c):
 			glow(head,11*(1-hit),c)
 		8,11:
 			for i in 45:
-				var angle=i*2.4+phase*19
+				var angle=i*2.4+t*19
 				var grain=head+Vector2(cos(angle)*(21+i%27),sin(angle)*13+27-i*1.3)
 				draw_circle(grain,2+i%5,ink)
 		9,12,14:
 			for i in 9:
-				var dir=Vector2.from_angle(i*TAU/9+phase*3)
+				var dir=Vector2.from_angle(i*TAU/9+t*3)
 				var tip=head+dir*(58-32*travel+hit*38)
 				draw_colored_polygon([tip-dir*21,tip+dir.orthogonal()*6,tip+dir*19,tip-dir.orthogonal()*5],ink)
 				draw_line(tip-dir*14,tip+dir*15,Color(Color.WHITE,1-hit),2,true)
 		15:
 			for i in 4:
-				var angle=phase*12+i*PI/2
+				var angle=t*12+i*PI/2
 				draw_arc(head,45+hit*40,angle,angle+1.3,24,ink,9,true)
 			glow(head,20*(1-hit),c)
 

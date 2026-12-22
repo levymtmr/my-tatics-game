@@ -21,7 +21,7 @@ func run():
 	b.open("home")
 	key(b,JOY_BUTTON_DPAD_UP)
 	key(b,JOY_BUTTON_A)
-	assert(b.mode=="book" and b.options().size()==19)
+	assert(b.mode=="book" and b.options().size()==31)
 	key(b,JOY_BUTTON_B)
 	b.tap(b.menu_rect(6).get_center())
 	assert(b.mode=="studio")

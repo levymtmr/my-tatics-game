@@ -1,6 +1,6 @@
 extends Node
 
-const CAST=["fogo","raio","pulso","cura","fogo","raio","pulso","corte","areia","gelo","corte","areia","gelo","impacto","corte","fogo","raio","areia"]
+const CAST=["fogo","raio","pulso","cura","fogo","raio","pulso","corte","areia","gelo","corte","areia","gelo","impacto","corte","fogo","raio","areia","fogo","pulso","raio","pulso","corte","areia","areia","pulso","fogo","pulso","corte","raio"]
 var music=true
 var effects=true
 var tracks={}

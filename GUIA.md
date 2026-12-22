@@ -1,4 +1,4 @@
-# Tatical Ninjas · Guia de combate 0.11.0
+# Tatical Ninjas · Guia de combate 0.12.0
 
 ## Treine um ninja e leve-o à campanha
 
@@ -48,3 +48,20 @@ O compêndio mostra o custo e os valores básicos. A previsão da batalha inclui
 | Presas de Violeta | 5 | Serpentes prendem o adversário por uma fase e transferem até 2 MP ao usuário. |
 | Esfera do Vendaval | 7 | A esfera de vento explode sobre o alvo e as quatro posições vizinhas. |
 | Tempestade Celeste | 7 | Descargas atingem a cruz e ganham 2 de dano contra alvos dentro do rio. |
+
+## Compêndio animado
+
+As 30 demonstrações repetem o golpe em três etapas. Selecione uma linha para começar do início. Toque na barra de progresso para congelar o movimento. As duas marcas brancas separam o preparo da execução e a execução do impacto.
+
+| Comando | Controle |
+|---|---|
+| Escolher a técnica | Cima ou baixo |
+| Mudar a página | Esquerda ou direita |
+| Pausar ou continuar | A |
+| Alternar câmera lenta | X |
+| Repetir do início | Start |
+| Sair | B |
+
+Os novos jutsus ficam disponíveis em **Criar ninja**. As opções de base incluem Sol de Cinzas, Cárcere de Maré, Lança de Plasma, Nó do Crepúsculo, Disco de Vento e Enxame de Ônix. Para a avançada, experimente Bosque de Espinhos, Dragão da Corrente, Chuva de Brasas, Olhar do Eclipse, Cúpula Giratória e Fera da Trovoada.
+
+O compêndio informa os portadores atuais. Um ninja pode aprender técnicas pelo dojo, por pergaminho ou por cópia. Os golpes exclusivos do Touro e da Imperatriz podem ser estudados na demonstração. As simulações não gastam MP, não alteram a equipe e mostram o dano base antes dos modificadores de posição ou terreno.

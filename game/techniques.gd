@@ -1,7 +1,7 @@
 extends RefCounted
 
-const BASIC=[0,1,2,3,7,8,9,17]
-const ADVANCED=[4,5,6,10,11,12,16]
+const BASIC=[0,1,2,3,7,8,9,17,18,19,20,21,22,23]
+const ADVANCED=[4,5,6,10,11,12,16,24,25,26,27,28,29]
 const DETAILS=[
 	"Golpe de fogo. Em terra seca, deixa chamas que tiram 2 PV no fim de duas rodadas.",
 	"Disparo elétrico. Água concede +2 de dano. A marca aumenta em 1 o dano recebido.",
@@ -20,7 +20,19 @@ const DETAILS=[
 	"O Corvo lança lâminas e interrompe selos. O Guardião pode aprender ao sobreviver e vencer.",
 	"A Imperatriz prepara uma explosão em cruz. Um aliado em guarda pode proteger a canalização.",
 	"Marca o chão com um selo dourado e avança instantaneamente para uma casa livre junto ao alvo. A seta mostra o destino.",
-	"Serpentes prendem o alvo e drenam até 2 MP. O usuário recupera os MP drenados."
+	"Serpentes prendem o alvo e drenam até 2 MP. O usuário recupera os MP drenados.",
+	"A esfera de fogo queima o alvo. Chamas em terra seca retiram 2 PV ao fim de duas rodadas.",
+	"Uma prisão líquida impede o deslocamento do alvo na próxima fase. Ele ainda pode atacar.",
+	"A lança ignora cobertura e ganha 2 de dano se o alvo estiver no rio.",
+	"A sombra impede deslocamento por uma fase e interrompe selos sem proteção.",
+	"O disco atravessa a cobertura do capim e não sofre a redução de dano à distância.",
+	"O enxame transfere até 4 MP do alvo para o usuário, respeitando o limite de chakra.",
+	"Raízes ferem e imobilizam inimigos no centro e nas quatro casas vizinhas.",
+	"A onda atinge em cruz e apaga as chamas nas casas dos inimigos atingidos.",
+	"Brasas atingem em cruz. Cada adversário atingido em terra seca deixa chamas na casa.",
+	"O rival perde a próxima ação. A ilusão também interrompe selos desprotegidos.",
+	"O giro atinge uma cruz e prepara um revide frontal. O usuário deve sobreviver ao golpe para revidar.",
+	"Marca o alvo para receber +1 de dano até a rodada seguinte. O rio aumenta o golpe elétrico em 2."
 ]
 const SOURCE=["Guardião","Arqueira ou cópia","Oráculo ou cópia","Oráculo","Guardião ou dojo","Arqueira ou pergaminho","Oráculo ou dojo","Naraí","Zahir","Yuna","Naraí","Zahir","Yuna ou pergaminho","Exclusivo do Touro","Guardião por cópia","Exclusivo da Imperatriz","Ninja autoral","Ninja autoral"]
 const FIELDS=["Nome","Modelo e penteado","Cabelo ou capuz","Cor do traje","Pele","Técnica base","Avançada"]
@@ -35,18 +47,20 @@ static func rect(page,i):
 	if page=="studio":
 		if i<7:return Rect2(569,111+i*66,699,60)
 		return Rect2(570+(i-7)*354,590,343,71)
-	if i==18:return Rect2(79,594,260,67)
-	return Rect2(70+int(i/9)*318,119+i%9*51,310,46)
+	return Rect2(65,114+(i%10)*48,352,44)
 
 static func draw(c):
 	c.box(39,25,1282,671,Color("111829f5"))
 	c.box(39,25,1282,4,c.GOLD)
 	var studio=c.mode=="studio"
 	c.label(71,82,"Criar ninja   /   "+OPTIONS[0][c.draft[0]] if studio else "Compêndio de jutsus",34,c.GOLD)
+	if not studio:
+		exhibition(c)
+		return
 	for i in c.options().size():
 		var r=rect(c.mode,i)
 		var active=c.choice==i
-		if (studio and i>=7) or i==18:
+		if i>=7:
 			c.button(r,c.options()[i],active)
 			continue
 		c.draw_rect(r,Color("873c30") if active else Color("253148"))
@@ -57,24 +71,145 @@ static func draw(c):
 			c.label(p.x+19,p.y+38,FIELDS[i],21,c.BLUE)
 			c.label(p.x+252,p.y+38,"‹    "+text,22)
 			c.label(p.x+650,p.y+38,"›",26,c.GOLD)
-		else:c.label(p.x+13,p.y+30,"%02d   %s"%[i+1,c.ARTS[i]],18,c.GOLD if active else Color.WHITE)
 	if studio:
 		c.ninja(c.career.fighter(6),Rect2(117,127,340,340))
 		c.label(87,500,"Nível %d   ·   Progresso individual"%c.career.level(6),21,c.GOLD)
 		c.label(87,543,"Toque nas opções ou use ← e →.",19)
 		c.label(87,577,"Salve para jogar em Duelo ou Campanha.",19)
 		c.label(87,627,c.hint,19,c.BLUE)
-	else:
-		var i=mini(c.choice,17)
-		c.box(736,119,537,455,Color("171e30"))
-		c.box(736,119,537,5,c.COLORS[i])
-		c.label(764,178,c.ARTS[i],30,c.COLORS[i])
-		c.label(764,225,"%d MP   ·   %d %s de base"%[c.PRICE[i],c.STRENGTH[i],"cura" if i==3 else "dano"],21,c.GOLD)
-		c.draw_multiline_string(ThemeDB.fallback_font,Vector2(764,277),DETAILS[i],HORIZONTAL_ALIGNMENT_LEFT,475,21,6,Color.WHITE)
-		var owners=[]
-		for k in 7:
-			if i in c.skills(c.career.fighter(k)):owners.append(c.career.title(k))
-		c.label(764,436,"Com "+", ".join(owners) if owners else "Sem portador aliado",17,Color.WHITE)
-		c.label(764,478,SOURCE[i],19,c.BLUE)
-		if i in BASIC or i in ADVANCED:c.label(764,519,"Equipável em Criar ninja",18,c.GOLD)
-		c.label(377,632,"No dojo, o estilo Selos troca o efeito avançado por dano em cruz.",18)
+
+const STEPS=[
+	"Concentre fogo na lâmina|Corte em arco|Incendeie o chão seco",
+	"Carregue a flecha|Solte o raio|Marque o alvo",
+	"Una as mãos|Envie o pulso mental|Domine a próxima ação",
+	"Reúna chakra nas palmas|Direcione o selo ao aliado|Restaure os PV",
+	"Divida o chakra|Cerque o alvo com dois clones|Mantenha uma cópia de guarda",
+	"Marque o centro|Convoque três raios|Eletrifique a cruz",
+	"Gire o chakra na palma|Comprima a esfera|Libere o vento em cruz",
+	"Firme os pés|Devolva o peso no punho|Empurre e drene MP",
+	"Erga os grãos|Envolva os pés do rival|Imobilize o alvo",
+	"Resfrie o vapor|Dispare cristais|Espalhe a névoa",
+	"Abra a guarda|Encadeie os golpes|Repila o alvo e recupere o fôlego",
+	"Levante areia|Expanda a espiral|Prenda os adversários",
+	"Condense cristais|Abra as pétalas|Cubra a cruz de névoa",
+	"Fixe o selo do Touro|Aguarde a fase rival|Abale o centro e os lados",
+	"Prepare as penas|Lance uma salva|Interrompa os selos",
+	"Trace o círculo lunar|Aguarde a fase rival|Detone a cruz",
+	"Trace o selo|Lance a marca dourada|Apareça junto ao alvo",
+	"Abra as mangas|Libere as duas serpentes|Prenda e drene chakra",
+	"Comprima a chama|Projete uma bola de fogo|Acenda o terreno",
+	"Reúna água|Feche os anéis da esfera|Imobilize o rival",
+	"Carregue a palma|Estenda a lança elétrica|Atravesse a cobertura",
+	"Junte os dedos|Estique a sombra pelo chão|Ate os pés e corte os selos",
+	"Faça o ar girar|Solte quatro lâminas|Corte através da cobertura",
+	"Chame o enxame|Cerque o rival|Recolha o chakra roubado",
+	"Toque a terra|Erga raízes em cruz|Prenda os adversários",
+	"Modele a corrente|Guie o dragão de água|Apague as chamas",
+	"Divida a chama|Lance sete brasas|Incendeie a cruz",
+	"Fixe o olhar|Feche o anel da ilusão|Atordoe e quebre os selos",
+	"Recolha os braços|Gire a barreira|Assuma a guarda",
+	"Reúna faíscas|Dê forma à fera|Marque a presa"
+]
+const LENGTH=2.85
+const LOOP=3.4
+const PAGE=10
+const PREV=Rect2(65,603,81,66)
+const NEXT=Rect2(336,603,81,66)
+const BACK=Rect2(1102,38,184,60)
+const PAUSE=Rect2(462,602,232,66)
+const SLOW=Rect2(712,602,264,66)
+const REPLAY=Rect2(994,602,286,66)
+
+static func select_art(c,index):
+	c.choice=posmod(index,c.ARTS.size())
+	c.demo_time=0.0
+	c.demo_pause=false
+	c.sound.play("cursor")
+
+static func input_command(c,cmd):
+	match cmd:
+		0,1:select_art(c,c.choice+(cmd*2-1)*PAGE)
+		2,3:select_art(c,c.choice+(-1 if cmd==2 else 1))
+		4:c.demo_pause=not c.demo_pause
+		5:c.back()
+		6:c.demo_slow=not c.demo_slow
+		7:select_art(c,c.choice)
+
+static func tap(c,p):
+	if Rect2(485,369,768,42).has_point(p):
+		c.demo_time=LENGTH*clampf((p.x-485)/768,0.0,1.0)
+		c.demo_pause=true
+		return
+	for pair in [[BACK,5],[PREV,0],[NEXT,1],[PAUSE,4],[SLOW,6],[REPLAY,7]]:
+		if pair[0].has_point(p):
+			input_command(c,pair[1])
+			return
+	for i in PAGE:
+		if rect("book",i).has_point(p):select_art(c,int(c.choice/PAGE)*PAGE+i)
+
+static func exhibition(c):
+	var id=c.choice
+	var color=c.COLORS[id]
+	var first=int(id/PAGE)*PAGE
+	for i in PAGE:
+		var r=rect("book",i)
+		var active=id==first+i
+		c.draw_rect(r,Color("813729") if active else Color("222d42"))
+		c.draw_rect(r,c.GOLD if active else Color("564d4b"),false,2)
+		c.label(81,r.position.y+31,"%02d"%[first+i+1],17,c.GOLD)
+		c.label(123,r.position.y+31,c.ARTS[first+i],20,c.GOLD if active else Color.WHITE)
+	c.button(PREV," ‹",false)
+	c.button(NEXT," ›",false)
+	c.label(184,646,"%d  /  %d"%[int(id/PAGE)+1,int(c.ARTS.size()/PAGE)],23,c.GOLD)
+	c.button(BACK,"B    Voltar",false)
+	c.button(PAUSE,"A   Continuar" if c.demo_pause else "A   Pausar",c.demo_pause)
+	c.button(SLOW,"X   Ritmo normal" if c.demo_slow else "X   Câmera lenta",c.demo_slow)
+	c.button(REPLAY,"Start   Repetir",false)
+	c.box(462,114,818,466,Color("171f30"))
+	for i in 12:
+		var alpha=0.04*(1-i/12.0)
+		c.draw_line(Vector2(470,349-i*10),Vector2(1270,349-i*10),Color(color,alpha),8)
+	for x in range(500,1260,48):
+		c.draw_line(Vector2(x,312),Vector2(x+70,377),Color(color,0.08),1)
+		c.draw_line(Vector2(x+70,312),Vector2(x,377),Color(color,0.08),1)
+	c.box(462,114,818,4,color)
+	c.label(486,157,c.ARTS[id],29,color)
+	c.label(963,157,"%d MP   ·   %d de %s base"%[c.PRICE[id],c.STRENGTH[id],"cura" if id==3 else "dano"],20,c.GOLD)
+	var t=minf(1.0,c.demo_time/LENGTH)
+	var stage=0 if t<0.32 else (1 if t<0.6 else 2)
+	var red=id in [13,14,15]
+	var k=[0,1,2,2,0,1,2,3,4,5,3,4,5,3,4,5][id] if id<16 else 6
+	var caster=c.career.fighter(k,red)
+	var target=c.career.fighter(0,not red and id!=3)
+	var a=Vector2(666,350)
+	var b=Vector2(1051,350)
+	if id in [0,7,10,13,28]:
+		a.x=804
+		b.x=960
+	if red:
+		var swap=a
+		a=b
+		b=swap
+	for p in [a,b]:
+		c.draw_set_transform(p,0,Vector2(1,0.32))
+		c.draw_circle(Vector2.ZERO,73,Color("0c1321"))
+		c.draw_arc(Vector2.ZERO,72,0,TAU,48,color,3,true)
+		c.draw_set_transform(Vector2.ZERO)
+	var kick=sin((t-0.6)*PI/0.4) if t>0.6 and id!=3 else 0.0
+	c.ninja(target,Rect2(b+Vector2(-49+kick*(54 if id in [7,10] else 8),-88),Vector2(98,98)))
+	c.render_action(caster,a,b,t,id,false,c.STRENGTH[id]*(1 if id==3 else -1),false,true)
+	c.box(485,390,768,4,Color("434760"))
+	c.box(485,390,768*t,4,color)
+	for cut in [0.32,0.6]:c.box(485+768*cut,386,2,12,Color.WHITE)
+	c.draw_circle(Vector2(485+768*t,392),7,color)
+	c.label(486,428,["01  PREPARO","02  EXECUÇÃO","03  IMPACTO"][stage],17,c.GOLD)
+	c.label(667,428,STEPS[id].split("|")[stage],22)
+	c.draw_multiline_string(ThemeDB.fallback_font,Vector2(486,468),DETAILS[id],HORIZONTAL_ALIGNMENT_LEFT,755,19,3,Color.WHITE)
+	var owners=[]
+	for n in 7:
+		if id in c.skills(c.career.fighter(n)):owners.append(c.career.title(n))
+	var source=SOURCE[id] if id<SOURCE.size() else "Criar ninja"
+	var slot="Base" if id in BASIC else "Avançada"
+	var equipped=", ".join(owners) if owners else "Sem aliado equipado"
+	c.label(486,555,source+"    ·    "+equipped if equipped!=source else source,17,c.BLUE)
+	if id in BASIC or id in ADVANCED:c.label(1053,555,"Criador · "+slot,16,c.GOLD)
