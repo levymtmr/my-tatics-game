@@ -40,7 +40,7 @@ public final class Updater {
         prefs = a.getSharedPreferences("updater", Context.MODE_PRIVATE);
         apk = new File(a.getFilesDir(), "brasas-update.apk");
         dialog = new AlertDialog.Builder(a, android.R.style.Theme_Material_Dialog_Alert)
-            .setTitle("Atualizações · Brasas Táticas")
+            .setTitle("Atualizações · Tatical Ninjas")
             .setMessage("Consultando a versão publicada…")
             .setNegativeButton("Fechar", null)
             .setPositiveButton("Continuar", null).create();
@@ -174,7 +174,7 @@ public final class Updater {
     private void install(JSONObject info) {
         if (closed || activity.isDestroyed() || activity.isFinishing()) return;
         if (Build.VERSION.SDK_INT >= 26 && !pm.canRequestPackageInstalls()) {
-            show("O Android exige autorização para instalar a partir de Brasas Táticas. Depois de autorizar, volte ao jogo e toque em Instalar.",
+            show("O Android exige autorização para instalar a partir de Tatical Ninjas. Depois de autorizar, volte ao jogo e toque em Instalar.",
                 "Abrir ajustes", () -> {
                     try {
                         activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,

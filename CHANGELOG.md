@@ -1,5 +1,14 @@
 # Histórico de Brasas Táticas
 
+## 0.11.0
+
+- Brasas Táticas agora se chama Tatical Ninjas e tem um novo ícone. Instale sobre a versão anterior para conservar o progresso.
+- O destaque acompanha o direcional e o analógico esquerdo no início, na pausa e no fim da batalha. A confirma e B volta.
+- Os cinco campos ficaram livres de casas, torres e obstáculos sólidos. Rios conduzem eletricidade, capim protege, fontes recuperam MP e lama amplifica empurrões. Os mirantes mantêm o bônus de altura.
+- Crie um sétimo ninja. Escolha um dos seis visuais das folhas originais, nome, cores de cabelo e traje, pele, técnica base e avançada. Salve e use o novo retrato em Duelo solo ou Campanha. Editar o ninja mantém o nível.
+- Consulte as 18 técnicas no Compêndio. Veja custos, efeitos e portadores. Quinze podem ser equipadas no criador.
+- Clones de Cinza ataca por dois lados e deixa proteção temporária. Selo do Relâmpago mostra onde o ninja vai aparecer. Presas de Violeta imobiliza e drena MP. O estilo Selos do dojo troca o efeito avançado imediato por um ataque em cruz.
+
 ## 0.10.0
 
 - Duelo solo no menu inicial. Escolha qualquer um dos seis ninjas e enfrente um rival do mesmo nível. A vitória dá um nível até o 10 e conta para o domínio no dojo. O resultado vale na campanha e preserva as missões e a formação.

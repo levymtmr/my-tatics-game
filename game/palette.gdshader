@@ -1,0 +1,42 @@
+shader_type canvas_item;
+render_mode unshaded;
+uniform vec4 hair : source_color;
+uniform vec4 suit : source_color;
+uniform vec4 skin : source_color;
+uniform int model;
+varying vec2 local;
+void vertex() {
+	local = VERTEX * length(MODEL_MATRIX[0].xy) / 256.0;
+}
+vec3 pigment(vec3 dye, float level){
+	return mix(dye * min(level,1.0),vec3(1.0),clamp((level-1.0)*0.68,0.0,0.75));
+}
+void fragment(){
+	vec4 src=texture(TEXTURE,UV);
+	vec3 v=src.rgb;
+	float light=max(max(v.r,v.g),v.b);
+	float chroma=light-min(min(v.r,v.g),v.b);
+	float y=local.y;
+	bool blue=v.b>v.r*1.14 && v.b>v.g*1.04;
+	bool cyan=v.g>v.r*1.28 && v.b>v.r*1.2;
+	bool pale=v.r>v.b && v.g>v.b && chroma<0.33 && light>0.45;
+	bool warm=v.r>v.g*1.09 && v.g>v.b*1.09;
+	bool head=y<0.49;
+	bool locks=false;
+	bool clothes=blue || cyan;
+	if(model==0){locks=head && warm && light<0.54;}
+	if(model==1){locks=head && v.r>v.g*1.45 && v.b<v.g*1.1 && light<0.87;}
+	if(model==2){locks=head && pale && v.g>v.r*0.81;}
+	if(model==3){locks=head && pale; clothes=cyan || blue;}
+	if(model==4){locks=v.b>v.g*1.3; clothes=cyan || (warm && y>0.45 && light>0.38);}
+	if(model==5){locks=cyan && y<0.68; clothes=blue || (y>0.4 && chroma<0.13 && light>0.55);}
+	if(locks){
+		float tone=light*(model==0?2.4:(model==2 || model==3?1.15:1.55));
+		v=pigment(hair.rgb,tone);
+	}else if(clothes){
+		v=pigment(suit.rgb,light*(blue?1.75:1.22));
+	}else if(warm && light>0.41 && chroma>0.19 && v.g>0.29 && v.g<v.r*0.87 && (model!=4 || head) && (model!=3 || y<0.52)){
+		v=pigment(skin.rgb,light);
+	}
+	COLOR=vec4(mix(src.rgb,v,smoothstep(0.08,0.19,light)),src.a);
+}

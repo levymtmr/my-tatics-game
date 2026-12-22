@@ -1,4 +1,4 @@
-# Brasas Táticas · Guia de combate 0.10.0
+# Tatical Ninjas · Guia de combate 0.11.0
 
 ## Treine um ninja e leve-o à campanha
 
@@ -11,8 +11,8 @@ O nível dos inimigos na campanha é a média entre o nível mais alto e a médi
 ## Leia o campo
 
 - **Setas** indicam a frente. Golpes adjacentes de lado ganham 1 de dano e pelas costas ganham 2. Gire a câmera com L1/R1 para procurar aberturas.
-- **Respirar e guardar** vira o ninja para o rival mais próximo. Recupera 6 MP, ou 3 com um inimigo adjacente. Se sobreviver ao golpe frontal adjacente, devolve 2 de dano uma vez. Ataque normal recupera 3 MP. Lanternas e pilares adjacentes dão mais 3 MP.
-- **Selos** podem ser ativados ou desativados na última opção de estilo do dojo. Afetam a técnica avançada própria. O golpe fica preso à casa escolhida, causa mais 3 no centro e 4 nas quatro casas vizinhas. A previsão supõe que os alvos fiquem ali. O dano ocorre após a fase adversária, inclusive se outra unidade adversária entrar na área.
+- **Respirar e guardar** vira o ninja para o rival mais próximo. Recupera 6 MP, ou 3 com um inimigo adjacente. Se sobreviver ao golpe frontal adjacente, devolve 2 de dano uma vez. Ataque normal recupera 3 MP. Fontes na mesma casa ou ao lado dão mais 3 MP.
+- **Selos** podem ser ativados ou desativados na opção de estilo do dojo. Afetam a técnica avançada própria. O golpe fica preso à casa escolhida, causa mais 3 no centro e 4 nas quatro casas vizinhas. A previsão supõe que os alvos fiquem ali. O dano ocorre após a fase adversária, inclusive se outra unidade adversária entrar na área.
 - **Interrompa** atacando de uma casa vizinha ou usando técnicas de impacto, areia ou gelo. O conjurador recupera metade do custo, arredondada para baixo. Um aliado adjacente em guarda pode gastar a guarda para impedir uma interrupção. O Touro e a Imperatriz também usam selos.
 - **Água** amplifica em 2 os golpes elétricos. **Lama** atordoa se receber um empurrão. Uma parede, uma unidade ou a borda impedem o deslocamento e causam a mesma colisão. **Fogo** tira 2 PV no fim da rodada atual e da seguinte. **Névoa** bloqueia a mira distante sobre a casa, exceto para Oráculo, Naraí e Corvo.
 
@@ -23,7 +23,7 @@ O nível dos inimigos na campanha é a média entre o nível mais alto e a médi
 | Guardião | Sobreviva à flecha elétrica, ao vórtice ou às plumas e vença para copiar o último golpe observado. Usar a cópia em três vitórias reduz o custo de 7 para 4 MP. | Uma cópia diferente substitui a anterior e reinicia o domínio. |
 | Arqueira | Marque com a flecha e deixe um aliado finalizar com +1 de dano. | Tem poucos PV para trocar golpes de perto. |
 | Oráculo | Use o vórtice para possuir um rival. Ele perde a ação e ataca outro rubro em alcance, se houver. | O corpo do conjurador sofre +2 de dano durante a rodada. |
-| Naraí | Empurre o alvo para a água antes do raio ou contra um obstáculo para atordoar. Os punhos drenam até 3 MP. | A Rajada imediata deixa apenas um passo na rodada seguinte. |
+| Naraí | Empurre o alvo para a água antes do raio ou contra outra unidade para atordoar. Os punhos drenam até 3 MP. | A Rajada imediata deixa apenas um passo na rodada seguinte. |
 | Zahir | Prenda junto à cobertura para manter o alvo imóvel por uma rodada adicional. | A prisão impede andar, mas permite atacar. |
 | Yuna | Use gelo para criar névoa e depois aproxime um aliado. | A névoa também pode bloquear sua arqueira. |
 
@@ -34,3 +34,17 @@ Termine uma ação no pergaminho e vença para aprender Tempestade Celeste. A Ar
 Na segunda missão, sobreviva ao fim da quarta rodada. Na quarta, ocupe o selo dourado por dois finais de rodada seguidos. Nas duas, eliminar os rivais também vence. Os duelos sempre exigem derrotar o adversário.
 
 Para avaliar uma composição, repita a missão com o mesmo trio e alterne o estilo do dojo. Compare quantos alvos permaneceram na cruz, se a guarda evitou uma interrupção e se o dano adicional compensou esperar.
+
+## Crie seu ninja
+
+Use o direcional para escolher a linha e esquerda ou direita para trocar a opção. Na tela de toque, use as setas de cada linha. Escolha **Salvar ninja**. Há um espaço editável, com carreira própria. Cada um dos seis modelos usa os quadros originais de repouso, corrida, selos e ataque. O penteado, o corte do traje e o equipamento visual são definidos pelo modelo. As cores e as duas técnicas são independentes. Alterar o traje e as técnicas mantém as vitórias. Na formação, selecione o sétimo retrato e coloque-o sobre um aliado para substituí-lo.
+
+O compêndio mostra o custo e os valores básicos. A previsão da batalha inclui os modificadores de nível e terreno. Para ver o efeito específico da técnica avançada, use o estilo Imediato no dojo.
+
+| Técnica | MP | Efeito imediato |
+|---|---:|---|
+| Clones de Cinza | 7 | Dois clones convergem sobre o adversário. Um clone reduz em até 3 o próximo dano direto na rodada. |
+| Selo do Relâmpago | 6 | Lança a marca e desloca o usuário para uma casa livre junto ao inimigo. A prévia indica o destino. |
+| Presas de Violeta | 5 | Serpentes prendem o adversário por uma fase e transferem até 2 MP ao usuário. |
+| Esfera do Vendaval | 7 | A esfera de vento explode sobre o alvo e as quatro posições vizinhas. |
+| Tempestade Celeste | 7 | Descargas atingem a cruz e ganham 2 de dano contra alvos dentro do rio. |

@@ -1,21 +1,30 @@
 extends RefCounted
 
-const NAMES=["Guardião","Arqueira","Oráculo","Naraí","Zahir","Yuna"]
+const NAMES=["Guardião","Arqueira","Oráculo","Naraí","Zahir","Yuna","Autoral"]
 const FOES=["Oni","Atiradora","Raposa","Touro","Corvo","Imperatriz"]
-const ROLES=["Espada","Arco","Cura","Punhos","Areia","Gelo"]
+const ROLES=["Espada","Arco","Cura","Punhos","Areia","Gelo","Livre"]
 const MAPS=["Passo do Eclipse","Trilha do Corvo","Portão de Bronze","Cerco dos Bordos","Trono Carmesim"]
 const WAVES=[[0,1,2],[4,1,0],[3,2,4,1],[3,4,0,2,1],[5,3,4,1,2]]
-const BASIC=[0,1,2,7,8,9]
-const SPECIAL=[4,5,6,10,11,12]
+const BASIC=[0,1,2,7,8,9,17]
+const SPECIAL=[4,5,6,10,11,12,16]
 const SAVE="user://career.cfg"
-var focus=[false,false,false,false,false,false]
-var scrolls=[false,false,false,false,false,false]
+const ALIASES=["Ren","Sora","Kaori","Riku","Aki","Rei","Kira","Haru","Akane","Kai"]
+var style=[0,0,2,1,0,17,16]
+func title(k):
+	return ALIASES[style[0]] if k==6 else NAMES[k]
+func basic(k):
+	return style[5] if k==6 else BASIC[k]
+func special(k):
+	return style[6] if k==6 else SPECIAL[k]
+
+var focus=[false,false,false,false,false,false,false]
+var scrolls=[false,false,false,false,false,false,false]
 var copied=-1
 var practice=0
-var duels=[0,0,0,0,0,0]
+var duels=[0,0,0,0,0,0,0]
 var party=[0,1,2]
-var wins=[0,0,0,0,0,0]
-var training=[0,0,0,0,0,0]
+var wins=[0,0,0,0,0,0,0]
+var training=[0,0,0,0,0,0,0]
 var clears=0
 var formations={}
 var mission=0
@@ -25,17 +34,20 @@ var path=SAVE
 func load_data():
 	var cfg=ConfigFile.new()
 	if cfg.load(path)!=OK:return
-	for key in ["focus","scrolls","copied","practice","duels"]:set(key,cfg.get_value("jade",key,get(key)))
+	for key in ["focus","scrolls","copied","practice","duels","style"]:set(key,cfg.get_value("jade",key,get(key)))
 	party=cfg.get_value("jade","party",party)
 	formations=cfg.get_value("jade","formations",{})
 	wins=cfg.get_value("jade","wins",wins)
 	training=cfg.get_value("jade","training",training)
 	clears=cfg.get_value("jade","clears",0)
+	for key in ["focus","scrolls","wins","training","duels"]:
+		var values=get(key)
+		while values.size()<7:values.append(false if key in ["focus","scrolls"] else 0)
 	mission=mini(4,clears)
 
 func save():
 	var cfg=ConfigFile.new()
-	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels"]:
+	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style"]:
 		if key!="party" or party.size()==3:cfg.set_value("jade",key,get(key))
 	return cfg.save(path)==OK
 
@@ -73,7 +85,7 @@ func learn(index):
 
 func fighter(k,red=false,rank_enemy=1):
 	var bonus=rank_enemy-1 if red else level(k)-1
-	var hp=([14,9,10,13,12,10][k]+bonus)
+	var hp=([14,9,10,13,12,10,12][k]+bonus)
 	if red:hp=[11,8,9,15,8,19][k]+bonus
 	var mp=12+bonus*2
-	return {"lv":bonus+1,"look":Vector2i.LEFT if red else Vector2i.RIGHT,"guard":false,"root":0,"mark":0,"tired":0,"exposed":0,"mind":-1,"stun":false,"mp":mp,"maxmp":mp,"hp":hp,"max":hp,"kind":k,"title":FOES[k] if red else NAMES[k],"reach":[1,3,2,1,3,3][k],"power":[5,3,4,5,4,4][k]+int(bonus/4),"red":red,"p":Vector2i.ZERO}
+	return {"decoy":0,"lv":bonus+1,"look":Vector2i.LEFT if red else Vector2i.RIGHT,"guard":false,"root":0,"mark":0,"tired":0,"exposed":0,"mind":-1,"stun":false,"mp":mp,"maxmp":mp,"hp":hp,"max":hp,"kind":k,"title":FOES[k] if red else title(k),"reach":[1,3,2,1,3,3,2][k],"power":[5,3,4,5,4,4,4][k]+int(bonus/4),"red":red,"p":Vector2i.ZERO}

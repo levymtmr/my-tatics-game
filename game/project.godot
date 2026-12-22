@@ -10,8 +10,9 @@ config_version=5
 
 [application]
 
-config/name="Brasas Táticas"
-config/version="0.10.0"
+config/name="Tatical Ninjas"
+config/icon="res://tatical.png"
+config/version="0.11.0"
 run/main_scene="res://main.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.7")
@@ -24,7 +25,7 @@ window/stretch/mode="canvas_items"
 
 [dotnet]
 
-project/assembly_name="Brasas Táticas"
+project/assembly_name="Tatical Ninjas"
 
 [input_devices]
 

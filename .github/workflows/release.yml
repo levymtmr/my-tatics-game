@@ -25,4 +25,4 @@ jobs:
             gh release edit "v$version" --notes-file notas.md
             exit 0
           fi
-          gh release create "v$version" brasas.apk brasas.apk.sha256 update.json --target "$GITHUB_SHA" --title "Brasas Táticas $version" --notes-file notas.md
+          gh release create "v$version" brasas.apk brasas.apk.sha256 update.json --target "$GITHUB_SHA" --title "Tatical Ninjas $version" --notes-file notas.md
