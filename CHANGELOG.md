@@ -1,5 +1,11 @@
 # Histórico de Brasas Táticas
 
+## 0.18.0
+
+- O Guerreiro Elemental está cerca de 33% mais alto no campo. O tamanho acompanha o deslocamento, a guarda, a invocação e os clones.
+- Os jutsus dos inimigos, os selos, os impactos nos alvos secundários, o fogo e a névoa agora usam as novas folhas de efeitos.
+- Os efeitos dos golpes aparecem à frente dos combatentes. As barras de vida e MP e os números de dano ficam sobre os efeitos diretos.
+
 ## 0.17.1
 
 - Removemos Como jogar do menu inicial. As sete opções têm mais espaço para toque e Opções fica logo abaixo do Dojo de jutsus.

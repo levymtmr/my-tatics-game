@@ -18,6 +18,9 @@ const Hero=preload("res://elemental.gd")
 const Career=preload("res://career.gd")
 const CLANS=preload("res://clans.png")
 const Book=preload("res://techniques.gd")
+var front_fx=[]
+var front_text=[]
+var collect_fx=false
 var fell_at=0.0
 var draft=[]
 var draft_outfit=0
@@ -1095,7 +1098,7 @@ func panel():
 	elif mode=="end":
 		if result=="Derrota" and career.elemental:
 			var elapsed=clock-fell_at
-			Hero.sprite(self,screen(army[0].p),14 if elapsed<0.42 else 15,86,false,career.outfit==1)
+			Hero.sprite(self,screen(army[0].p),14 if elapsed<0.42 else 15,Hero.HEIGHT,false,career.outfit==1)
 			if elapsed<0.8:return
 		box(0,0,1360,720,Color("101523b0"))
 		box(455,197,450,343,INK)
@@ -1153,12 +1156,16 @@ func surface(q,p):
 		draw_circle(Vector2.ZERO,33,Color("1c7771cd"))
 		for i in 3:draw_arc(Vector2.ZERO,9+fmod(i*8+clock*12,24),0,TAU,32,BLUE,2,true)
 		draw_set_transform(Vector2.ZERO)
-	if q in fire:
+	if q in fire and career.elemental:
+		Hero.fx(self,14,p-Vector2(0,37),0.38+0.11*sin(clock*6+q.x),67)
+	elif q in fire:
 		draw_colored_polygon(diamonds[q],Color("e6472599"))
 		for i in 5:
 			var a=p+Vector2(i*12-24,5)
 			draw_colored_polygon([a-Vector2(7,0),a+Vector2(5,0),a+Vector2(3,-18+sin(i+clock*7)*9)],GOLD)
-	if q in mist:
+	if q in mist and career.elemental:
+		Hero.fx(self,2,p,0.68+0.11*sin(clock*3+q.y),72)
+	elif q in mist:
 		for i in 5:draw_circle(p+Vector2(i*13-26,sin(i+clock)*7),20,Color("cde2f681"))
 	if q==scroll:
 		draw_set_transform(p,-0.36)
@@ -1190,6 +1197,7 @@ func status_icon(v,p):
 	if v.stun:state="Atordoado"
 	if army.find(v) in seals:state="Selos"
 	if state!="":
+		if career.elemental and not v.red:p.y-=32
 		box(p.x-43,p.y-119,90,24,INK)
 		label(p.x-37,p.y-101,state,16,GOLD)
 
@@ -1201,7 +1209,8 @@ func tactical_hud():
 		var a=screen(army[id].p)-Vector2(0,50)
 		var b=screen(seals[id].at)
 		draw_dashed_line(a,b,RED if army[id].red else BLUE,3,9)
-		draw_arc(b,34,0,TAU,32,GOLD,3,true)
+		if career.elemental:Hero.fx(self,10,b-Vector2(0,37),0.24+0.06*sin(clock*5),82)
+		else:draw_arc(b,34,0,TAU,32,GOLD,3,true)
 	for burst in bursts.duplicate():
 		var t=(clock-burst[1])/0.7
 		if t>=1:
@@ -1211,7 +1220,13 @@ func tactical_hud():
 		var center=p-Vector2(0,37)
 		var source=screen(burst[3].p)-Vector2(0,37)
 		var id=burst[2]
-		if career.elemental and not burst[3].red:Hero.fx(self,0,center,t,142)
+		if career.elemental:
+			var row=Hero.AREA_ROWS[id]
+			Hero.fx(self,row,center,t,150)
+			for dir in DIR:
+				if burst[0]+dir in diamonds:
+					Hero.fx(self,row,screen(burst[0]+dir)-Vector2(0,37),(t-0.17)/0.83,78)
+			continue
 		elif id==4:Motion.clones(self,burst[3],source,center,0.31+t*0.49)
 		elif id==6:Motion.sphere(self,center,t,48*(1-t),1-t)
 		elif id==10:Motion.contact(self,id,source,center,0.4+t*0.42)
@@ -1335,6 +1350,10 @@ func _draw():
 	for q in depth_order:
 		surface(q,screen(q))
 		terrain(q,screen(q),unit(q),cells)
+	front_fx.clear()
+	front_text.clear()
+	var meters=[]
+	collect_fx=career.elemental and locked and foe!=null
 	var acting=locked
 	var actor_depth=world.project(u.p).y
 	if locked and not foe and landing!=null:actor_depth=lerpf(actor_depth,world.project(landing).y,phase)
@@ -1349,15 +1368,13 @@ func _draw():
 		var p=screen(q)
 		var v=unit(q)
 		if v and v.decoy>=round_no and not (locked and v==u):
-			var guard=p+Vector2(47,-44)*world.zoom()
+			var guard=p+Vector2(58,-44)*world.zoom()
 			if locked and army.find(v) in intercepted:
 				guard=guard.lerp(p.move_toward(screen(cast_origin),39)-Vector2(0,37),smoothstep(0.31,0.58,phase))
-			if career.elemental:Hero.sprite(self,guard+Vector2(0,37),3,78,false,career.outfit==1)
+			if career.elemental:Hero.sprite(self,guard+Vector2(0,37),3,Hero.HEIGHT*world.zoom(),false,career.outfit==1)
 			else:Motion.twin(self,v,guard,1,1.0,world.zoom())
 		if v and not (locked and v==u):
 			var tint=RED if v.red else (Color.GRAY if army.find(v) in spent else BLUE)
-			var a=p.x
-			var b=p.y
 			draw_set_transform(p,0,Vector2(1,0.38))
 			draw_circle(Vector2.ZERO,36,Color("16131acc"))
 			draw_arc(Vector2.ZERO,35,0,TAU,48,tint,4)
@@ -1366,17 +1383,29 @@ func _draw():
 			if foe and army.find(v) in hits and art!=3 and phase>=0.6:
 				kick=sin((phase-0.6)*TAU*6)*12*(1-phase)/0.4
 			var breath=sin(clock*3+army.find(v))*1.6
-			ninja(v,Rect2(p+Vector2(-49+kick,-88-breath)*world.zoom(),Vector2(98,98+breath)*world.zoom()))
+			var side=Hero.HEIGHT/0.83 if career.elemental and not v.red else 98.0
+			var size=Vector2(side,side+breath)*world.zoom()
+			ninja(v,Rect2(p+Vector2(kick,0)-size*Vector2(0.5,0.91),size))
 			if mode=="select" and not v.red and army.find(v) not in spent:
-				var tip=p+Vector2(0,-91+breath)
+				var tip=p+Vector2(0,-side*0.84-10+breath)*world.zoom()
 				draw_colored_polygon([tip,tip+Vector2(-8,-10),tip+Vector2(8,-10)],BLUE)
 			if mode!="deploy":status_icon(v,p)
-			box(a-30,b+11,60,14,Color("100e16"))
-			box(a-28,b+13,56.0*v.hp/v.max,5,tint)
-			box(a-28,b+20,56.0*v.mp/v.maxmp,3,Color("70adff"))
+			meters.append([v,p,tint])
 	while edge>=0:
 		world.scenery(world.outskirts[edge])
 		edge-=1
+	collect_fx=false
+	for effect in front_fx:
+		Hero.fx(self,effect[0],effect[1],effect[2],effect[3],effect[4],effect[5])
+	for meter in meters:
+		var v=meter[0]
+		var p=meter[1]
+		box(p.x-30,p.y+11,60,14,Color("100e16"))
+		box(p.x-28,p.y+13,56.0*v.hp/v.max,5,meter[2])
+		box(p.x-28,p.y+20,56.0*v.mp/v.maxmp,3,Color("70adff"))
+	for info in front_text:
+		label(info[0]+2,info[1]+2,info[2],30,Color.BLACK)
+		label(info[0],info[1],info[2],30,info[3])
 	if mode in AIM and not locked:trajectory()
 	if locked:
 		if foe and phase>=0.6:
@@ -1384,11 +1413,12 @@ func _draw():
 				if army[id]==foe:continue
 				var blast=screen(army[id].p)-Vector2(0,38)
 				var f=(phase-0.6)/0.4
-				draw_arc(blast,12+f*53,0,TAU,40,Color(COLORS[art],1-f),6,true)
+				if career.elemental:Hero.fx(self,Hero.AREA_ROWS.get(art,0),blast,f,92)
+				else:draw_arc(blast,12+f*53,0,TAU,40,Color(COLORS[art],1-f),6,true)
 				label(blast.x-15,blast.y-32-f*25,str(hits[id]),32,Color.WHITE)
 	leaves()
 	if career.elemental and locked and foe and foe==army[0] and foe.hp<=0:
-		Hero.sprite(self,screen(foe.p),14,86,false,career.outfit==1)
+		Hero.sprite(self,screen(foe.p),14,Hero.HEIGHT,false,career.outfit==1)
 	if mode=="deploy":deploy_hud()
 	else:hud()
 	if camera_enabled() and not locked:camera_hud()
@@ -1606,6 +1636,9 @@ func render_action(u,a,b,t,technique,basic_attack,change,moving,preview):
 	ninja(u,Rect2(-49,-88,98,98),pose)
 	draw_set_transform(Vector2.ZERO)
 	if moving:return
+	if career.elemental and u.red and not basic_attack:
+		Hero.enemy(self,technique,a,b,t,change)
+		return
 	a.y-=37
 	b.y-=37
 	var c=COLORS[technique]

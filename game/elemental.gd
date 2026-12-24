@@ -1,5 +1,8 @@
 extends RefCounted
 
+const HEIGHT=108.0
+const ENEMY_ROWS={0:5,1:1,2:9,13:6,14:12,15:14}
+const AREA_ROWS={5:8,6:0,11:6,12:13,13:6,15:14,25:7,26:14,28:15}
 const SUITS=[preload("res://scarlet.png"),preload("res://copper.png")]
 const MAGIC=[preload("res://arcane.png"),preload("res://nature.png"),preload("res://essence.png")]
 # Atlas coordinates are anchored at the support foot or midpoint of the stance.
@@ -57,11 +60,14 @@ static func effect_region(row,i):
 
 static func fx(c,row,p,f,width,angle=0.0,mirror=false):
 	if f<0 or f>=1:return
+	if c.collect_fx:
+		c.front_fx.append([row,p,f,width,angle,mirror])
+		return
 	var stage=clampf((f-0.08)*3.65,0,3)
 	var fade=smoothstep(0,0.08,f)*(1-smoothstep(0.78,1,f))
 	var ground=row in [3,6,8,9,10,11,13,14]
 	var origin=p+Vector2(0,37) if ground else p
-	var size=width*(0.87+0.15*sin(PI*f))/250.0
+	var size=width*1.13*(0.87+0.15*sin(PI*f))/250.0
 	if row>=12:size*=0.70
 	if row==12:angle-=f*TAU*1.2
 	if row==0:angle+=f*TAU*1.6
@@ -92,6 +98,19 @@ static func idle(c,v,r):
 	elif c.foe==v and c.phase>=0.6 and c.art!=3:pose=14
 	sprite(c,p,pose,h,flip,alt)
 
+static func enemy(c,id,a,b,t,change):
+	var row=ENEMY_ROWS[id]
+	var d=a.direction_to(b)
+	var target=b-Vector2(0,52)
+	var start=a-Vector2(0,45)+d*25
+	var f=smoothstep(0.28,0.60,t)
+	if id==2:
+		fx(c,9,b-Vector2(0,37),(t-0.18)/0.82,133)
+	else:
+		fx(c,row,start.lerp(target,f),(t-0.12)/0.84,116,d.angle())
+	if t>=0.6:
+		c.front_text.append([b.x-16,maxf(110,b.y-122-60*(t-0.6)),"%+d"%change,c.RED])
+
 static func action(c,u,a,b,t,id,basic,change,moving,preview):
 	var alt=c.career.outfit==1
 	var d=a.direction_to(b)
@@ -99,7 +118,7 @@ static func action(c,u,a,b,t,id,basic,change,moving,preview):
 	var f=smoothstep(0.28,0.60,t)
 	var hit=clampf((t-0.60)/0.4,0,1)
 	var p=a
-	var h=80.0
+	var h=HEIGHT
 	if moving:
 		var jump=c.elevation(u.p)!=c.elevation(c.landing)
 		p=a.lerp(b,t)-Vector2(0,sin(t*PI)*(37 if jump else 5))
@@ -110,7 +129,7 @@ static func action(c,u,a,b,t,id,basic,change,moving,preview):
 		return
 	var idx=IDS.find(id)
 	var close=basic or id in [6,20]
-	if close:p=a.lerp(b-d*48,f-smoothstep(0.69,0.99,t))
+	if close:p=a.lerp(b-d*61,f-smoothstep(0.69,0.99,t))
 	if id==16 and not basic:
 		var dest=b+Vector2(80,0) if preview else c.screen(c.blink_cell(u,c.foe) if t<0.6 else u.p)
 		fx(c,3,a-Vector2(0,40),(t-0.07)/0.52,106)
@@ -130,33 +149,36 @@ static func action(c,u,a,b,t,id,basic,change,moving,preview):
 	if t>=0.94:pose=0
 	sprite(c,p,pose,h,flip,alt)
 	var target=b-Vector2(0,38)
-	var hand=p+(Vector2(36,-52) if pose in [10,11] else Vector2(15,-44))*Vector2(-1 if flip else 1,1)
+	var hand=p+(Vector2(49,-71) if pose in [10,11] else Vector2(20,-60))*Vector2(-1 if flip else 1,1)
 	if not basic and idx>=0:
 		match id:
 			4:
 				for j in 2:
-					var start=a+Vector2(70 if j==0 else -70,-5)
-					var end=b+Vector2(-51 if j==0 else 51,0)
+					var start=a+Vector2(80 if j==0 else -80,-5)
+					var end=b+Vector2(-62 if j==0 else 62,0)
 					var run=smoothstep(0.31+j*0.04,0.6,t)
 					var q=start.lerp(end,run)-Vector2(0,sin(run*PI)*(20+j*57))
 					if t>0.17 and t<0.69:sprite(c,q,4+int(t*24)%4 if run<0.82 else 10,h,j==1 if run>0.75 else flip,alt)
 					fx(c,2,start-Vector2(0,37),(t-0.09)/0.25,112)
 					fx(c,2,end-Vector2(0,37),(t-0.62)/0.28,112)
-				if t>0.82:sprite(c,a+Vector2(47,-7),3,h,false,alt)
+				if t>0.82:sprite(c,a+Vector2(58,-7),3,h,false,alt)
 			6,20:fx(c,idx,hand.lerp(target,smoothstep(0.53,0.60,t)),t/0.91,WIDTH[idx],d.angle())
 			16:pass
 			27:
-				var spot=b-d*59
-				if t>0.35 and t<0.79:sprite(c,spot,10 if t>0.49 else 9,78,flip,not alt)
+				var spot=b-d*68
+				if t>0.35 and t<0.79:sprite(c,spot,10 if t>0.49 else 9,h,flip,not alt)
 				fx(c,10,spot-Vector2(0,39),(t-0.10)/0.81,128)
 			11,5,8:fx(c,idx,target,(t-0.23)/0.77,WIDTH[idx])
 			22,18,25:fx(c,idx,hand.lerp(target,f),(t-0.21)/0.74,WIDTH[idx],d.angle() if id!=25 else 0.0,flip and id==25)
 			9:fx(c,12,hand.lerp(target,f),(t-0.18)/0.74,103,d.angle())
 			12:fx(c,13,target,(t-0.23)/0.77,134)
 			26:fx(c,14,target,(t-0.21)/0.75,135)
-			28:fx(c,15,p-Vector2(0,39),(t-0.20)/0.78,128)
+			28:fx(c,15,p-Vector2(0,52),(t-0.20)/0.78,151)
 			3:fx(c,11,target,(t-0.20)/0.78,119)
 	if t>=0.6 and change!=0:
-		var y=maxf(40,target.y-54-hit*29)
-		c.label(target.x-16,y+2,"%+d"%change,30,Color.BLACK)
-		c.label(target.x-18,y,"%+d"%change,30,c.BLUE if id==3 else c.GOLD)
+		var y=maxf(40,target.y-78-hit*29)
+		var color=c.BLUE if id==3 else c.GOLD
+		if preview:
+			c.label(target.x-16,y+2,"%+d"%change,30,Color.BLACK)
+			c.label(target.x-18,y,"%+d"%change,30,color)
+		else:c.front_text.append([target.x-18,maxf(110,y),"%+d"%change,color])
