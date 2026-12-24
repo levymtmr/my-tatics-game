@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Tatical Ninjas"
 config/icon="res://tatical.png"
-config/version="0.16.0"
+config/version="0.17.0"
 run/main_scene="res://main.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.7")

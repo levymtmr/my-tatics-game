@@ -1,5 +1,11 @@
 # Histórico de Brasas Táticas
 
+## 0.17.0
+
+- O menu inicial ganhou um retrato do Guerreiro Elemental em primeiro plano, fundo preto e opções em vermelho.
+- A seleção usa uma pincelada rubra animada, uma seta e texto claro. O destaque acompanha o direcional e o analógico.
+- As oito opções mantêm a ordem anterior e continuam acessíveis por toque. O retrato permanece ao abrir Opções pelo início.
+
 ## 0.16.0
 
 - O Guerreiro Elemental ganhou duas folhas redesenhadas com 16 poses por traje. As novas artes aparecem no menu, no combate, nos clones e no Compêndio.

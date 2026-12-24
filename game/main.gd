@@ -754,7 +754,7 @@ func menu_rect(i):
 		if i==16:return Rect2(1024,590,217,65)
 		return Rect2(111+i%4*287,165+int(i/4)*103,272,90)
 	if mode in PAGES:return page_rect(i)
-	if mode=="home":return Rect2(108,220+i*57,370,52)
+	if mode=="home":return Rect2(66,215+i*57,410,54)
 	if mode=="help":return Rect2(165,545,300,72)
 	if mode in ["pause","settings"]:return Rect2(480,207+i*79,400,70)
 	if mode=="end":return Rect2(500,327+i*88,360,74)
@@ -1036,6 +1036,42 @@ func button(rect,title,focus):
 	if focus:box(p.x+4,p.y+5,5,rect.size.y-10,GOLD)
 	label(p.x+21,p.y+rect.size.y/2+8,title,23,GOLD if focus else Color.WHITE)
 
+const PORTRAIT=preload("res://portrait.png")
+var title_font=FontVariation.new()
+
+func draw_home():
+	if not title_font.base_font:
+		title_font.base_font=ThemeDB.fallback_font
+		title_font.variation_embolden=1.3
+		title_font.variation_transform=Transform2D(Vector2(1,0.16),Vector2(0,1),Vector2.ZERO)
+	var crimson=Color("ed1937")
+	var paper=Color("ffefdc")
+	draw_string(title_font,Vector2(102,85),"T A T I C A L",HORIZONTAL_ALIGNMENT_LEFT,-1,42,paper)
+	draw_string(title_font,Vector2(89,177),"NINJAS",HORIZONTAL_ALIGNMENT_LEFT,-1,103,crimson)
+	draw_colored_polygon([Vector2(73,192),Vector2(464,181),Vector2(397,190)],crimson)
+	var items=options()
+	for i in items.size():
+		var r=menu_rect(i)
+		var y=r.get_center().y
+		var active=choice==i
+		if active:
+			var pulse=sin(clock*3.4)
+			draw_colored_polygon([Vector2(85,y-21),Vector2(462,y-27),Vector2(422,y-17),Vector2(496,y-19),Vector2(438,y-4),Vector2(474,y+1),Vector2(395,y+18),Vector2(434,y+20),Vector2(70,y+24)],Color("a60924").lightened(0.035+0.034*pulse))
+			for j in 19:
+				var start=Vector2(68+j%6*4,y-20+j*2.4)
+				draw_line(start,start+Vector2(336+sin(j*73)*74,-6),Color("ee153659"),1+j%3,true)
+			var tip=Vector2(113+pulse*3,y)
+			draw_colored_polygon([tip,tip+Vector2(-23,-8),tip+Vector2(-17,0),tip+Vector2(-23,8)],paper)
+		else:
+			draw_set_transform(Vector2(99,y),PI/4)
+			draw_rect(Rect2(-3,-3,6,6),Color("a3152c"))
+			draw_set_transform(Vector2.ZERO)
+		draw_string(title_font,Vector2(132 if active else 121,y+9),items[i].to_upper(),HORIZONTAL_ALIGNMENT_LEFT,-1,26 if active else 24,paper if active else Color("ff4c57"))
+	for j in 24:
+		var f=fmod(clock*0.085+j*0.317,1.0)
+		var p=Vector2(480+fmod(j*137,867)+sin(f*5+j)*27,720-f*720)
+		draw_line(p,p+Vector2(2+j%3,-3-j%6),Color(crimson,0.62*sin(f*PI)),1+j%2,true)
+
 func panel():
 	if career.elemental and mode=="skills":
 		box(76,93,1208,582,INK)
@@ -1059,20 +1095,8 @@ func panel():
 		label(482,182,"Pausa" if mode=="pause" else "Opções",38,GOLD)
 		if hint!="":label(482,604,hint,18)
 	elif mode=="home":
-		box(66,37,454,660,INK)
-		box(66,37,454,5,GOLD)
-		label(108,125,"TATICAL",60,GOLD)
-		label(103,198,"NINJAS",78)
-
-		if not career.elemental:ninja(career.fighter(career.party[1]),Rect2(544,315,332,332))
-		if not career.elemental:ninja(career.fighter(career.party[2]),Rect2(975,320,330,330))
-		if career.elemental:
-			box(736,283,363,372,Color("12192be0"))
-			box(736,283,363,4,GOLD)
-			ninja(career.fighter(6),Rect2(787,291,260,260))
-			draw_string(ThemeDB.fallback_font,Vector2(736,572),career.title(6),HORIZONTAL_ALIGNMENT_CENTER,363,30,GOLD)
-			label(781,619,"Guerreiro elemental · Nv. %d"%career.level(6),21,BLUE)
-		else:ninja(career.fighter(career.party[0]),Rect2(684,201,480,480))
+		draw_home()
+		return
 	elif mode=="help":
 		box(100,65,1160,590,INK)
 		label(165,150,"Como jogar",44,GOLD)
@@ -1301,7 +1325,10 @@ const MOTION=preload("res://motion.png")
 
 func _draw():
 	var menu=mode in PAGES or mode in ["home","help"] or (mode=="settings" and previous=="home")
-	if menu:draw_texture_rect(VALLEY,Rect2(0,0,1360,720),false)
+	if mode=="home" or (mode=="settings" and previous=="home"):
+		var height=1360.0*PORTRAIT.get_height()/PORTRAIT.get_width()
+		draw_texture_rect(PORTRAIT,Rect2(0,(720-height)/2,1360,height),false)
+	elif menu:draw_texture_rect(VALLEY,Rect2(0,0,1360,720),false)
 
 	if mode in PAGES:
 		page_draw()
