@@ -28,7 +28,7 @@ Os rivais acompanham seu nível. O herói começa com 34 PV e 24 MP. Cada vitór
 | Bola de Fogo | 4 | Acende o terreno seco. |
 | Muralha de Terra | 7 | Imobiliza em cruz. |
 | Onda de Água | 7 | Atinge em cruz e apaga as chamas nas casas atingidas. |
-| Descarga | 7 | Eletricidade em cruz. Vença após recolher o pergaminho para reduzir o custo a 5 MP. |
+| Descarga | 7 | Eletricidade em cruz. Carreiras que já tinham o desconto mantêm o custo de 5 MP. |
 | Redemoinho | 5 | Puxa uma casa livre e prende o inimigo. |
 | Selo de Invocação | 8 | Invoca um duplo temporário e atordoa o rival. |
 | Lâminas de Metal | 4 | Corta um alvo e cria névoa. |

@@ -2,6 +2,7 @@ extends Node
 
 const CAST=["fogo","raio","pulso","cura","pulso","raio","pulso","corte","areia","gelo","corte","areia","gelo","impacto","corte","fogo","raio","areia","fogo","pulso","raio","pulso","corte","areia","areia","pulso","fogo","pulso","corte","raio"]
 var music=true
+var battling=false
 var effects=true
 var tracks={}
 var clips={}
@@ -9,15 +10,15 @@ var voices=[]
 var index=0
 
 func _ready():
-	for key in ["vale","brisa","passo","corte","cura","pulso","impacto","areia","fogo","raio","gelo","ok","voltar","cursor","derrota","vitoria"]:
+	for key in ["vale","combate","brisa","passo","corte","cura","pulso","impacto","areia","fogo","raio","gelo","ok","voltar","cursor","derrota","vitoria"]:
 		clips[key]=load("res://audio/"+key+".wav")
-	for key in ["vale","brisa"]:
+	for key in ["vale","combate","brisa"]:
 		var player=AudioStreamPlayer.new()
 		add_child(player)
 		player.stream=clips[key]
 		player.stream.loop_mode=AudioStreamWAV.LOOP_FORWARD
 		player.stream.loop_end=roundi(player.stream.get_length()*player.stream.mix_rate)
-		player.volume_db=-9 if key=="vale" else -11
+		player.volume_db={"vale":-9,"combate":-8,"brisa":-13}[key]
 		tracks[key]=player
 	for i in 8:
 		var voice=AudioStreamPlayer.new()
@@ -25,10 +26,19 @@ func _ready():
 		voices.append(voice)
 	sync()
 
+func set_battle(active):
+	if active==battling:return
+	battling=active
+	sync()
+
+func enabled_track(key):
+	if key=="brisa":return effects
+	return music and key==("combate" if battling else "vale")
+
 func sync():
 	if DisplayServer.get_name()=="headless":return
 	for key in tracks:
-		var enabled=music if key=="vale" else effects
+		var enabled=enabled_track(key)
 		var player=tracks[key]
 		if enabled and not player.playing:player.play()
 		if not enabled:player.stop()

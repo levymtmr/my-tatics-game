@@ -38,12 +38,17 @@ func ground(q,height,drop):
 			if top[i].x<=top[j].x:continue
 			var neighbor=q+Vector2i((CORNERS[i]+CORNERS[j])*0.5)
 			if neighbor in canvas.diamonds and canvas.elevation(neighbor)>=height:continue
-			var color=Color("524237") if top[i].y>top[j].y else Color("362d31")
-			strip(bottom[i],bottom[j],top[j],top[i],color)
-			for k in 4:
-				var f=k/4.0
-				canvas.draw_line(bottom[i].lerp(bottom[j],f),top[i].lerp(top[j],f),color.lightened(0.11),2)
-			canvas.draw_line(top[i],top[j],Color("ceab74"),3,true)
+			# Sample the rocky half of the sheet. Shared top and bottom
+			# vertices keep the grass lip attached as the camera rotates.
+			var left=0.505+0.105*posmod(q.x+2*q.y+i,2)
+			var right=left+0.37
+			var y=0.006+0.5*(m%2)
+			var coords=PackedVector2Array([Vector2(right,y+0.21),Vector2(left,y+0.21),Vector2(left,y),Vector2(right,y)])
+			var shade=Color.WHITE if top[i].y>top[j].y else Color("dcccb9")
+			if m in [1,4]:shade*=Color("bfbde1")
+			var shadow=Vector2(0,8*zoom())
+			canvas.draw_polygon([bottom[i],bottom[j],bottom[j]+shadow,bottom[i]+shadow],[Color("24150b77"),Color("24150b77"),Color.TRANSPARENT,Color.TRANSPARENT])
+			canvas.draw_polygon([bottom[i],bottom[j],top[j],top[i]],[shade],coords,canvas.BANKS)
 	var tint=Color.WHITE if height==0 else Color("fff6c3")
 	canvas.draw_polygon(top,[tint],uv,canvas.CLEARING if m==0 else canvas.Fields.SKY)
 

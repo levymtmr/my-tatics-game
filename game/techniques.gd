@@ -34,7 +34,7 @@ const DETAILS=[
 	"O giro atinge uma cruz e prepara um revide frontal. O usuário deve sobreviver ao golpe para revidar.",
 	"Marca o alvo para receber +1 de dano até a rodada seguinte. O rio aumenta o golpe elétrico em 2."
 ]
-const SOURCE=["Guardião","Arqueira ou cópia","Oráculo ou cópia","Oráculo","Guardião ou dojo","Arqueira ou pergaminho","Oráculo ou dojo","Naraí","Zahir","Yuna","Naraí","Zahir","Yuna ou pergaminho","Exclusivo do Touro","Guardião por cópia","Exclusivo da Imperatriz","Ninja autoral","Ninja autoral"]
+const SOURCE=["Guardião","Arqueira ou cópia","Oráculo ou cópia","Oráculo","Guardião ou dojo","Arqueira","Oráculo ou dojo","Naraí","Zahir","Yuna","Naraí","Zahir","Yuna","Exclusivo do Touro","Guardião por cópia","Exclusivo da Imperatriz","Ninja autoral","Ninja autoral"]
 const FIELDS=["Nome · toque para escrever","Penteado","Cor do cabelo","Pele","Jutsu base","Jutsu avançado","Traje e equipamento","Estilo do traje","Cor do traje","Faixa ou gola","Calça","Acabamentos"]
 const SLOTS=[0,1,2,4,5,6,7,11,3,8,9,10]
 const DYES=["Oceano","Carmim","Ametista","Musgo","Carvão","Âmbar","Marfim","Turquesa","Noite","Ouro"]

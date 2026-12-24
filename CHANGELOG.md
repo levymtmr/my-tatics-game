@@ -1,5 +1,13 @@
 # Histórico de Brasas Táticas
 
+## 0.19.0
+
+- Removemos os pergaminhos dos cinco campos e dos duelos. Quem já tinha o desconto da Descarga continua pagando 5 MP.
+- A batalha ganhou uma faixa instrumental de 60 segundos em repetição. A música do menu volta ao sair do combate. A pausa e as trocas de turno mantêm a faixa em andamento.
+- Capim, poças de lama, fontes e terra queimada usam novas artes com três variações por terreno. A água tem reflexos em movimento.
+- As áreas queimadas mostram cinzas, vegetação chamuscada e pequenas brasas. O dano e a duração continuam iguais.
+- As laterais dos desníveis agora mostram rocha, terra, vegetação e sombra ao girar a câmera.
+
 ## 0.18.0
 
 - O Guerreiro Elemental está cerca de 33% mais alto no campo. O tamanho acompanha o deslocamento, a guarda, a invocação e os clones.

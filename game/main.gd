@@ -324,9 +324,7 @@ var grass=[]
 var springs=[]
 var wet=[]
 var mud=[]
-var scroll
 var bursts=[]
-var picked=-1
 var observed=-1
 var practiced=false
 var control=0
@@ -342,7 +340,6 @@ func setup_rules():
 	fire.clear()
 	mist.clear()
 	control=0
-	picked=-1
 	observed=-1
 	practiced=false
 	notice=""
@@ -350,7 +347,6 @@ func setup_rules():
 	springs=Fields.SPRINGS[stage].map(Fields.coords)
 	wet=Fields.RIVERS[stage].map(Fields.coords)
 	mud=[[34,45],[31,35],[23,36],[22,47],[22,24]][stage].map(Fields.coords)
-	scroll=Fields.coords([14,25,24,25,23][stage])
 
 func notify_event(msg):
 	notice=msg
@@ -538,7 +534,6 @@ func check_result(extra=false):
 	if not alive:fell_at=clock-(0.4 if turn>0 else 0.0)
 	sound.play("vitoria" if alive else "derrota")
 	if alive:
-		if picked>=0:career.scrolls[picked]=true
 		if practiced:career.practice=mini(3,career.practice+1)
 		if observed>=0 and career.copied!=observed:
 			career.copied=observed
@@ -644,10 +639,6 @@ func finish(v=null):
 			if w.red!=u.red and w.hp>0 and distance(w.p,u.p)<closest:
 				closest=distance(w.p,u.p)
 				u.look=heading(w.p-u.p)
-	if u.p==scroll and not u.red and not career.scrolls[u.kind]:
-		picked=u.kind
-		scroll=null
-		notify_event("Pergaminho · vença para melhorar Descarga")
 	hits.clear()
 	var gain=6 if not v else (3 if normal else -cost(skill))
 	if not v and army.any(func(w):return w.red!=u.red and w.hp>0 and distance(w.p,u.p)==1):gain=3
@@ -726,6 +717,7 @@ func open(page):
 	var resize=(mode=="deploy")!=(page=="deploy")
 	armed=false
 	mode=page
+	sound.set_battle(page in AIM or page in ["select","move","actions","skills","enemy","pause"] or (page=="settings" and previous=="pause"))
 	threat.clear()
 	if resize:configure_field()
 	choice=0
@@ -910,7 +902,6 @@ func confirm():
 			if v.red:show_threat(v.p,v)
 			var detail=ARTS[ENEMY_SKILLS[v.kind]] if v.red else "Já agiu"
 			hint="%s   %d PV   %d MP   ·   %s"%[v.title,v.hp,v.mp,detail]
-		elif cursor==scroll:hint="Pergaminho · termine a ação aqui e vença para melhorar Descarga"
 		elif cursor in fire:hint="Chamas · −2 PV no fim da rodada"
 		elif cursor in mist:hint="Névoa · bloqueia disparos sem sensor"
 		elif cursor in springs:hint="Fonte · +3 MP ao agir aqui ou ao lado"
@@ -1105,8 +1096,7 @@ func panel():
 		if mode=="end" and result=="Vitória":
 			var outcome="Herói evoluiu · Confira o dojo" if solo<0 else "%s · Nível %d · %d vitórias solo"%[career.title(solo),career.level(solo),career.duels[solo]]
 			label(488,309,outcome if saved else "Falha ao salvar progresso",19,BLUE)
-			if picked>=0:label(488,228,"Pergaminho · "+career.title(picked),18,GOLD)
-			elif observed>=0:label(488,228,"Cópia · "+ARTS[observed],18,GOLD)
+			if observed>=0:label(488,228,"Cópia · "+ARTS[observed],18,GOLD)
 		label(510,278,result if mode=="end" else "Pausa",43,GOLD)
 	elif mode in ["actions","skills"]:
 		var p=menu_rect(0).position
@@ -1116,63 +1106,55 @@ func panel():
 		return
 	for i in options().size():button(menu_rect(i),options()[i],choice==i)
 
+const BANKS=preload("res://banks.png")
+const MEADOW=preload("res://meadow.png")
+
+func patch(row,q,p,w,h,offset=0.0):
+	var col=posmod(q.x+q.y*2+stage,3)
+	var size=Vector2(w,h)*world.zoom()
+	var origin=p+Vector2(0,offset)*world.zoom()
+	draw_texture_rect_region(MEADOW,Rect2(origin-size/2,size),Rect2(col*512,row*256,512,256))
+
 func surface(q,p):
 	if q in ROCK:return
 	if q in wet:
 		var poly=diamonds[q]
-		draw_colored_polygon(poly,Color("187c9ad8"))
-		for layer in 3:
-			var channel=PackedVector2Array()
-			for point in poly:channel.append(point.lerp(p,0.15+layer*0.14))
-			draw_colored_polygon(channel,Color("18599427"))
+		var uv=PackedVector2Array()
+		for corner in world.CORNERS:
+			var local=Vector2(q)+corner*0.5-Vector2(3,3)
+			var flow=Vector2(sin(clock*0.63),cos(clock*0.45))*0.012
+			uv.append(Vector2(0.25,0.25+0.5*(stage%2))+Vector2(local.x-local.y,local.x+local.y)*0.027+flow)
+		draw_polygon(poly,[Color.WHITE],uv,BANKS)
 		for i in 4:
 			var edge=world.CORNERS[i]+world.CORNERS[(i+1)%4]
 			if q+Vector2i(edge*0.5) in wet:continue
 			var a=poly[i]
 			var b=poly[(i+1)%4]
 			var shore=PackedVector2Array()
-			for n in 11:
-				var pos=a.lerp(b,n/10.0)
-				var curve=sin(n*PI/10)*(0.08+0.065*cos(n*2+q.x+q.y))
+			for n in 13:
+				var pos=a.lerp(b,n/12.0)
+				var curve=sin(n*PI/12)*(0.075+0.056*cos(n*2+q.x+q.y))
 				shore.append(pos.lerp(p,curve))
-				if n in [2,6,9]:
-					draw_circle(pos,4.5,Color("6b593e"))
-					draw_circle(pos-Vector2(0,2),3.2,Color("baa379"))
-			draw_polyline(shore,Color("594d37"),5,true)
-			for n in shore.size():shore[n]=shore[n].lerp(p,0.07)
-			draw_polyline(shore,Color("90d9cf"),2,true)
-		for i in 6:
-			var at=p+Vector2(sin(i*5+clock*1.4+q.y)*21,-14+i*5)
-			draw_line(at,at+Vector2(10+i%4*4,0),Color("b5f5ec80"),1.6,true)
+			draw_polyline(shore,Color("866037"),5*world.zoom(),true)
+			for n in shore.size():shore[n]=shore[n].lerp(p,0.074)
+			draw_polyline(shore,Color("a7e5cdab"),1.6*world.zoom(),true)
 	elif q in mud:
-		draw_colored_polygon(diamonds[q],Color("64351ea3"))
-		for i in 8:draw_circle(p+Vector2(sin(i*11)*26,cos(i*6.7)*12),3,Color("472728ae"))
-	if q in grass:
-		for i in 24:
-			var a=p+Vector2(sin(i*27)*33,cos(i*5)*12)
-			draw_colored_polygon([a-Vector2(4,0),a+Vector2(sin(clock*2+i)*5,-8-i%9),a+Vector2(4,0)],Color("6e9039") if i%2 else Color("345531"))
+		patch(1,q,p,132,97)
+	if q in grass and q not in fire:
+		var scale=0.65 if q in wet else 1.0
+		patch(0,q,p,119*scale,(77+sin(clock*2.3+q.x)*4)*scale,-13*scale)
 	if q in springs:
-		draw_set_transform(p,0,Vector2(1,0.45))
-		draw_circle(Vector2.ZERO,33,Color("1c7771cd"))
-		for i in 3:draw_arc(Vector2.ZERO,9+fmod(i*8+clock*12,24),0,TAU,32,BLUE,2,true)
-		draw_set_transform(Vector2.ZERO)
-	if q in fire and career.elemental:
-		Hero.fx(self,14,p-Vector2(0,37),0.38+0.11*sin(clock*6+q.x),67)
-	elif q in fire:
-		draw_colored_polygon(diamonds[q],Color("e6472599"))
-		for i in 5:
-			var a=p+Vector2(i*12-24,5)
-			draw_colored_polygon([a-Vector2(7,0),a+Vector2(5,0),a+Vector2(3,-18+sin(i+clock*7)*9)],GOLD)
+		patch(3,q,p,116,75,-4)
+	if q in fire:
+		patch(2,q,p,143,96)
+		for i in 6:
+			var t=fmod(clock*0.63+i*0.37,1.0)
+			var ember=Vector2(sin(i*39+q.y)*35+4*sin(t*6),cos(i*11)*6-t*20)
+			draw_circle(p+ember*world.zoom(),(1.9-t)*world.zoom(),Color("ff7827",sin(PI*t)))
 	if q in mist and career.elemental:
 		Hero.fx(self,2,p,0.68+0.11*sin(clock*3+q.y),72)
 	elif q in mist:
 		for i in 5:draw_circle(p+Vector2(i*13-26,sin(i+clock)*7),20,Color("cde2f681"))
-	if q==scroll:
-		draw_set_transform(p,-0.36)
-		box(-13,-9,26,18,GOLD)
-		for x in [-16,11]:box(x,-13,5,26,Color("712421"))
-		box(-2,-9,4,18,RED)
-		draw_set_transform(Vector2.ZERO)
 	if solo<0 and stage==3 and q==ALTAR:
 		draw_arc(p,27,0,TAU,32,GOLD,4,true)
 		label(p.x-17,p.y+6,"%d/2"%control,18,GOLD)
