@@ -1,5 +1,11 @@
 # Histórico de Brasas Táticas
 
+## 0.20.0
+
+- Os cinco campos de batalha agora são montados peça por peça, incluindo as áreas visíveis além do alcance dos ninjas.
+- Cada missão ganhou um traçado próprio de trilhas e diferentes combinações de grama, musgo, terra e pedra. Os platôs usam peças da mesma folha de terreno.
+- Os rios seguem pelas bordas do cenário. Nas missões 1, 2 e 4, a casa de entrada do rio também conta como água para os golpes de fogo e relâmpago.
+
 ## 0.19.0
 
 - Removemos os pergaminhos dos cinco campos e dos duelos. Quem já tinha o desconto da Descarga continua pagando 5 MP.

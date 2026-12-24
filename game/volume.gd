@@ -29,8 +29,7 @@ func ground(q,height,drop):
 	var m=canvas.stage
 	var uv=PackedVector2Array()
 	for corner in CORNERS:
-		var t=Vector2(q)+corner*0.5-Vector2(3,3)
-		uv.append(soil_uv(Vector2(t.x-t.y,t.x+t.y)))
+		uv.append(tile_uv(q,corner*0.5,FLOOR[m],1+posmod(hash(q),3)))
 	if drop>0:
 		var bottom=ring(Vector2(q),0.5,height-drop)
 		for i in 4:
@@ -49,40 +48,108 @@ func ground(q,height,drop):
 			var shadow=Vector2(0,8*zoom())
 			canvas.draw_polygon([bottom[i],bottom[j],bottom[j]+shadow,bottom[i]+shadow],[Color("24150b77"),Color("24150b77"),Color.TRANSPARENT,Color.TRANSPARENT])
 			canvas.draw_polygon([bottom[i],bottom[j],top[j],top[i]],[shade],coords,canvas.BANKS)
-	var tint=Color.WHITE if height==0 else Color("fff6c3")
-	canvas.draw_polygon(top,[tint],uv,canvas.CLEARING if m==0 else canvas.Fields.SKY)
+	canvas.draw_polygon(top,[LIGHT[m]],uv,TILES)
 
-# The dirt, its raised patches and the outskirts share the same world UVs.
-func soil_uv(t):
-	var sample=Vector2(0.5+t.x*0.038,0.54+t.y*0.032)
-	var m=canvas.stage
-	if m==2:sample.y=0.59+t.y*0.022
-	if m>0:sample=(sample+Vector2((m-1)%2,int((m-1)/2)))*0.5
-	return sample
+const TILES=preload("res://tiles.png")
+# Atlas rows, in mission order. Paths use the same lattice as the ground.
+const FLOOR=[0,1,3,0,1]
+const ROAD=[3,2,0,2,2]
+const LIGHT=[Color.WHITE,Color("abd5ed"),Color("ffddbb"),Color("f8bd93"),Color("c5b4f4")]
+var floor_mesh
+var river={}
+var cached_stage=-1
+
+func path_weight(p,m):
+	var distance=0.0
+	match m:
+		0:distance=absf(p.y-3-1.5*sin(p.x*0.66))
+		1:distance=absf(p.x-3+sin(p.y*0.85))
+		2:distance=minf(absf(p.x+p.y-6),absf(p.x-p.y-2))*0.68
+		3:distance=minf(absf(p.x-3),absf(p.y-3))
+		4:distance=minf(absf(p.x+p.y-6)*0.71,maxf(absf(p.x-3),absf(p.y-3))-1.6)
+	return 1.0-smoothstep(0.37,1.27,distance)
+
+func mirror(q):
+	return Vector2(1-2*posmod(q.x,2),1-2*posmod(q.y,2))
+
+func tile_uv(q,d,row,col):
+	return (Vector2(col,row)+Vector2.ONE*0.5+d*mirror(q)*0.94)*0.25
+
+# Adjacent edges share UVs and road opacity. Only cell interiors vary.
+func bake(m):
+	var vertices=PackedVector2Array()
+	var coords=PackedVector2Array()
+	var colors=PackedColorArray()
+	var indices=PackedInt32Array()
+	for layer in 3:
+		for x in range(-13,20):
+			for y in range(-13,20):
+				var q=Vector2i(x,y)
+				var variant=1+posmod(hash(q),3) if layer==1 else 0
+				if layer==2:variant=[0,1,0,2,3][m]
+				var row=ROAD[m] if layer==2 else FLOOR[m]
+				var start=vertices.size()
+				for j in 3:
+					for i in 3:
+						var d=Vector2(i-1,j-1)*0.5
+						var p=Vector2(q)+d
+						vertices.append(p)
+						coords.append(tile_uv(q,d,row,variant))
+						var opacity=1.0
+						if layer==1:opacity=0.95 if d==Vector2.ZERO else 0.0
+						if layer==2:opacity=path_weight(p,m)
+						colors.append(Color(LIGHT[m],opacity))
+						if i<2 and j<2:
+							var k=start+j*3+i
+							indices.append_array([k,k+1,k+3,k+1,k+4,k+3])
+	var arrays=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=vertices
+	arrays[Mesh.ARRAY_TEX_UV]=coords
+	arrays[Mesh.ARRAY_COLOR]=colors
+	arrays[Mesh.ARRAY_INDEX]=indices
+	floor_mesh=ArrayMesh.new()
+	floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	cached_stage=m
 
 func landscape():
-	var tex=canvas.CLEARING if canvas.stage==0 else canvas.Fields.SKY
-	for x in range(-1,2):
-		for y in range(-1,2):
-			var points=PackedVector2Array()
-			var uv=PackedVector2Array()
-			for d in CORNERS:
-				var t=Vector2(x,y)*14+d*7
-				points.append(project(Vector2(3,3)+Vector2(t.x+t.y,t.y-t.x)*0.5))
-				uv.append(soil_uv(d*Vector2(1 if x==0 else -1,1 if y==0 else -1)*7))
-			canvas.draw_polygon(points,[Color.WHITE],uv,tex)
+	var o=project(Vector2.ZERO)
+	canvas.draw_mesh(floor_mesh,TILES,Transform2D(project(Vector2.RIGHT)-o,project(Vector2.DOWN)-o,o),Color.WHITE)
+	for q in river:
+		if q in canvas.diamonds:continue
+		var p=project(q)
+		if Rect2(-90,-60,1540,840).has_point(p):
+			canvas.water_tile(q,p,ring(Vector2(q),0.5,0))
+
+func extend_river(m):
+	river.clear()
+	var cells=canvas.Fields.stream(m)
+	for q in cells:river[q]=true
+	var axis=canvas.Fields.river_axis(m)
+	for side in [-1,1]:
+		var q=cells.front() if side<0 else cells.back()
+		for i in 14:
+			q+=axis*side
+			if q in canvas.depth_order:break
+			river[q]=true
+			if i in [2,6,10]:
+				q+=Vector2i(axis.y,axis.x)*side*(-1 if i==6 else 1)
+				river[q]=true
 
 var outskirts=[]
 func populate():
 	outskirts.clear()
 	var m=canvas.stage
+	if cached_stage!=m:bake(m)
+	extend_river(m)
 	for side in 4:
 		var normal=Vector2.RIGHT.rotated(side*PI/2)
 		var tangent=normal.orthogonal()
-		var origin=Vector2(3,3)
+
 		for i in range(-8,8):
 			var n=posmod(i*13+side*7+m*5,19)
-			var at=Vector2(3,3)+normal*(8.7+0.16*(n%5))+tangent*i
+			var at=(Vector2(3,3)+normal*(9+n%2)+tangent*i).round()
+			if Vector2i(at) in river:continue
 			outskirts.append([at,5 if m==1 or n%3==0 else 7,1.1+n*0.024])
 
 func scenery(item):

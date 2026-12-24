@@ -345,7 +345,7 @@ func setup_rules():
 	notice=""
 	grass=Fields.GRASS[stage].map(Fields.coords)
 	springs=Fields.SPRINGS[stage].map(Fields.coords)
-	wet=Fields.RIVERS[stage].map(Fields.coords)
+	wet=Fields.stream(stage)
 	mud=[[34,45],[31,35],[23,36],[22,47],[22,24]][stage].map(Fields.coords)
 
 func notify_event(msg):
@@ -1115,29 +1115,31 @@ func patch(row,q,p,w,h,offset=0.0):
 	var origin=p+Vector2(0,offset)*world.zoom()
 	draw_texture_rect_region(MEADOW,Rect2(origin-size/2,size),Rect2(col*512,row*256,512,256))
 
+func water_tile(q,p,poly):
+	var uv=PackedVector2Array()
+	var flow=Vector2(sin(clock*0.63),cos(clock*0.45))*0.012
+	for corner in world.CORNERS:
+		var local=corner*world.mirror(q)
+		uv.append(Vector2(0.25,0.25+0.5*(stage%2))+Vector2(local.x-local.y,local.x+local.y)*0.055+flow)
+	draw_polygon(poly,[Color.WHITE],uv,BANKS)
+	for i in 4:
+		var edge=world.CORNERS[i]+world.CORNERS[(i+1)%4]
+		if q+Vector2i(edge*0.5) in world.river:continue
+		var a=poly[i]
+		var b=poly[(i+1)%4]
+		var shore=PackedVector2Array()
+		for n in 13:
+			var pos=a.lerp(b,n/12.0)
+			var curve=sin(n*PI/12)*(0.075+0.056*cos(n*2+q.x+q.y))
+			shore.append(pos.lerp(p,curve))
+		draw_polyline(shore,Color("866037"),5*world.zoom(),true)
+		for n in shore.size():shore[n]=shore[n].lerp(p,0.074)
+		draw_polyline(shore,Color("a7e5cdab"),1.6*world.zoom(),true)
+
 func surface(q,p):
 	if q in ROCK:return
 	if q in wet:
-		var poly=diamonds[q]
-		var uv=PackedVector2Array()
-		for corner in world.CORNERS:
-			var local=Vector2(q)+corner*0.5-Vector2(3,3)
-			var flow=Vector2(sin(clock*0.63),cos(clock*0.45))*0.012
-			uv.append(Vector2(0.25,0.25+0.5*(stage%2))+Vector2(local.x-local.y,local.x+local.y)*0.027+flow)
-		draw_polygon(poly,[Color.WHITE],uv,BANKS)
-		for i in 4:
-			var edge=world.CORNERS[i]+world.CORNERS[(i+1)%4]
-			if q+Vector2i(edge*0.5) in wet:continue
-			var a=poly[i]
-			var b=poly[(i+1)%4]
-			var shore=PackedVector2Array()
-			for n in 13:
-				var pos=a.lerp(b,n/12.0)
-				var curve=sin(n*PI/12)*(0.075+0.056*cos(n*2+q.x+q.y))
-				shore.append(pos.lerp(p,curve))
-			draw_polyline(shore,Color("866037"),5*world.zoom(),true)
-			for n in shore.size():shore[n]=shore[n].lerp(p,0.074)
-			draw_polyline(shore,Color("a7e5cdab"),1.6*world.zoom(),true)
+		water_tile(q,p,diamonds[q])
 	elif q in mud:
 		patch(1,q,p,132,97)
 	if q in grass and q not in fire:
@@ -1418,7 +1420,7 @@ var intercepted=[]
 var cast_origin
 
 const FIELD=Rect2i(-1,-1,9,9)
-const CLEARING=preload("res://clearing.png")
+
 var settings_path="user://options.cfg"
 var sound=preload("res://soundscape.gd").new()
 var grid=false

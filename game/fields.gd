@@ -20,7 +20,6 @@ const RIVERS=[
 const TERRACES=[[20,55],[10,51],[40,25],[20,51],[11,52]]
 const BASE=[Vector2i.ZERO,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.ONE]
 const NAMES=["Casa","Torre","Rochedo","Mirante","Pilar","Pinheiro","Lanterna","Bordo"]
-const SKY=preload("res://lands.png")
 const OBJECTS=preload("res://props.png")
 
 static func coords(code):
@@ -39,3 +38,12 @@ static func shape(m,p):
 static func prop(canvas,id,p,size,alpha=1.0):
 	var region=Rect2((id%3)*512,int(id/3)*512,512,512)
 	canvas.draw_texture_rect_region(OBJECTS,Rect2(p-Vector2(size.x/2,size.y*0.78),size),region,Color(1,1,1,alpha))
+
+static func river_axis(m):
+	return Vector2i.RIGHT if m in [1,3] else Vector2i.DOWN
+
+static func stream(m):
+	var cells=RIVERS[m].map(coords)
+	var inlet=cells.front()-river_axis(m)
+	if shape(m,inlet):cells.push_front(inlet)
+	return cells
