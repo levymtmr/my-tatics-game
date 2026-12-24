@@ -9,14 +9,27 @@ const BASIC=[0,1,2,7,8,9,17]
 const SPECIAL=[4,5,6,10,11,12,16]
 const SAVE="user://career.cfg"
 const ALIASES=["Ren","Sora","Kaori","Riku","Aki","Rei","Kira","Haru","Akane","Kai"]
+var elemental=false
+var outfit=0
+func activate_elemental():
+	elemental=true
+	party=[6]
+	student=6
+	for stage in formations.keys():
+		var old=formations[stage]
+		formations[stage]={6:old[6]} if old.has(6) else {}
+
 var custom_name=""
 var style=[0,0,2,1,0,17,16,0,7,4,5,0]
 func title(k):
 	if k==6 and custom_name!="":return custom_name
+	if elemental and k==6:return "Ren"
 	return ALIASES[style[0]] if k==6 else NAMES[k]
 func basic(k):
+	if elemental and k==6:return 20
 	return style[5] if k==6 else BASIC[k]
 func special(k):
+	if elemental and k==6:return 6
 	return style[6] if k==6 else SPECIAL[k]
 
 var focus=[false,false,false,false,false,false,false]
@@ -36,7 +49,7 @@ var path=SAVE
 func load_data():
 	var cfg=ConfigFile.new()
 	if cfg.load(path)!=OK:return
-	for key in ["focus","scrolls","copied","practice","duels","style","custom_name"]:set(key,cfg.get_value("jade",key,get(key)))
+	for key in ["focus","scrolls","copied","practice","duels","style","custom_name","outfit"]:set(key,cfg.get_value("jade",key,get(key)))
 	if style.size()==7:style.append_array([style[1],style[3],4,5,0])
 	party=cfg.get_value("jade","party",party)
 	formations=cfg.get_value("jade","formations",{})
@@ -50,8 +63,8 @@ func load_data():
 
 func save():
 	var cfg=ConfigFile.new()
-	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name"]:
-		if key!="party" or party.size()==3:cfg.set_value("jade",key,get(key))
+	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name","outfit"]:
+		if key!="party" or party.size()==3 or elemental:cfg.set_value("jade",key,get(key))
 	return cfg.save(path)==OK
 
 func level(k):
@@ -91,4 +104,7 @@ func fighter(k,red=false,rank_enemy=1):
 	var hp=([14,9,10,13,12,10,12][k]+bonus)
 	if red:hp=[11,8,9,15,8,19][k]+bonus
 	var mp=12+bonus*2
+	if elemental and not red:
+		hp=34+bonus*4
+		mp=24+bonus*2
 	return {"decoy":0,"lv":bonus+1,"look":Vector2i.LEFT if red else Vector2i.RIGHT,"guard":false,"root":0,"mark":0,"tired":0,"exposed":0,"mind":-1,"stun":false,"mp":mp,"maxmp":mp,"hp":hp,"max":hp,"kind":k,"title":FOES[k] if red else title(k),"reach":[1,3,2,1,3,3,2][k],"power":[5,3,4,5,4,4,4][k]+int(bonus/4),"red":red,"p":Vector2i.ZERO}

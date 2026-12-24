@@ -1,5 +1,14 @@
 # Histórico de Brasas Táticas
 
+## 0.15.0
+
+- O Guerreiro Elemental é o único herói jogável. Em Meu herói, edite o nome e escolha Faixa escarlate ou Manto de cobre. Os dois trajes compartilham nível, vitórias e domínio do antigo espaço personalizado.
+- A campanha agora usa um único ponto de partida à sua escolha e dois ou três rivais por missão. O duelo começa diretamente contra o adversário da vez.
+- O herói começa com 34 PV e 24 MP no nível 1. Recupera 3 MP ao fim de cada rodada que continua.
+- Os novos sprites animam repouso, corrida, salto entre alturas, aterrissagem, defesa, golpes, conjuração, reação e queda.
+- Abra Jutsus para usar 16 técnicas. Há efeitos próprios para Rasengan, Chidori, Kage Bunshin, Hiraishin, Corte de Vento, Bola de Fogo, Muralha de Terra, Onda de Água, Descarga, Redemoinho e Selo de Invocação.
+- O Compêndio mostra as duas páginas de técnicas com o traje escolhido. Use as setas laterais para trocar de página e X para câmera lenta.
+
 ## 0.14.0
 
 - Kage Bunshin substitui Clones de Cinza. Duas cópias com o visual do seu ninja surgem na fumaça, correm e atacam pelos flancos. No modo Imediato, uma volta à guarda e absorve até 3 de dano do próximo golpe direto na rodada.

@@ -144,15 +144,17 @@ const PAUSE=Rect2(462,602,232,66)
 const SLOW=Rect2(712,602,264,66)
 const REPLAY=Rect2(994,602,286,66)
 
+static func page_size(c):return 8 if c.career.elemental else PAGE
+
 static func select_art(c,index):
-	c.choice=posmod(index,c.ARTS.size())
+	c.choice=posmod(index,c.Hero.IDS.size() if c.career.elemental else c.ARTS.size())
 	c.demo_time=0.0
 	c.demo_pause=false
 	c.sound.play("cursor")
 
 static func input_command(c,cmd):
 	match cmd:
-		0,1:select_art(c,c.choice+(cmd*2-1)*PAGE)
+		0,1:select_art(c,c.choice+(cmd*2-1)*page_size(c))
 		2,3:select_art(c,c.choice+(-1 if cmd==2 else 1))
 		4:c.demo_pause=not c.demo_pause
 		5:c.back()
@@ -168,23 +170,23 @@ static func tap(c,p):
 		if pair[0].has_point(p):
 			input_command(c,pair[1])
 			return
-	for i in PAGE:
-		if rect("book",i).has_point(p):select_art(c,int(c.choice/PAGE)*PAGE+i)
+	for i in page_size(c):
+		if rect("book",i).has_point(p):select_art(c,int(c.choice/page_size(c))*page_size(c)+i)
 
 static func exhibition(c):
-	var id=c.choice
+	var id=c.Hero.IDS[c.choice] if c.career.elemental else c.choice
 	var color=c.COLORS[id]
-	var first=int(id/PAGE)*PAGE
-	for i in PAGE:
+	var first=int(c.choice/page_size(c))*page_size(c)
+	for i in page_size(c):
 		var r=rect("book",i)
-		var active=id==first+i
+		var active=c.choice==first+i
 		c.draw_rect(r,Color("813729") if active else Color("222d42"))
 		c.draw_rect(r,c.GOLD if active else Color("564d4b"),false,2)
 		c.label(81,r.position.y+31,"%02d"%[first+i+1],17,c.GOLD)
-		c.label(123,r.position.y+31,c.ARTS[first+i],20,c.GOLD if active else Color.WHITE)
+		c.label(123,r.position.y+31,c.options()[first+i],20,c.GOLD if active else Color.WHITE)
 	c.button(PREV," ‹",false)
 	c.button(NEXT," ›",false)
-	c.label(184,646,"%d  /  %d"%[int(id/PAGE)+1,int(c.ARTS.size()/PAGE)],23,c.GOLD)
+	c.label(184,646,"%d  /  %d"%[int(c.choice/page_size(c))+1,int((c.options().size()-1)/page_size(c))],23,c.GOLD)
 	c.button(BACK,"B    Voltar",false)
 	c.button(PAUSE,"A   Continuar" if c.demo_pause else "A   Pausar",c.demo_pause)
 	c.button(SLOW,"X   Ritmo normal" if c.demo_slow else "X   Câmera lenta",c.demo_slow)
@@ -197,8 +199,8 @@ static func exhibition(c):
 		c.draw_line(Vector2(x,312),Vector2(x+70,377),Color(color,0.08),1)
 		c.draw_line(Vector2(x+70,312),Vector2(x,377),Color(color,0.08),1)
 	c.box(462,114,818,4,color)
-	c.label(486,157,c.ARTS[id],29,color)
-	c.label(963,157,"%d MP   ·   %d de %s base"%[c.PRICE[id],c.STRENGTH[id],"cura" if id==3 else "dano"],20,c.GOLD)
+	c.label(486,157,c.art_name(id),29,color)
+	c.label(963,157,"%d MP   ·   %d de %s base"%[c.cost(id) if c.career.elemental else c.PRICE[id],c.STRENGTH[id],"cura" if id==3 else "dano"],20,c.GOLD)
 	var t=minf(1.0,c.demo_time/LENGTH)
 	var stage=0 if t<0.32 else (1 if t<0.6 else 2)
 	var red=id in [13,14,15]
@@ -215,19 +217,25 @@ static func exhibition(c):
 		var swap=a
 		a=b
 		b=swap
-	for p in [a,b]:
+	if c.career.elemental and id==3:a=Vector2(861,350);b=a
+	for p in ([a] if a==b else [a,b]):
 		c.draw_set_transform(p,0,Vector2(1,0.32))
 		c.draw_circle(Vector2.ZERO,73,Color("0c1321"))
 		c.draw_arc(Vector2.ZERO,72,0,TAU,48,color,3,true)
 		c.draw_set_transform(Vector2.ZERO)
 	var kick=sin((t-0.6)*PI/0.4) if t>0.6 and id!=3 else 0.0
-	c.ninja(target,Rect2(b+Vector2(-49+kick*(54 if id in [7,10] else 8),-88),Vector2(98,98)))
+	if a!=b:c.ninja(target,Rect2(b+Vector2(-49+kick*(54 if id in [7,10] else 8),-88),Vector2(98,98)))
 	c.render_action(caster,a,b,t,id,false,c.STRENGTH[id]*(1 if id==3 else -1),false,true)
 	c.box(485,390,768,4,Color("434760"))
 	c.box(485,390,768*t,4,color)
 	for cut in [0.32,0.6]:c.box(485+768*cut,386,2,12,Color.WHITE)
 	c.draw_circle(Vector2(485+768*t,392),7,color)
 	c.label(486,428,["01  PREPARO","02  EXECUÇÃO","03  IMPACTO"][stage],17,c.GOLD)
+	if c.career.elemental:
+		c.label(667,428,c.Hero.STEPS[c.choice].split("|")[stage],22)
+		c.draw_multiline_string(ThemeDB.fallback_font,Vector2(486,468),c.Hero.INFO[c.choice],HORIZONTAL_ALIGNMENT_LEFT,755,19,3,Color.WHITE)
+		c.label(486,555,c.career.title(6)+"    ·    Guerreiro elemental",18,c.BLUE)
+		return
 	c.label(667,428,STEPS[id].split("|")[stage],22)
 	c.draw_multiline_string(ThemeDB.fallback_font,Vector2(486,468),DETAILS[id],HORIZONTAL_ALIGNMENT_LEFT,755,19,3,Color.WHITE)
 	var owners=[]

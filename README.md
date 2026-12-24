@@ -1,12 +1,12 @@
 # Tatical Ninjas
 [Baixar o APK Android ARM64](https://github.com/levymtmr/my-tatics-game/releases/latest/download/brasas.apk)
 
-Em **Criar ninja**, dê um nome ao sétimo integrante, combine penteado, traje, cores e duas técnicas. Use **Duelo** ou **Campanha** para salvar e jogar. O **Compêndio** mostra efeitos, custos e usuários. Veja também o [guia de combate](GUIA.md).
+Em **Meu herói**, personalize o nome e escolha um dos dois trajes do Guerreiro Elemental. Os trajes compartilham o progresso no duelo e na campanha. Consulte o [guia de combate](GUIA.md) e o Compêndio animado no jogo.
 Em Opções, no início ou durante a pausa, ajuste a grade, a música e os efeitos. Os mapas preservam os destaques de movimento e ataque com a grade desligada.
 
-Em Campanha, escolha uma missão. Arraste os retratos até as posições azuis ou toque no ninja e na posição. Toque em um inimigo para inspecionar sua área de ameaça. Inicie com três aliados. Cada missão salva sua última formação. As vitórias liberam missões e rendem pontos de domínio individuais para gastar no Dojo de jutsus. O progresso é salvo localmente.
+Em **Campanha**, escolha uma missão e uma posição azul. Inicie com Start ou pelo botão Iniciar. Cada missão salva a última posição. As vitórias liberam missões e rendem pontos para gastar no Dojo de jutsus. O progresso é salvo localmente.
 
-Selecione um aliado pelo toque ou direcional e A. Escolha Mover, Ataque normal, Jutsus ou Respirar e guardar. B volta. Ataque normal recupera 3 MP e Respirar recupera 3 ou 6 MP.
+Selecione o herói pelo toque ou direcional e A. Escolha Mover, Ataque normal, Jutsus ou Respirar e guardar. B volta. Ataque normal recupera 3 MP e Respirar recupera 3 ou 6 MP. A cada nova rodada, o herói recupera mais 3 MP.
 
 ## Atualizações no Android
 

@@ -6,7 +6,7 @@ func run():
 	root.add_child(b)
 	b.career=b.Career.new()
 	b.career.path="user://test-campaign.cfg"
-	b.career.party=[3,4,5]
+	b.career.activate_elemental()
 	for m in 5:
 		b.career.mission=m
 		b.reset_battle()
@@ -26,9 +26,9 @@ func run():
 				var old=u.p
 				u.p=pos
 				for id in [-1]+b.skills(u):
-					if id>=0 and b.cost(id)>u.mp:continue
+					if id==3 or (id>=0 and b.cost(id)>u.mp):continue
 					b.skill=maxi(0,id)
-					b.open("basic" if id<0 else ("spell" if id==b.Career.BASIC[u.kind] else "ultimate"))
+					b.open("basic" if id<0 else ("spell" if id==b.career.basic(u.kind) else "ultimate"))
 					for v in b.army:
 						if not v.red or v.hp<=0:continue
 						var gap=b.distance(pos,v.p)
