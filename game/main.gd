@@ -18,8 +18,6 @@ const Hero=preload("res://elemental.gd")
 const Career=preload("res://career.gd")
 const CLANS=preload("res://clans.png")
 const Book=preload("res://techniques.gd")
-var cells_cache={}
-var source_cache={}
 var fell_at=0.0
 var draft=[]
 var draft_outfit=0
@@ -96,7 +94,7 @@ func _ready():
 	environment_setup()
 	career.load_data()
 	career.activate_elemental()
-	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	reset_battle()
 
 func mission_wave(m):
@@ -213,7 +211,7 @@ func page_draw():
 	if career.elemental and mode=="studio":
 		box(58,38,1244,645,INK)
 		label(106,111,"Guerreiro elemental",36,GOLD)
-		Hero.sprite(self,Vector2(340,530),0 if fmod(clock,2)<1.5 else 1,2,356,false,draft_outfit==1)
+		Hero.sprite(self,Vector2(340,530),0 if fmod(clock,2)<1.5 else 1,356,false,draft_outfit==1)
 		label(128,604,"Nível %d    ·    %d vitórias"%( [career.level(6),career.wins[6]] ),24,BLUE)
 		for i in options().size():button(menu_rect(i),options()[i],choice==i)
 		label(633,644,hint if hint!="" else "A para editar   ·   B para sair sem salvar",20,GOLD)
@@ -1083,7 +1081,7 @@ func panel():
 	elif mode=="end":
 		if result=="Derrota" and career.elemental:
 			var elapsed=clock-fell_at
-			Hero.sprite(self,screen(army[0].p),17,mini(9,int(elapsed*13)),86)
+			Hero.sprite(self,screen(army[0].p),14 if elapsed<0.42 else 15,86,false,career.outfit==1)
 			if elapsed<0.8:return
 		box(0,0,1360,720,Color("101523b0"))
 		box(455,197,450,343,INK)
@@ -1337,7 +1335,7 @@ func _draw():
 			var guard=p+Vector2(47,-44)*world.zoom()
 			if locked and army.find(v) in intercepted:
 				guard=guard.lerp(p.move_toward(screen(cast_origin),39)-Vector2(0,37),smoothstep(0.31,0.58,phase))
-			if career.elemental:Hero.sprite(self,guard+Vector2(0,37),4,3,78,false,career.outfit==1)
+			if career.elemental:Hero.sprite(self,guard+Vector2(0,37),3,78,false,career.outfit==1)
 			else:Motion.twin(self,v,guard,1,1.0,world.zoom())
 		if v and not (locked and v==u):
 			var tint=RED if v.red else (Color.GRAY if army.find(v) in spent else BLUE)
@@ -1373,7 +1371,7 @@ func _draw():
 				label(blast.x-15,blast.y-32-f*25,str(hits[id]),32,Color.WHITE)
 	leaves()
 	if career.elemental and locked and foe and foe==army[0] and foe.hp<=0:
-		Hero.sprite(self,screen(foe.p),17,mini(5,int((phase-0.6)*13)),86)
+		Hero.sprite(self,screen(foe.p),14,86,false,career.outfit==1)
 	if mode=="deploy":deploy_hud()
 	else:hud()
 	if camera_enabled() and not locked:camera_hud()

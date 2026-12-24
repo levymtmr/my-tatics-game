@@ -1,5 +1,12 @@
 # Histórico de Brasas Táticas
 
+## 0.16.0
+
+- O Guerreiro Elemental ganhou duas folhas redesenhadas com 16 poses por traje. As novas artes aparecem no menu, no combate, nos clones e no Compêndio.
+- A corrida usa quatro passadas. O guerreiro muda de postura ao saltar, aterrissar, defender, conjurar, receber dano e cair. As poses têm pontos de apoio próprios.
+- Três folhas de efeitos trazem 64 quadros para as 16 técnicas. Gelo, metal, lava, aura e cura ganharam desenhos distintos.
+- Os efeitos acompanham a mão, o chão ou o adversário de acordo com a técnica. O jogo lê os quadros diretamente das folhas, sem reconstruir cada recorte durante a luta.
+
 ## 0.15.0
 
 - O Guerreiro Elemental é o único herói jogável. Em Meu herói, edite o nome e escolha Faixa escarlate ou Manto de cobre. Os dois trajes compartilham nível, vitórias e domínio do antigo espaço personalizado.
