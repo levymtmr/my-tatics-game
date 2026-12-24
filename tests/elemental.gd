@@ -16,7 +16,7 @@ func run():
 	b.deploy_option(8)
 	assert(b.mode=="select" and b.army.size()==3 and b.army[0].kind==6)
 	b.open("home")
-	b.choice=5
+	b.choice=4
 	b.choose()
 	assert(b.solo==6 and b.army.size()==2)
 	b.open("studio")

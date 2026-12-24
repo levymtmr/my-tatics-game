@@ -11,7 +11,7 @@ func run():
 	c.party=[4,0,3]
 	c.formations[0]={4:Vector2i(1,3),0:Vector2i(1,5),3:Vector2i(1,1)}
 	b.open("home")
-	b.tap(b.menu_rect(5).get_center())
+	b.tap(b.menu_rect(4).get_center())
 	assert(b.mode=="duels")
 	b.tap(b.menu_rect(4).get_center())
 	assert(b.army.size()==2 and b.solo==4 and b.army[0].kind==4)

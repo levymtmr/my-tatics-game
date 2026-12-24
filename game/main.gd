@@ -697,7 +697,7 @@ var spent=[]
 var hint=""
 var clock=0.0
 var axis_latch=[false,false]
-const MENUS=["studio","book","duels","settings","missions","dojo","train","home","help","actions","skills","pause","end"]
+const MENUS=["studio","book","duels","settings","missions","dojo","train","home","actions","skills","pause","end"]
 const AIM=["basic","spell","heal","ultimate"]
 const INK=Color("141824f5")
 const BACK=Rect2(1110,628,194,71)
@@ -710,7 +710,7 @@ func _process(dt):
 		if before<0.32*Book.LENGTH and demo_time>=0.32*Book.LENGTH:sound.play(sound.CAST[Hero.IDS[choice] if career.elemental else choice])
 		if before<0.6*Book.LENGTH and demo_time>=0.6*Book.LENGTH:sound.play("cura" if (Hero.IDS[choice] if career.elemental else choice)==3 else "impacto")
 	if not career.elemental:avatar.configure(self,draft if mode=="studio" else career.style)
-	if (career.elemental and mode in ["home","end"]) or (not locked and mode not in ["help","home","pause","end"]):queue_redraw()
+	if (career.elemental and mode in ["home","end"]) or (not locked and mode not in ["home","pause","end"]):queue_redraw()
 
 func open(page):
 	if page=="book":
@@ -733,9 +733,8 @@ func options():
 	if mode in PAGES:return page_options()
 	var u=army[turn]
 	match mode:
-		"home":return ["Campanha","Dojo de jutsus","Como jogar","Opções",update,"Duelo solo","Meu herói" if career.elemental else "Criar ninja","Compêndio"]
+		"home":return ["Campanha","Dojo de jutsus","Opções",update,"Duelo solo","Meu herói" if career.elemental else "Criar ninja","Compêndio"]
 		"settings":return ["Grade   ·   "+("Visível" if grid else "Oculta"),"Música   ·   "+("Ligada" if sound.music else "Desligada"),"Efeitos   ·   "+("Ligados" if sound.effects else "Desligados"),"Ritmo · "+("Rápido" if fast else "Normal"),"Voltar"]
-		"help":return ["Voltar"]
 		"pause":return ["Continuar","Opções","Menu inicial"]
 		"end":return [(("Próximo duelo" if career.elemental else "Escolher ninja") if solo>=0 else "Missões") if result=="Vitória" else "Tentar novamente","Menu inicial"]
 		"actions":return ["Mover" if u.p==start else "Desfazer movimento","Ataque normal","Jutsus  ·  %d MP"%u.mp,"Respirar e guardar","Voltar"]
@@ -754,8 +753,7 @@ func menu_rect(i):
 		if i==16:return Rect2(1024,590,217,65)
 		return Rect2(111+i%4*287,165+int(i/4)*103,272,90)
 	if mode in PAGES:return page_rect(i)
-	if mode=="home":return Rect2(66,215+i*57,410,54)
-	if mode=="help":return Rect2(165,545,300,72)
+	if mode=="home":return Rect2(66,220+i*64,410,60)
 	if mode in ["pause","settings"]:return Rect2(480,207+i*79,400,70)
 	if mode=="end":return Rect2(500,327+i*88,360,74)
 	return Rect2(58 if screen(army[turn].p).x>=680 else 982,211+i*79,320,73)
@@ -780,7 +778,6 @@ func back():
 	match mode:
 		"studio","book","missions","dojo","duels":open("home")
 		"train":open("home" if career.elemental else "dojo")
-		"help":open("home")
 		"select":open("pause")
 		"pause":open("select")
 		"actions":
@@ -796,7 +793,7 @@ func choose():
 	if mode=="settings":
 		settings_action()
 		return
-	if (mode=="home" and choice==3) or (mode=="pause" and choice==1):
+	if (mode=="home" and choice==2) or (mode=="pause" and choice==1):
 		previous=mode
 		open("settings")
 		return
@@ -810,13 +807,11 @@ func choose():
 				open("missions")
 				choice=mini(4,career.clears)
 			elif choice==1:open("train" if career.elemental else "dojo")
-			elif choice==2:open("help")
-			elif choice==5 and career.elemental:duel()
-			elif choice==5:open("duels")
-			elif choice==6:open("studio")
-			elif choice==7:open("book")
+			elif choice==4 and career.elemental:duel()
+			elif choice==4:open("duels")
+			elif choice==5:open("studio")
+			elif choice==6:open("book")
 			else:check_update()
-		"help":back()
 		"pause","end":
 			if choice==options().size()-1:get_tree().reload_current_scene()
 			elif mode=="pause":open("select")
@@ -1097,11 +1092,6 @@ func panel():
 	elif mode=="home":
 		draw_home()
 		return
-	elif mode=="help":
-		box(100,65,1160,590,INK)
-		label(165,150,"Como jogar",44,GOLD)
-		var lines=["Toque ou use direcional e A. B cancela. L1/R1 giram a câmera.","Ataque normal +3 MP. Respirar +6 MP ou +3 junto ao rival e guarda.","Ataque de lado +1 ou por trás +2. Guarda frontal revida com 2.","Saia dos X ou acerte o conjurador de perto para quebrar os selos.","Água amplifica raio. Empurrar contra lama ou parede atordoa.","Vença com o pergaminho para reduzir o custo da Descarga em 2 MP."]
-		for i in lines.size():label(165,218+i*53,lines[i],25)
 	elif mode=="end":
 		if result=="Derrota" and career.elemental:
 			var elapsed=clock-fell_at
@@ -1324,7 +1314,7 @@ var normal=false
 const MOTION=preload("res://motion.png")
 
 func _draw():
-	var menu=mode in PAGES or mode in ["home","help"] or (mode=="settings" and previous=="home")
+	var menu=mode in PAGES or mode in ["home"] or (mode=="settings" and previous=="home")
 	if mode=="home" or (mode=="settings" and previous=="home"):
 		var height=1360.0*PORTRAIT.get_height()/PORTRAIT.get_width()
 		draw_texture_rect(PORTRAIT,Rect2(0,(720-height)/2,1360,height),false)
@@ -1333,7 +1323,7 @@ func _draw():
 	if mode in PAGES:
 		page_draw()
 		return
-	if mode in ["home","help"] or (mode=="settings" and previous=="home"):
+	if mode in ["home"] or (mode=="settings" and previous=="home"):
 		panel()
 		return
 	var u=army[turn]

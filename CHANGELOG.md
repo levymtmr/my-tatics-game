@@ -1,5 +1,10 @@
 # Histórico de Brasas Táticas
 
+## 0.17.1
+
+- Removemos Como jogar do menu inicial. As sete opções têm mais espaço para toque e Opções fica logo abaixo do Dojo de jutsus.
+- O direcional passa da Campanha ao Compêndio ao subir pela primeira opção.
+
 ## 0.17.0
 
 - O menu inicial ganhou um retrato do Guerreiro Elemental em primeiro plano, fundo preto e opções em vermelho.
