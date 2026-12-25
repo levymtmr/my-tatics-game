@@ -1,5 +1,13 @@
 # Histórico de Brasas Táticas
 
+## 0.22.0
+
+- Mire jutsus elementais diretamente em casas vazias ou na sua própria casa para alterar o terreno. A prévia mostra o custo, o alcance, a área e o dano previsto nos adversários atingidos.
+- Ataques diretos vindos das costas também recebem +2 de dano à distância. Golpes laterais adjacentes continuam recebendo +1.
+- Antes de passar a vez, escolha a frente do ninja pelas setas no campo ou gire 90° por vez com o direcional. Confirme com A ou Finalizar.
+- O banner Seu turno anuncia a vez do jogador. Os contadores de rodada e turno aparecem separadamente.
+- A fila mostra o ninja atual e as cinco próximas vezes de agir. Na seleção, toque em um retrato para localizar o ninja e consultar PV e MP. A ordem se atualiza após derrotas.
+
 ## 0.21.0
 
 - Você pode andar antes ou depois de atacar, curar ou lançar um jutsu. Se ainda puder andar, escolha o destino ou use Encerrar, B ou X para ficar na casa atual.

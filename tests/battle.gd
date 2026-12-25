@@ -40,6 +40,7 @@ func run():
 	assert(b.army[0].hp==13 and b.army[2].mp==7)
 	for i in 300:
 		if b.after_action:button(b,JOY_BUTTON_B)
+		if b.mode=="orient":button(b)
 		if b.result!="":break
 		if b.turn<3:
 			var u=b.army[b.turn]

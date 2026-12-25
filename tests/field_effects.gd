@@ -22,6 +22,8 @@ func run():
 	assert(u.mp==mp and v.hp==hp)
 	b.cursor=q+Vector2i.DOWN
 	await b.confirm()
+	assert(b.mode=="orient")
+	b.tap(b.ORIENT.get_center())
 	assert(u.p==q+Vector2i.DOWN and not b.after_action and b.turn==1)
 	while b.mode=="enemy":await process_frame
 	b.reset_battle()

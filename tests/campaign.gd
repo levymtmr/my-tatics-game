@@ -13,6 +13,7 @@ func run():
 		b.open("select")
 		for cycle in 400:
 			if b.after_action and not b.locked:b.back()
+			if b.mode=="orient":b.advance_turn()
 			if b.result!="":break
 			if b.locked or b.mode=="enemy":
 				await create_timer(0.23).timeout

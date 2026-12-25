@@ -104,6 +104,9 @@ func mission_wave(m):
 	return [[0,1],[4,1,0],[3,2,4],[3,4,0],[5,3,4]][m] if career.elemental else Career.WAVES[m]
 
 func reset_battle():
+	turn_number=1
+	announced=0
+	banner_start=-10.0
 	after_action=false
 	for area in [walls,pools,ice,sparks,fallen,rising]:area.clear()
 	army.clear()
@@ -457,7 +460,10 @@ func heading(d):
 	return Vector2i(signi(d.x),0) if abs(d.x)>=abs(d.y) else Vector2i(0,signi(d.y))
 
 func aspect(u,v):
-	if distance(u.p,v.p)!=1:return 0
+	var offset=u.p-v.p
+	if distance(u.p,v.p)>1:
+		var rear=-(v.look.x*offset.x+v.look.y*offset.y)
+		return 2 if rear>absi(v.look.x*offset.y-v.look.y*offset.x) else 0
 	var align=Vector2(v.look).dot(Vector2(u.p-v.p))
 	return 2 if align<0 else (1 if align==0 else 0)
 
@@ -566,11 +572,11 @@ func breaks_cast(u,v):
 	return distance(u.p,v.p)==1 or attack_id() in [7,8,9,10,11,12,14,21,27]
 
 func impact(u,v):
-	var retaliate=counter(u,v,hits[army.find(v)])
+	var retaliate=not v.has("ground") and counter(u,v,hits[army.find(v)])
 	var dest=push_target(u,v)
 	var blink=blink_cell(u,v) if art==16 else u.p
 	var slam=collision(u,v)
-	var msg=describe_hit(u,v,hits)
+	var msg=ground_note(v.p) if v.has("ground") else describe_hit(u,v,hits)
 	if not normal:affect_ground(art,v.p,radius(),u.red)
 	for id in hits:
 		var w=army[id]
@@ -642,9 +648,86 @@ func check_result(extra=false):
 	open("end")
 	return true
 
+var turn_number=1
+var announced=0
+var banner_start=-10.0
+const ROTATE_LEFT=Rect2(48,629,215,68)
+const ROTATE_RIGHT=Rect2(277,629,215,68)
+const ORIENT=Rect2(1065,629,245,68)
+
+func end_action():
+	after_action=false
+	var u=army[turn]
+	if u.red or u.hp<=0 or not army.any(func(w):return w.red and w.hp>0):
+		advance_turn()
+		return
+	cursor=u.p
+	open("orient")
+
+func turn_by(step):
+	var u=army[turn]
+	u.look=Vector2i(-u.look.y,u.look.x)*step
+	sound.play("cursor")
+	queue_redraw()
+
+func direction_tip(d):
+	var q=army[turn].p
+	return screen(q)+(world.project(q+d)-world.project(q))*0.87
+
+func orient_hud():
+	var u=army[turn]
+	for d in DIR:
+		var p=direction_tip(d)
+		var axis=(p-screen(u.p)).normalized()
+		var side=axis.orthogonal()
+		var col=GOLD if d==u.look else Color.WHITE
+		draw_circle(p,21,INK)
+		draw_arc(p,20,0,TAU,32,col,2,true)
+		draw_colored_polygon([p+axis*13,p-axis*8+side*10,p-axis*4,p-axis*8-side*10],col)
+	button(ROTATE_LEFT,"↶  90°",false)
+	button(ROTATE_RIGHT,"↷  90°",false)
+	box(506,629,545,68,INK)
+	label(531,670,"Escolha a frente   ·   Direcional para girar",21,GOLD)
+	button(ORIENT,"A  ·  Finalizar",true)
+
+func turn_order(count):
+	var order=[turn]
+	var alive=[]
+	for i in army.size():
+		if army[i].hp<=0:continue
+		alive.append(i)
+		if i!=turn and i not in spent:order.append(i)
+	if alive.is_empty():return []
+	while order.size()<count:order.append_array(alive)
+	return order.slice(0,count)
+
+func timeline():
+	var order=turn_order(6)
+	box(880,25,435,58,INK)
+	label(891,49,"Agora",16,GOLD)
+	label(891,70,"A seguir",15,Color.WHITE)
+	for j in order.size():
+		var v=army[order[j]]
+		var x=961+57*j
+		var tint=RED if v.red else BLUE
+		var r=Rect2(x,29,49,49)
+		draw_rect(r,Color(tint,0.19))
+		ninja(v,Rect2(x+3,32,43,43))
+		draw_rect(r,GOLD if j==0 else tint,false,2)
+		if v.stun:draw_line(r.position,r.end,RED,3)
+		if j==0:label(x+48,61,"›",20,GOLD)
+	var elapsed=clock-banner_start
+	if mode=="select" and elapsed<1.45 and not army[turn].red:
+		var fade=1-smoothstep(1.04,1.45,elapsed)
+		var y=104-13*(1-smoothstep(0,0.2,elapsed))
+		box(470,y,420,57,Color(INK,fade*0.95))
+		box(470,y+54,420,3,Color(GOLD,fade))
+		draw_string(ThemeDB.fallback_font,Vector2(470,y+38),"SEU TURNO",HORIZONTAL_ALIGNMENT_CENTER,420,26,Color(GOLD,fade))
+
 func advance_turn():
 	after_action=false
 	if check_result():return
+	turn_number+=1
 	spent.append(turn)
 	var u=army[turn]
 	if not u.red and not army.any(func(a):return not a.red and a.hp>0 and army.find(a) not in spent):
@@ -729,9 +812,10 @@ func begin():
 		finish(victim if target(victim) and (victim.p not in mist or distance(u.p,victim.p)==1 or u.kind==4) else null)
 
 func finish(v=null):
+	if mode=="orient":return
 	var u=army[turn]
 	if after_action:
-		if not v:advance_turn()
+		if not v:end_action()
 		return
 	if u.p in sparks:shock(u)
 	var can_move=v!=null and not u.red and u.p==start
@@ -768,7 +852,7 @@ func finish(v=null):
 		intercepted.clear()
 		for idx in hits:
 			if army[idx].red!=u.red and army[idx].decoy>=round_no:intercepted.append(idx)
-		delta_hp=hits[army.find(v)]
+		delta_hp=hits.get(army.find(v),0)
 		await animate(0.0,0.6,0.37 if normal else (1.08 if art==4 else 0.83))
 		sound.play("cura" if art==3 else "impacto",1.22 if art==3 else (0.84 if mode=="ultimate" else 1.0))
 		var amount=delta_hp
@@ -785,7 +869,7 @@ func finish(v=null):
 			after_action=true
 			open("move")
 			return
-	advance_turn()
+	end_action()
 
 func check_update():
 	if OS.get_name()!="Android":
@@ -822,6 +906,9 @@ func _process(dt):
 	if mode=="end" or (career.elemental and mode=="home") or (not locked and mode not in ["home","pause","end"]):queue_redraw()
 
 func open(page):
+	if page=="select" and not army[turn].red and announced!=turn_number:
+		announced=turn_number
+		banner_start=clock
 	if page=="book":
 		demo_time=0.0
 		demo_pause=false
@@ -832,7 +919,7 @@ func open(page):
 	var resize=(mode=="deploy")!=(page=="deploy")
 	armed=false
 	mode=page
-	sound.set_battle(page in AIM or page in ["select","move","actions","skills","enemy","pause"] or (page=="settings" and previous=="pause"))
+	sound.set_battle(page in AIM or page in ["select","move","actions","skills","enemy","pause","orient"] or (page=="settings" and previous=="pause"))
 	threat.clear()
 	if resize:configure_field()
 	choice=0
@@ -868,6 +955,32 @@ func menu_rect(i):
 	if mode=="end":return Rect2(500,327+i*88,360,74)
 	return Rect2(58 if screen(army[turn].p).x>=680 else 982,211+i*79,320,73)
 
+const FIELD_ARTS={
+	0:"Incendiar",1:"Eletrificar água",5:"Eletrificar água",8:"Dispersar fogo e névoa",
+	9:"Criar névoa",11:"Elevar terreno",12:"Congelar água e criar névoa",
+	18:"Incendiar",19:"Alagar",20:"Eletrificar água",22:"Dispersar fogo e névoa",
+	25:"Alagar",26:"Incendiar",29:"Eletrificar água"}
+
+func field_cast():
+	return mode in ["spell","ultimate"] and skill in FIELD_ARTS and not delayed()
+
+func ground_note(q):
+	if skill in LIGHTNING:
+		for cell in diamonds:
+			if distance(q,cell)<=radius() and submerged(cell):return "Eletrificar água"
+		return "Área seca · sem eletrificação"
+	if skill in [0,18,26] and (submerged(q) or q in ice):return "Criar vapor"
+	if skill==11 and q in walls:return "Centro já elevado"
+	return FIELD_ARTS[skill]
+
+func aim_target(q):
+	var v=unit(q)
+	if allowed(v):return v
+	if field_cast() and q in diamonds and q not in ROCK and distance(army[turn].p,q)<=reach():
+		if v and v.red:return null
+		return {"p":q,"ground":true,"title":"Terreno","red":true}
+	return null
+
 func allowed(v):
 	if not v or v.hp<=0:return false
 	var u=army[turn]
@@ -880,7 +993,7 @@ func allowed(v):
 func back():
 	if mode=="end" and fallen:return
 	if after_action and mode=="move":
-		advance_turn()
+		end_action()
 		return
 	if mode=="deploy":
 		deploy_command(5)
@@ -1004,7 +1117,8 @@ func aim(page):
 		if allowed(v):
 			cursor=v.p
 			return
-	hint="Sem alvo ao alcance · Volte para escolher outra ação"
+	if field_cast():cursor=army[turn].p
+	else:hint="Sem alvo ao alcance · Volte para escolher outra ação"
 
 func confirm():
 	sound.play("ok",1.12)
@@ -1033,15 +1147,35 @@ func confirm():
 	elif mode=="move":
 		if cursor in moves():
 			await jump(cursor)
-			if after_action:advance_turn()
+			if after_action:end_action()
 			else:open("actions")
-	elif mode in AIM and allowed(v):
+	elif mode in AIM and aim_target(cursor):
+		v=aim_target(cursor)
 		if armed and marked==cursor:finish(v)
 		else:
 			armed=true
 			marked=cursor
 
 func tap(p):
+	if mode=="select" and Rect2(956,25,358,58).has_point(p):
+		var slot=clampi(int((p.x-956)/57),0,5)
+		var v=army[turn_order(6)[slot]]
+		cursor=v.p
+		threat.clear()
+		if v.red:show_threat(cursor,v)
+		hint="Turno %02d   ·   %s   ·   %d PV   ·   %d MP"%[turn_number+slot,v.title,v.hp,v.mp]
+		return
+	if mode=="orient":
+		if ORIENT.has_point(p):advance_turn()
+		elif ROTATE_LEFT.has_point(p):turn_by(-1)
+		elif ROTATE_RIGHT.has_point(p):turn_by(1)
+		else:
+			for d in DIR:
+				if direction_tip(d).distance_to(p)<28:
+					army[turn].look=d
+					sound.play("cursor")
+					break
+		return
 	if mode=="book":
 		Book.tap(self,p)
 		return
@@ -1065,7 +1199,7 @@ func tap(p):
 		back()
 		return
 	var q=cell_at(p)
-	if mode!="move":
+	if mode!="move" and not (field_cast() and q in diamonds):
 		var nearest=50.0
 		for v in army:
 			if v.hp<1 or (mode in AIM and not allowed(v)):continue
@@ -1109,6 +1243,10 @@ func _input(e):
 	elif e is InputEventKey and e.pressed and not e.echo:
 		cmd=[KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_ENTER,KEY_ESCAPE,KEY_SPACE,KEY_P].find(e.keycode)
 	if cmd<0:return
+	if mode=="orient":
+		if cmd<4:turn_by(-1 if cmd in [0,2] else 1)
+		elif cmd==4:advance_turn()
+		return
 	if mode=="book":
 		Book.input_command(self,cmd)
 		return
@@ -1328,8 +1466,12 @@ func status_icon(v,p):
 
 func tactical_hud():
 	var goal="Duelo · %s contra %s"%[army[0].title,army[1].title] if solo>=0 else PURPOSE[stage]
-	box(327,25,540,58,INK)
-	label(342,62,"%s   ·   Nv. %d"%[goal,enemy_level],18,GOLD)
+	if not locked and (mode in AIM or mode in ["actions","skills"]):
+		box(327,25,310,58,INK)
+		label(340,62,"Mire no terreno ou inimigo" if field_cast() else "Escolha sua ação",18,GOLD)
+	else:
+		box(327,25,540,58,INK)
+		label(342,62,"%s   ·   Nv. %d"%[goal,enemy_level],18,GOLD)
 	for id in seals:
 		var a=screen(army[id].p)-Vector2(0,50)
 		var b=screen(seals[id].at)
@@ -1371,23 +1513,27 @@ func hud():
 		return
 	tactical_hud()
 	box(46,25,270,58,INK)
-	label(67,63,"RODADA  %02d   ·   %s"%[round_no,"Rubro" if army[turn].red else "Jade"],21,GOLD)
+	label(60,62,"RODADA %02d  ·  TURNO %02d"%[round_no,turn_number],18,GOLD)
+	timeline()
+	if mode=="orient":
+		orient_hud()
+		return
 	if locked or mode=="enemy":
 		if foe:
-			box(910,25,405,62,INK)
-			label(943,65,logline,24,GOLD)
+			box(910,92,405,50,INK)
+			label(930,125,logline,21,GOLD)
 		return
 	if mode in AIM:
 		forecast()
 		return
 	if mode in MENUS:panel()
-	else:button(BACK,"Pausa" if mode=="select" else ("Encerrar" if after_action else "Voltar"),false)
+	else:button(BACK,"Pausa" if mode=="select" else ("Direção" if after_action else "Voltar"),false)
 	if not saved:label(955,65,"Falha ao salvar",22,RED)
 	var msg=hint
 	if msg=="":
 		match mode:
 			"select":msg="Selecione o herói"
-			"move":msg=("Mova ou encerre o turno" if after_action else "Mover") + "   ·   Subir custa +1 por nível"
+			"move":msg=("Mova ou escolha a direção" if after_action else "Mover") + "   ·   Subir custa +1 por nível"
 			"basic":msg="Ataque normal  ·  %d dano"%(army[turn].power-2)
 			"spell":msg="%s  ·  %d dano"%[art_name(skill),power(army[turn],skill)]
 			"heal":msg="Cura  ·  +4 PV"
@@ -1628,11 +1774,11 @@ func cell_at(p):
 
 func camera_rect(i):
 	var r=CAM[i]
-	if mode in AIM or mode in ["actions","skills"]:r.position=Vector2(1090+i*116,12)
+	if mode in AIM or mode in ["actions","skills"]:r.position=Vector2(649+i*116,17)
 	return r
 
 func camera_enabled():
-	return mode in ["deploy","select","move","actions","skills"] or mode in AIM
+	return mode in ["deploy","select","move","actions","skills","orient"] or mode in AIM
 
 func camera_step(angle):
 	world.yaw=angle
@@ -1908,10 +2054,10 @@ func terrain(q,p,v,cells):
 			elif near_object(q,true):tint=Color("138671d9")
 		if mode in AIM and q not in ROCK:
 			var ally=mode=="heal"
-			if distance(army[turn].p,q)<=reach() and (ally or q!=army[turn].p):
+			if distance(army[turn].p,q)<=reach() and (ally or field_cast() or q!=army[turn].p):
 				tint=Color("177d698a") if ally else Color("be371775")
 			if allowed(v):tint=Color("15ae86c8") if ally else Color("d62025cb")
-			if allowed(unit(cursor)) and distance(q,cursor)<=radius():
+			if aim_target(cursor) and distance(q,cursor)<=radius():
 				tint=BLUE if ally else Color("ff6527")
 				tint.a=0.61+pulse*0.14
 	if mode in ["select","enemy"] and q in threat:tint=Color("e831437a")
@@ -1949,10 +2095,10 @@ func leaves():
 	draw_set_transform(Vector2.ZERO)
 
 func trajectory():
-	var v=unit(cursor)
-	if not allowed(v):return
+	var v=aim_target(cursor)
+	if not v:return
 	var a=screen(army[turn].p)-Vector2(0,36)
-	var b=screen(cursor)-Vector2(0,36)
+	var b=screen(cursor)-Vector2(0,0 if v.has("ground") else 36)
 	var c=BLUE if mode=="heal" else GOLD
 	if a!=b:
 		draw_line(a,b,Color("35232baa"),5,true)
@@ -1960,8 +2106,9 @@ func trajectory():
 			var f=fmod(clock*0.85+i/12.0,1.0)
 			draw_circle(a.lerp(b,f),3,c)
 	var blink=attack_id()==16 and not delayed()
-	var dest=blink_cell(army[turn],v) if blink else push_target(army[turn],v)
-	if dest!=v.p and (blink or v.hp+calculate(v)[army.find(v)]>0):
+	var dest=v.p if v.has("ground") else (blink_cell(army[turn],v) if blink else push_target(army[turn],v))
+	var projection=calculate(v)
+	if dest!=v.p and (blink or v.hp+projection[army.find(v)]>0):
 		draw_dashed_line(screen(v.p),screen(dest),GOLD,5,8)
 		draw_arc(screen(dest),22,0,TAU,32,GOLD,3,true)
 	var theta=clock*2
@@ -1969,33 +2116,36 @@ func trajectory():
 		var angle=theta+i*PI/2
 		draw_arc(b,48,angle,angle+0.81,14,Color("421e26"),7,true)
 		draw_arc(b,48,angle,angle+0.81,14,c,4,true)
-	for id in calculate(v):
+	for id in projection:
 		var w=army[id]
 		var p=screen(w.p)
-		var after=w.hp+calculate(v)[id]
+		var after=w.hp+projection[id]
 		box(p.x-28,p.y+13,56.0*maxi(w.hp,after)/w.max,6,Color.WHITE)
 		box(p.x-28,p.y+13,56.0*mini(w.hp,after)/w.max,6,RED if w.red else BLUE)
 
 func forecast():
 	var u=army[turn]
-	var v=unit(cursor)
+	var v=aim_target(cursor)
 	var title="Ataque normal" if mode=="basic" else art_name(skill)
 	var x=47 if screen(cursor).x>=680 else 991
-	var values=calculate(v) if allowed(v) else {}
+	var values=calculate(v) if v else {}
 	var h=165+maxi(values.size(),1)*37
 	box(x,99,321,h,INK)
 	box(x,99,321,4,GOLD)
 	label(x+15,136,title,23,GOLD)
 	label(x+15,166,"Alcance %d   ·   %s"%[reach(),"Cruz de 5 casas" if radius() else "Alvo único"],18)
 	var y=201
-	if values.is_empty():label(x+15,y,"Nenhum alvo selecionado",20,RED)
+	if not v:label(x+15,y,"Fora de alcance",20,RED)
+	elif values.is_empty():label(x+15,y,"Terreno   ·   %d MP"%cost(skill),19,BLUE)
 	for id in values:
 		var w=army[id]
 		label(x+15,y,w.title,19)
 		label(x+148,y,"%d → %d PV  (%+d)"%[w.hp,w.hp+values[id],values[id]],18,BLUE if mode=="heal" else RED)
 		y+=37
-	if not values.is_empty():
-		var info=describe_hit(u,v,values)
+	if v:
+		if values.is_empty():y+=37
+		var info=ground_note(cursor) if v.has("ground") else describe_hit(u,v,values)
+		if field_cast() and not values.is_empty():info="%d MP · "%cost(skill)+info
 		draw_multiline_string(ThemeDB.fallback_font,Vector2(x+15,y),info,HORIZONTAL_ALIGNMENT_LEFT,290,16,2,GOLD)
 		y+=43
 	label(x+15,y,"Confirmar com A ou toque" if armed else "Selecione um alvo",17,GOLD)

@@ -50,6 +50,7 @@ func run():
 	assert(b.mode=="skills")
 	b.army[0].p=Vector2i(2,3)
 	b.finish()
+	if b.mode=="orient":b.advance_turn()
 	assert(b.army[0].mp==10)
 	b.army[3].p=Vector2i(3,2)
 	b.open("basic")
