@@ -56,7 +56,7 @@ static func rect(page,i):
 	return Rect2(65,114+(i%10)*48,352,44)
 
 static func draw(c):
-	c.box(39,25,1282,671,Color("111829f5"))
+	c.box(39,25,1282,671,c.INK)
 	c.box(39,25,1282,4,c.GOLD)
 	if c.mode!="studio":
 		c.label(71,82,"Compêndio de jutsus",34,c.GOLD)
@@ -144,7 +144,7 @@ const PAUSE=Rect2(462,602,232,66)
 const SLOW=Rect2(712,602,264,66)
 const REPLAY=Rect2(994,602,286,66)
 
-static func page_size(c):return 8 if c.career.elemental else PAGE
+static func page_size(c):return 6 if c.career.elemental else PAGE
 
 static func select_art(c,index):
 	c.choice=posmod(index,c.Hero.IDS.size() if c.career.elemental else c.ARTS.size())
@@ -154,7 +154,7 @@ static func select_art(c,index):
 
 static func input_command(c,cmd):
 	match cmd:
-		0,1:select_art(c,c.choice+(cmd*2-1)*page_size(c))
+		0,1:select_art(c,c.choice+(cmd*2-1)*(1 if c.career.elemental else page_size(c)))
 		2,3:select_art(c,c.choice+(-1 if cmd==2 else 1))
 		4:c.demo_pause=not c.demo_pause
 		5:c.back()
@@ -180,7 +180,7 @@ static func exhibition(c):
 	for i in page_size(c):
 		var r=rect("book",i)
 		var active=c.choice==first+i
-		c.draw_rect(r,Color("813729") if active else Color("222d42"))
+		c.draw_rect(r,Color("813729") if active else Color("372520"))
 		c.draw_rect(r,c.GOLD if active else Color("564d4b"),false,2)
 		c.label(81,r.position.y+31,"%02d"%[first+i+1],17,c.GOLD)
 		c.label(123,r.position.y+31,c.options()[first+i],20,c.GOLD if active else Color.WHITE)
@@ -191,7 +191,7 @@ static func exhibition(c):
 	c.button(PAUSE,"A   Continuar" if c.demo_pause else "A   Pausar",c.demo_pause)
 	c.button(SLOW,"X   Ritmo normal" if c.demo_slow else "X   Câmera lenta",c.demo_slow)
 	c.button(REPLAY,"Start   Repetir",false)
-	c.box(462,114,818,466,Color("171f30"))
+	c.box(462,114,818,466,Color("301f19"))
 	for i in 12:
 		var alpha=0.04*(1-i/12.0)
 		c.draw_line(Vector2(470,349-i*10),Vector2(1270,349-i*10),Color(color,alpha),8)
@@ -200,7 +200,8 @@ static func exhibition(c):
 		c.draw_line(Vector2(x+70,312),Vector2(x,377),Color(color,0.08),1)
 	c.box(462,114,818,4,color)
 	c.label(486,157,c.art_name(id),29,color)
-	c.label(963,157,"%d MP   ·   %d de %s base"%[c.cost(id) if c.career.elemental else c.PRICE[id],c.STRENGTH[id],"cura" if id==3 else "dano"],20,c.GOLD)
+	if c.career.elemental and id==4:c.label(963,157,"%d MP   ·   Clone de 1 PV"%c.cost(id),20,c.GOLD)
+	else:c.label(963,157,"%d MP   ·   %d de %s base"%[c.cost(id) if c.career.elemental else c.PRICE[id],c.STRENGTH[id],"cura" if id==3 else "dano"],20,c.GOLD)
 	var t=minf(1.0,c.demo_time/LENGTH)
 	var stage=0 if t<0.32 else (1 if t<0.6 else 2)
 	var red=id in [13,14,15]
@@ -224,8 +225,8 @@ static func exhibition(c):
 		c.draw_arc(Vector2.ZERO,72,0,TAU,48,color,3,true)
 		c.draw_set_transform(Vector2.ZERO)
 	var kick=sin((t-0.6)*PI/0.4) if t>0.6 and id!=3 else 0.0
-	if a!=b:c.ninja(target,Rect2(b+Vector2(-49+kick*(54 if id in [7,10] else 8),-88),Vector2(98,98)))
-	c.render_action(caster,a,b,t,id,false,c.STRENGTH[id]*(1 if id==3 else -1),false,true)
+	if a!=b and not (c.career.elemental and id==4):c.ninja(target,Rect2(b+Vector2(-49+(139*smoothstep(0.6,0.91,t) if id==6 and c.career.elemental else 0)+kick*(54 if id in [7,10] else 8),-88),Vector2(98,98)))
+	c.render_action(caster,a,b,t,id,false,0 if id==4 and c.career.elemental else c.STRENGTH[id]*(1 if id==3 else -1),false,true)
 	c.box(485,390,768,4,Color("434760"))
 	c.box(485,390,768*t,4,color)
 	for cut in [0.32,0.6]:c.box(485+768*cut,386,2,12,Color.WHITE)
@@ -234,7 +235,10 @@ static func exhibition(c):
 	if c.career.elemental:
 		c.label(667,428,c.Hero.STEPS[c.choice].split("|")[stage],22)
 		c.draw_multiline_string(ThemeDB.fallback_font,Vector2(486,468),c.Hero.INFO[c.choice],HORIZONTAL_ALIGNMENT_LEFT,755,19,3,Color.WHITE)
-		c.label(486,555,c.career.title(6)+"    ·    Guerreiro elemental",18,c.BLUE)
+		var rank=c.career.path_ids().find(id)
+		var unlock="Escolha sua classe para consultar o nível de acesso"
+		if c.career.profession>=0:unlock="%s    ·    Disponível no nível %d"%[c.Career.CLASSES[c.career.profession],c.Career.UNLOCK[rank]]
+		c.label(486,555,unlock,18,c.BLUE)
 		return
 	c.label(667,428,STEPS[id].split("|")[stage],22)
 	c.draw_multiline_string(ThemeDB.fallback_font,Vector2(486,468),DETAILS[id],HORIZONTAL_ALIGNMENT_LEFT,755,19,3,Color.WHITE)

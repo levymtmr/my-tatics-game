@@ -1,5 +1,14 @@
 # Histórico de Brasas Táticas
 
+## 0.24.0
+
+- O menu Classe e habilidades substitui o dojo. Escolha Duelista, Estrategista ou Guardião. Cada classe começa com três jutsus e libera mais um nos níveis 2, 3 e 4. A especialidade custa 1 MP a menos. Trocar de classe preserva o nível.
+- A janela de habilidades mostra as técnicas disponíveis e a próxima liberação. O compêndio reúne os seis jutsus do herói.
+- Chidori atinge até quatro casas em linha reta, sem atravessar outros ninjas, e paralisa o adversário por uma ação.
+- Rasengan atinge um alvo a até quatro casas e o empurra até três casas, parando na borda ou diante de outra unidade.
+- Kage Bunshin cria um clone controlável em uma casa livre. Ele herda aparência, nível, MP restante e efeitos, age antes dos adversários e desaparece ao sofrer dano. Apenas uma cópia pode ficar ativa e ela não cria outros clones.
+- Muralha de Terra ergue três degraus em linha a partir da casa escolhida. A prévia numera os degraus e a borda do campo limita o comprimento. Hiraishin e Cura Elemental mantêm seus efeitos.
+
 ## 0.23.0
 
 - Abra Criador de campos para pintar um mapa de 9 × 9, escolher entre cinco temas, mudar alturas e posicionar o herói e até cinco inimigos. Toque novamente em um inimigo para trocar o tipo.

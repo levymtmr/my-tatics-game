@@ -88,7 +88,7 @@ func studio_action():
 var demo_time=0.0
 var demo_pause=false
 var demo_slow=false
-const PAGES=["studio","book","missions","dojo","train","duels","arenas"]
+const PAGES=["studio","book","missions","dojo","train","duels","arenas","classes"]
 var solo=-1
 var enemy_level=1
 var career=Career.new()
@@ -170,6 +170,7 @@ func start_duel():
 	open("select")
 
 func page_options():
+	if mode=="classes":return Career.CLASSES+["Voltar"]
 	if mode=="arenas":return Career.MAPS+["Campo 1","Campo 2","Campo 3","Voltar"]
 	if career.elemental:
 		if mode=="studio":return ["Nome    /    "+(draft_name if draft_name!="" else "Ren"),"Traje    /    "+["Faixa escarlate","Manto de cobre"][draft_outfit],"Salvar","Voltar"]
@@ -184,6 +185,7 @@ func page_options():
 	return []
 
 func page_rect(i):
+	if mode=="classes":return Rect2(91,576,231,65) if i==3 else Rect2(92+i*398,184,380,368)
 	if mode=="arenas":return maker.arena_rect(i)
 	if career.elemental and mode=="studio":return Rect2(630,151+i*117,592,92)
 	if mode in ["studio","book"]:return Book.rect(mode,i)
@@ -195,6 +197,20 @@ func page_rect(i):
 	return Rect2(490,555,204,77)
 
 func page_choose():
+	if mode=="classes":
+		if choice==3:
+			open("home")
+			return
+		career.profession=choice
+		if not career.save():
+			hint="Falha ao salvar classe"
+			return
+		open("home")
+		if class_return>=0:
+			choice=class_return
+			class_return=-1
+			choose()
+		return
 	if mode=="arenas":
 		start_duel()
 		return
@@ -248,6 +264,9 @@ func page_choose():
 				hint="Domínio adquirido" if saved else "Falha ao salvar"
 
 func page_draw():
+	if mode=="classes":
+		classes_panel()
+		return
 	if mode=="arenas":
 		maker.arenas(self)
 		return
@@ -313,7 +332,7 @@ func page_draw():
 	elif mode=="train":
 		var k=career.student
 		ninja(career.fighter(k),Rect2(132,127,345,345))
-		label(100,473,["Copia golpes ao sobreviver","Marca e conduz raios na água","Cura e possui · corpo exposto","Drena MP e empurra","Prende por mais tempo junto à cobertura","Cria névoa contra disparos","Guerreiro elemental   ·   16 técnicas"][k],19,BLUE)
+		label(100,473,["Copia golpes ao sobreviver","Marca e conduz raios na água","Cura e possui · corpo exposto","Drena MP e empurra","Prende por mais tempo junto à cobertura","Cria névoa contra disparos","Guerreiro elemental   ·   6 técnicas"][k],19,BLUE)
 		label(100,520,"%s   ·   Nível %d   ·   %d vitórias"%[career.rank(k),career.level(k),career.wins[k]],22)
 		label(100,563,"Pontos de domínio   %d"%career.points(k),24,BLUE)
 		label(100,614,hint if hint!="" else "Um ponto por vitória, até três.",21,GOLD)
@@ -330,7 +349,7 @@ func distance(a,b):
 	return d.x+d.y
 
 var after_action=false
-var rising=[]
+var rising={}
 var walls={}
 var pools={}
 var ice={}
@@ -378,15 +397,19 @@ func moves():
 func vulnerable(id,q):
 	return submerged(q) and (id in LIGHTNING or id==12)
 
-func affect_ground(id,center,r,red):
+func affect_ground(id,center,r,red,steps=[]):
 	for q in depth_order:
-		if distance(q,center)>r:continue
+		if not steps.is_empty():
+			if q not in steps:continue
+		elif distance(q,center)>r:continue
 		var w=unit(q)
 		var duration=round_no+1
 		if id==11:
-			if walls.get(q,0)<3:
-				walls[q]=walls.get(q,0)+1
-				if locked and foe:rising.append(q)
+			var walls_before=walls.get(q,0)
+			var target=mini(3,walls.get(q,0)+1) if steps.is_empty() else steps.find(q)+1
+			if walls.get(q,0)<target:
+				walls[q]=target
+				if locked and foe:rising[q]=target-walls_before
 				if q not in high:high.append(q)
 			wet.erase(q)
 			pools.erase(q)
@@ -429,7 +452,7 @@ func health(w,delta):
 	w.hp=clampi(w.hp+delta,0,w.max)
 	if before>0 and w.hp==0:
 		seals.erase(army.find(w))
-		if w.red:fallen.append([w,clock])
+		if w.red or w.get("clone",false):fallen.append([w,clock])
 
 func defeat(item,p):
 	var t=clampf((clock-item[1])/0.8,0,1)
@@ -437,7 +460,7 @@ func defeat(item,p):
 	var fade=1.0-smoothstep(0.48,0.96,t)
 	var sign_x=1 if item[0].look.x<=0 else -1
 	var pivot=p+Vector2(sign_x*14*fall,-sin(t*PI)*10)
-	if fade>0:
+	if fade>0 and not item[0].get("clone",false):
 		draw_set_transform(pivot,sign_x*fall*1.48,Vector2.ONE*world.zoom()*(0.4+0.6*fade))
 		ninja(item[0],Rect2(-47,-86,94,94),2 if t<0.24 else 3)
 		draw_set_transform(Vector2.ZERO)
@@ -520,6 +543,7 @@ func delayed():
 	if attack_id()<0:return false
 	var u=army[turn]
 	if u.red:return skill in [13,15]
+	if career.elemental:return false
 	return mode=="ultimate" and career.focus[u.kind] and skill==career.special(u.kind)
 
 func blink_cell(u,v):
@@ -528,7 +552,62 @@ func blink_cell(u,v):
 		if q in diamonds and q not in ROCK and not unit(q):return q
 	return u.p
 
+func stair_cells(q):
+	var u=army[turn]
+	var axis=heading(q-u.p) if q!=u.p else u.look
+	var cells=[]
+	for i in 3:
+		var tile=q+axis*i
+		if tile not in diamonds or tile in ROCK:break
+		cells.append(tile)
+	return cells
+
+func affected(center,q):
+	if career.elemental and attack_id()==11:return q in stair_cells(center)
+	return distance(center,q)<=radius()
+
+func clone_ready():
+	return not army[turn].get("clone",false) and not army.any(func(a):return a.get("clone",false) and a.hp>0)
+
+func summon(u,q):
+	var twin=u.duplicate(true)
+	twin.clone=true
+	twin.title="Clone"
+	twin.p=q
+	twin.hp=1
+	twin.max=1
+	for i in army.size():
+		if army[i].get("clone",false):
+			army[i]=twin
+			spent.erase(i)
+			return
+	army.append(twin)
+
+func initiative():
+	var ids=[]
+	for side in [false,true]:
+		for i in army.size():
+			if army[i].red==side and army[i].hp>0:ids.append(i)
+	return ids
+
+func in_reach(q):
+	var p=army[turn].p
+	if distance(p,q)>reach():return false
+	if career.elemental and attack_id()==20:
+		if p==q:return false
+		if p.x!=q.x and p.y!=q.y:return false
+		for i in range(1,distance(p,q)):
+			if unit(p+heading(q-p)*i):return false
+	return true
+
 func push_target(u,v):
+	if career.elemental and attack_id()==6:
+		var q=v.p
+		var d=heading(q-u.p)
+		for i in 3:
+			if q+d not in diamonds or q+d in ROCK or unit(q+d):break
+			q+=d
+		return q
 	if career.elemental and attack_id()==8 and not delayed():
 		var pull=v.p+heading(u.p-v.p)
 		return pull if pull in diamonds and pull not in ROCK and not unit(pull) else v.p
@@ -599,7 +678,8 @@ func describe_hit(u,v,values):
 	if id==16:notes.append("Salto ao selo")
 	if id in [18,26] and not submerged(v.p) and v.p not in ice:notes.append("Chamas")
 	if id in [19,21,24]:notes.append("Prisão")
-	if id in [20,22]:notes.append("Ignora cobertura")
+	if id==20 and career.elemental:notes.push_front("Paralisia · perde 1 turno")
+	elif id in [20,22]:notes.append("Ignora cobertura")
 	if id==23:notes.append("Drena até 4 MP")
 	if id==25:notes.append("Apaga chamas")
 	if id==27:notes.append("Atordoa")
@@ -623,7 +703,10 @@ func impact(u,v):
 	var blink=blink_cell(u,v) if art==16 else u.p
 	var slam=collision(u,v)
 	var msg=ground_note(v.p) if v.has("ground") else describe_hit(u,v,hits)
-	if not normal:affect_ground(art,v.p,radius(),u.red)
+	if not normal and career.elemental and art==4:
+		summon(u,v.p)
+		return
+	if not normal:affect_ground(art,v.p,radius(),u.red,stair_cells(v.p) if career.elemental and art==11 else [])
 	for id in hits:
 		var w=army[id]
 		health(w,hits[id])
@@ -643,6 +726,10 @@ func impact(u,v):
 			notify_event("Guardião observou "+ARTS[art])
 		if normal:continue
 		match art:
+			20:
+				if career.elemental:w.stun=true
+			6:
+				if career.elemental:w.p=dest
 			19,21,24:w.root=round_no
 			23:
 				var taken=mini(4,w.mp)
@@ -669,7 +756,7 @@ func impact(u,v):
 				if art==8 and career.elemental:w.p=dest
 				w.root=round_no+(1 if near_object(w.p,true) else 0)
 	if not normal and art==28:u.guard=true
-	if not normal and art==4:u.decoy=round_no
+	if not normal and art==4 and not career.elemental:u.decoy=round_no
 	if not normal and art==16:
 		u.p=blink
 		u.look=heading(v.p-u.p)
@@ -680,7 +767,7 @@ func impact(u,v):
 	if msg!="" and not (clock<until and ("Selos quebrados" in notice or "protegeu" in notice or "observou" in notice)):notify_event(msg)
 
 func check_result(extra=false):
-	var alive=army.any(func(a):return a.hp>0 and not a.red)
+	var alive=army.any(func(a):return a.hp>0 and not a.red and not a.get("clone",false))
 	if alive and not extra and army.any(func(a):return a.hp>0 and a.red):return false
 	result="Vitória" if alive else "Derrota"
 	if not alive:fell_at=clock-(0.4 if turn>0 else 0.0)
@@ -739,8 +826,7 @@ func orient_hud():
 func turn_order(count):
 	var order=[turn]
 	var alive=[]
-	for i in army.size():
-		if army[i].hp<=0:continue
+	for i in initiative():
 		alive.append(i)
 		if i!=turn and i not in spent:order.append(i)
 	if alive.is_empty():return []
@@ -779,8 +865,8 @@ func advance_turn():
 	if not u.red and not army.any(func(a):return not a.red and a.hp>0 and army.find(a) not in spent):
 		release_seals(true)
 		if check_result():return
-	for i in army.size():
-		if army[i].hp>0 and i not in spent:
+	for i in initiative():
+		if i not in spent:
 			turn=i
 			open("select")
 			begin()
@@ -796,7 +882,8 @@ func advance_turn():
 	spent.clear()
 	round_no+=1
 	if career.elemental:
-		army[0].mp=mini(army[0].maxmp,army[0].mp+3)
+		for ally in army:
+			if not ally.red:ally.mp=mini(ally.maxmp,ally.mp+3)
 	for area in [fire,mist,pools,ice,sparks]:
 		for q in area.keys():
 			if area[q]<round_no:area.erase(q)
@@ -868,6 +955,7 @@ func finish(v=null):
 	normal=mode=="basic" or (u.red and u.mp<4)
 	if u.red:skill=ENEMY_SKILLS[u.kind]
 	if v and not normal and u.mp<cost(skill):return
+	if v and career.elemental and not normal and skill==4 and (not clone_ready() or unit(v.p)):return
 	u.guard=not v
 	if v and u.p!=v.p:u.look=heading(v.p-u.p)
 	if not v:
@@ -891,6 +979,7 @@ func finish(v=null):
 		locked=true
 		foe=v
 		cast_origin=u.p
+		hit_origin=v.p
 		art=0 if normal else skill
 		logline="Ataque normal" if normal else art_name(art)
 		sound.play("corte" if normal else sound.CAST[art])
@@ -935,7 +1024,7 @@ var spent=[]
 var hint=""
 var clock=0.0
 var axis_latch=[false,false]
-const MENUS=["arenas","studio","book","duels","settings","missions","dojo","train","home","actions","skills","pause","end"]
+const MENUS=["classes","arenas","studio","book","duels","settings","missions","dojo","train","home","actions","skills","pause","end"]
 const AIM=["basic","spell","heal","ultimate"]
 const INK=Color("271a17f5")
 const BACK=Rect2(1110,628,194,71)
@@ -980,7 +1069,7 @@ func options():
 		if mode=="end":return ["Voltar ao editor","Menu inicial"]
 	var u=army[turn]
 	match mode:
-		"home":return ["Campanha","Dojo de jutsus","Opções",update,"Duelo solo","Meu herói" if career.elemental else "Criar ninja","Compêndio","Criador de campos"]
+		"home":return ["Campanha","Classe e habilidades","Opções",update,"Duelo solo","Meu herói" if career.elemental else "Criar ninja","Compêndio","Criador de campos"]
 		"settings":return ["Grade   ·   "+("Visível" if grid else "Oculta"),"Música   ·   "+("Ligada" if sound.music else "Desligada"),"Efeitos   ·   "+("Ligados" if sound.effects else "Desligados"),"Ritmo · "+("Rápido" if fast else "Normal"),"Voltar"]
 		"pause":return ["Continuar","Opções","Menu inicial"]
 		"end":return [(("Próximo duelo" if career.elemental else "Escolher ninja") if solo>=0 else "Missões") if result=="Vitória" else "Tentar novamente","Menu inicial"]
@@ -997,8 +1086,8 @@ func art_name(id):
 
 func menu_rect(i):
 	if career.elemental and mode=="skills":
-		if i==16:return Rect2(1024,590,217,65)
-		return Rect2(111+i%4*287,165+int(i/4)*103,272,90)
+		if i==skills(army[turn]).size():return Rect2(993,539,205,65)
+		return Rect2(163+i%3*352,180+int(i/3)*124,333,108)
 	if mode in PAGES:return page_rect(i)
 	if mode=="home":return Rect2(66,207+i*62,450,57)
 	if mode in ["pause","settings"]:return Rect2(480,207+i*79,400,70)
@@ -1012,6 +1101,7 @@ const FIELD_ARTS={
 	25:"Alagar",26:"Incendiar",29:"Eletrificar água"}
 
 func field_cast():
+	if career.elemental and mode=="ultimate" and skill==4:return true
 	return mode in ["spell","ultimate"] and skill in FIELD_ARTS and not delayed()
 
 func ground_note(q):
@@ -1020,13 +1110,17 @@ func ground_note(q):
 			if distance(q,cell)<=radius() and submerged(cell):return "Eletrificar água"
 		return "Área seca · sem eletrificação"
 	if skill in [0,18,26] and (submerged(q) or q in ice):return "Criar vapor"
-	if skill==11:return "Centro no limite" if walls.get(q,0)>=3 else "Elevar para nível %d"%(levels(q)+1)
+	if skill==4:return "Clone controlável · 1 PV"
+	if skill==11:return "Escada · %d degraus"%stair_cells(q).size()
 	return FIELD_ARTS[skill]
 
 func aim_target(q):
 	var v=unit(q)
+	if career.elemental and mode=="ultimate" and skill==4:
+		if v or not clone_ready():return null
 	if allowed(v):return v
-	if field_cast() and q in diamonds and q not in ROCK and distance(army[turn].p,q)<=reach():
+	if career.elemental and attack_id()==20 and not submerged(q):return null
+	if field_cast() and q in diamonds and q not in ROCK and in_reach(q):
 		if v and v.red:return null
 		return {"p":q,"ground":true,"title":"Terreno","red":true}
 	return null
@@ -1034,7 +1128,8 @@ func aim_target(q):
 func allowed(v):
 	if not v or v.hp<=0:return false
 	var u=army[turn]
-	if distance(u.p,v.p)>reach():return false
+	if career.elemental and mode=="ultimate" and skill==4:return false
+	if not in_reach(v.p):return false
 	if v.p in mist and distance(u.p,v.p)>1 and u.kind not in [2,3] and v.red:return false
 	if mode=="ultimate" and skill==16 and not delayed() and blink_cell(u,v)==u.p:return false
 	if mode=="heal":return not v.red and v.hp<v.max
@@ -1056,7 +1151,7 @@ func back():
 		open(previous)
 		return
 	match mode:
-		"studio","book","missions","dojo","duels","arenas":open("home")
+		"studio","book","missions","dojo","duels","arenas","classes":open("home")
 		"train":open("home" if career.elemental else "dojo")
 		"select":open("pause")
 		"pause":open("select")
@@ -1070,6 +1165,11 @@ func back():
 
 func choose():
 	sound.play("ok")
+	if mode=="home" and career.elemental and (choice==1 or (choice in [0,4,7] and career.profession<0)):
+		class_return=-1 if choice==1 else choice
+		open("classes")
+		choice=maxi(0,career.profession)
+		return
 	if mode=="settings":
 		settings_action()
 		return
@@ -1086,7 +1186,7 @@ func choose():
 			if choice==0:
 				open("missions")
 				choice=mini(4,career.clears)
-			elif choice==1:open("train" if career.elemental else "dojo")
+			elif choice==1:open("dojo")
 			elif choice==4 and career.elemental:duel()
 			elif choice==4:open("duels")
 			elif choice==5:open("studio")
@@ -1129,7 +1229,8 @@ func choose():
 			if choice==options().size()-1:back()
 			else:
 				var id=skills(u)[choice]
-				if u.mp<cost(id):hint="MP insuficiente · Ataque ou aguarde"
+				if career.elemental and id==4 and not clone_ready():hint="Já existe um clone em campo"
+				elif u.mp<cost(id):hint="MP insuficiente · Ataque ou aguarde"
 				else:
 					skill=id
 					aim("heal" if id==3 else ("spell" if (id==20 if career.elemental else choice==0) else "ultimate"))
@@ -1141,7 +1242,10 @@ func shared_id(k):
 	return 6 if k in [0,1,3] or (k==6 and career.special(k)==4) else 4
 
 func skills(u):
-	if career.elemental and not u.red:return Hero.IDS
+	if career.elemental and not u.red:
+		var ids=career.unlocked()
+		if u.get("clone",false):ids.erase(4)
+		return ids
 	var k=u.kind
 	var ids=[career.basic(k)]
 	if k==2:ids.append(3)
@@ -1157,6 +1261,7 @@ const PRICE=[4,4,4,5,7,7,7,4,5,4,8,7,7,4,4,4,6,5,4,5,5,4,4,5,7,7,8,8,6,8]
 const STRENGTH=[5,3,4,4,8,5,6,6,5,4,10,6,5,5,4,6,7,4,5,4,6,3,5,3,5,6,5,4,5,7]
 
 func cost(id):
+	if career.elemental and not army[turn].red and career.profession>=0 and id==career.path_ids()[0]:return PRICE[id]-1
 	if career.elemental and not army[turn].red and career.scrolls[6] and id==5:return PRICE[id]-2
 	if id>=0 and id==career.copied and not army[turn].red and army[turn].kind==0:return 7-career.practice
 	return PRICE[id]
@@ -1169,11 +1274,17 @@ func near_object(p,tree):
 func aim(page):
 	if page=="heal":skill=3
 	open(page)
+	if career.elemental and page=="ultimate" and skill==4:
+		for d in DIR:
+			var candidate=army[turn].p+d
+			if aim_target(candidate):
+				cursor=candidate
+				return
 	for v in army:
 		if allowed(v):
 			cursor=v.p
 			return
-	if field_cast():cursor=army[turn].p
+	if field_cast() and aim_target(army[turn].p):cursor=army[turn].p
 	else:hint="Sem alvo ao alcance · Volte para escolher outra ação"
 
 func confirm():
@@ -1327,10 +1438,13 @@ func _input(e):
 		if career.elemental and mode=="studio" and cmd in [0,1]:
 			if choice==1:choose()
 		elif career.elemental and mode=="skills" and cmd<4:
-			if choice==16:choice=12 if cmd==2 else 0
-			elif cmd==3 and choice>=12:choice=16
-			elif cmd==2 and choice<4:choice=16
-			else:choice=posmod(choice+[-1,1,-4,4][cmd],16)
+			var n=options().size()-1
+			if cmd<2:choice=posmod(choice+(-1 if cmd==0 else 1),n+1)
+			elif choice==n:choice=0 if cmd==3 else n-1
+			else:
+				choice+=3 if cmd==3 else -3
+				if choice<0 or choice>=n:choice=n
+			hint=""
 		elif mode=="studio" and not career.elemental and choice<12 and cmd==6:choice=(choice+6)%12
 		elif mode=="studio" and not career.elemental and choice<12 and cmd in [0,1]:
 			Book.turn_slot(self,choice,cmd*2-1)
@@ -1397,23 +1511,52 @@ func draw_home():
 		var p=Vector2(480+fmod(j*137,867)+sin(f*5+j)*27,720-f*720)
 		draw_line(p,p+Vector2(2+j%3,-3-j%6),Color(crimson,0.62*sin(f*PI)),1+j%2,true)
 
+var class_return=-1
+func classes_panel():
+	box(50,41,1260,635,INK)
+	label(92,105,"Classe do ninja",36,GOLD)
+	label(810,101,"Nível %d   ·   %s"%[career.level(6),career.title(6)],24,PAPER)
+	label(92,151,"A primeira técnica custa 1 MP a menos. Trocar de classe preserva seu nível.",20,PAPER)
+	for i in 3:
+		var r=page_rect(i)
+		var p=r.position
+		plate(r,choice==i)
+		label(p.x+25,p.y+48,Career.CLASSES[i],27,GOLD)
+		if career.profession==i:label(p.x+258,p.y+45,"ATIVA",16,BLUE)
+		for j in 6:
+			var id=Career.PATHS[i][j]
+			var y=p.y+97+j*46
+			var learned=career.level(6)>=Career.UNLOCK[j]
+			label(p.x+27,y,"Nv. %d"%Career.UNLOCK[j],17,GOLD)
+			label(p.x+105,y,art_name(id),20,PAPER if learned else Color("bbab94"))
+			if j==0:label(p.x+294,y,"−1 MP",16,BLUE)
+	button(page_rect(3),"Voltar",choice==3)
+	label(357,620,hint if hint!="" else "A   Escolher classe     ·     Uma técnica nova a cada nível até o 4",20,GOLD)
+
+func skill_panel():
+	var u=army[turn]
+	var ids=skills(u)
+	box(118,92,1124,533,INK)
+	label(162,148,"%s    /    Nível %d"%[Career.CLASSES[maxi(0,career.profession)],u.lv],29,GOLD)
+	label(990,147,"%d / %d MP"%[u.mp,u.maxmp],23,BLUE)
+	for i in ids.size():
+		var id=ids[i]
+		var r=menu_rect(i)
+		plate(r,i==choice)
+		var p=r.position
+		label(p.x+18,p.y+39,art_name(id),23,PAPER)
+		var desc="Clone · 1 PV" if id==4 else ("%d cura" if id==3 else "%d dano")%power(u,id)
+		label(p.x+18,p.y+77,"%d MP    ·    %s"%[cost(id),desc],18,BLUE if u.mp>=cost(id) else RED)
+	if choice<ids.size():
+		var text=Hero.INFO[Hero.IDS.find(ids[choice])]
+		if hint!="":text=hint
+		draw_multiline_string(ThemeDB.fallback_font,Vector2(164,467),text,HORIZONTAL_ALIGNMENT_LEFT,1002,20,3,GOLD)
+	if u.lv<4:label(162,580,"Próximo nível   ·   "+art_name(career.path_ids()[u.lv+2]),20,BLUE)
+	button(menu_rect(ids.size()),"Voltar",choice==ids.size())
+
 func panel():
 	if career.elemental and mode=="skills":
-		box(76,93,1208,582,INK)
-		label(112,141,"Jutsus     /     %d MP"%army[turn].mp,29,GOLD)
-		var bonus=levels(army[turn].p)
-		label(618,139,"Lançamentos   +%d de alcance por altura"%bonus if bonus else "Recuperação de 3 MP por rodada",20,BLUE)
-		for i in 16:
-			var r=menu_rect(i)
-			var id=Hero.IDS[i]
-			var p=r.position
-			plate(r,choice==i)
-			box(p.x+4,p.y+12,4,66,COLORS[id])
-			label(p.x+15,p.y+36,Hero.NAMES[i],22)
-			var tag="   +%d alc."%bonus if bonus and id in LAUNCH else ""
-			label(p.x+15,p.y+68,"%d MP   ·   %d %s%s"%[cost(id),power(army[turn],id),"cura" if id==3 else "dano",tag],18,BLUE if army[turn].mp>=cost(id) else RED)
-		if choice<16:draw_multiline_string(ThemeDB.fallback_font,Vector2(113,611),Hero.INFO[choice],HORIZONTAL_ALIGNMENT_LEFT,876,19,2,GOLD)
-		button(menu_rect(16),"Voltar",choice==16)
+		skill_panel()
 		return
 	if mode in ["pause","settings"]:
 		box(0,0,1360,720,Color("10152399"))
@@ -1433,7 +1576,7 @@ func panel():
 		box(0,0,1360,720,Color("101523b0"))
 		box(455,197,450,343,INK)
 		if mode=="end" and result=="Vitória":
-			var outcome="Herói evoluiu · Confira o dojo" if solo<0 else "%s · Nível %d · %d vitórias solo"%[career.title(solo),career.level(solo),career.duels[solo]]
+			var outcome="Vitória · Confira sua classe" if solo<0 else "%s · Nível %d · %d vitórias solo"%[career.title(solo),career.level(solo),career.duels[solo]]
 			if custom and solo<0:outcome="Teste concluído · sem alterar a carreira"
 			label(488,309,outcome if saved else "Falha ao salvar progresso",19,BLUE)
 			if observed>=0:label(488,228,"Cópia · "+ARTS[observed],18,GOLD)
@@ -1527,6 +1670,7 @@ func status_icon(v,p):
 	draw_colored_polygon([arrow+dir*9,arrow-dir.orthogonal()*6,arrow+dir.orthogonal()*6],tint)
 	var state=""
 	if v.guard:state="Guarda"
+	if v.get("clone",false):state="Clone"
 	if v.decoy>=round_no:state="Clone"
 	if v.mark>=round_no:state="Marca"
 	if v.tired>=round_no:state="Exausto"
@@ -1536,7 +1680,7 @@ func status_icon(v,p):
 	if submerged(v.p) and state=="":state="Submerso"
 	if v.p in sparks or (v.tired>=round_no and v.mark>=round_no):state="Choque"
 	if v.p in ice:state="Congelado"
-	if v.stun:state="Atordoado"
+	if v.stun:state="Paralisia" if career.elemental else "Atordoado"
 	if army.find(v) in seals:state="Selos"
 	if state!="":
 		if career.elemental and not v.red:p.y-=32
@@ -1611,7 +1755,7 @@ func hud():
 	var msg=hint
 	if msg=="":
 		match mode:
-			"select":msg="Selecione o herói"
+			"select":msg="Selecione o clone" if army[turn].get("clone",false) else "Selecione o herói"
 			"move":msg=("Mova ou escolha a direção" if after_action else "Mover") + "   ·   Subir custa +1 por nível"
 			"basic":msg="Ataque normal  ·  %d dano"%(army[turn].power-2)
 			"spell":msg="%s  ·  %d dano"%[art_name(skill),power(army[turn],skill)]
@@ -1721,6 +1865,9 @@ func _draw():
 			acting=false
 		var p=screen(q)
 		var v=unit(q)
+		if v and locked and foe==v and art==6 and career.elemental and phase>=0.6 and hit_origin!=q:
+			var travel=smoothstep(0.6,0.95,phase)
+			p=screen(hit_origin).lerp(p,travel)-Vector2(0,sin(PI*travel)*30)
 		for item in fallen:
 			if item[0].p==q:defeat(item,p)
 		if v and v.decoy>=round_no and not (locked and v==u):
@@ -1796,6 +1943,7 @@ var delta_hp=0
 var landing
 var intercepted=[]
 var cast_origin
+var hit_origin
 
 const FIELD=Rect2i(-1,-1,9,9)
 
@@ -1842,7 +1990,7 @@ func elevation(q):
 	return levels(q)*22
 
 func visual_height(q):
-	if q in rising:return elevation(q)-22*(1-smoothstep(0.6,0.92,phase))
+	if q in rising:return elevation(q)-22*rising[q]*(1-smoothstep(0.6,0.92,phase))
 	return elevation(q)
 
 func screen(p):
@@ -1958,8 +2106,9 @@ func glow(p,r,c):
 func draw_action(u):
 	var a=screen(cast_origin if foe else u.p)
 	if submerged(cast_origin if foe else u.p):a.y+=16*world.zoom()
-	var b=screen(foe.p if foe else landing)
-	if submerged(foe.p if foe else landing):b.y+=16*world.zoom()
+	var end=landing if not foe else (hit_origin if career.elemental and art==6 else foe.p)
+	var b=screen(end)
+	if submerged(end):b.y+=16*world.zoom()
 	render_action(u,a,b,phase,art,normal,delta_hp,not foe,false)
 	if phase>=0.6:
 		for idx in intercepted:
@@ -2084,18 +2233,20 @@ func reach():
 	return range_at(army[turn].p,base_reach(),attack_id() in LAUNCH)
 
 func base_reach():
+	if career.elemental and attack_id() in [20,6]:return 4
 	if career.elemental and mode=="ultimate":return {4:3,6:3,16:4,28:2}.get(skill,4)
 	if mode=="ultimate":return {24:3,25:4,26:4,27:3,28:2,29:4,16:4,4:2,5:4,6:3,10:2,11:3,12:4}.get(skill,2)
 	return army[turn].reach
 
 func radius():
+	if career.elemental and attack_id() in [6,11]:return 0
 	if delayed():return 1
 	return 1 if (mode=="ultimate" and skill in [5,6,11,12,24,25,26,28]) or (mode=="enemy" and not normal and skill in [13,15]) else 0
 
 func power(u,id):
 	var base=STRENGTH[id]
 	if career.elemental and not u.red and id==3:return 4
-	if career.elemental and not u.red and id not in [6,20,3] and career.training[6]&4:base+=1
+	if career.elemental and not u.red:return base+int((u.lv-1)/4)
 	if u.red:return base+int((u.lv-1)/4)
 	var mastery=career.training[u.kind]
 	if (id==career.basic(u.kind) and mastery&1) or (id==career.special(u.kind) and mastery&2):base+=2
@@ -2107,7 +2258,7 @@ func calculate(v):
 	var values={}
 	for id in army.size():
 		var w=army[id]
-		if w.hp<=0 or w.red!=v.red or distance(w.p,v.p)>radius():continue
+		if w.hp<=0 or w.red!=v.red or not affected(v.p,w.p):continue
 		var change=amount if w==v else 3
 		if mode!="heal":
 			if delayed():
@@ -2136,10 +2287,10 @@ func terrain(q,p,v,cells):
 			elif near_object(q,true):tint=Color("63763aca")
 		if mode in AIM and q not in ROCK:
 			var ally=mode=="heal"
-			if distance(army[turn].p,q)<=reach() and (ally or field_cast() or q!=army[turn].p):
+			if in_reach(q) and (ally or field_cast() or q!=army[turn].p):
 				tint=Color("177d698a") if ally else Color("be371775")
 			if allowed(v):tint=Color("15ae86c8") if ally else Color("ab321ecc")
-			if aim_target(cursor) and distance(q,cursor)<=radius():
+			if aim_target(cursor) and affected(cursor,q):
 				tint=BLUE if ally else Color("dc772b")
 				tint.a=0.61+pulse*0.14
 	if mode in ["select","enemy"] and q in threat:tint=Color("e831437a")
@@ -2148,6 +2299,8 @@ func terrain(q,p,v,cells):
 		if q in zones:tint=Color("ee8052be") if q in threat else Color(0.04,0.68,0.92,0.54+0.1*pulse)
 		if q==cursor and (focus_map or dragging):tint=Color("ffb23cbb")
 	if tint.a>0:draw_colored_polygon(poly,tint)
+	if career.elemental and not locked and mode=="ultimate" and skill==11 and aim_target(cursor) and affected(cursor,q):
+		label(p.x-7,p.y+7,str(stair_cells(cursor).find(q)+1),21,PAPER)
 	if grid or tint.a>0:
 		for i in 4:
 			draw_line(poly[i],poly[(i+1)%4],Color("442d2650") if not tint.a else Color("ffe6a4ce"),1.6,true)
@@ -2214,7 +2367,7 @@ func forecast():
 	box(x,99,321,h,INK)
 	box(x,99,321,4,GOLD)
 	label(x+15,136,title,23,GOLD)
-	label(x+15,166,"Alcance %d   ·   %s"%[reach(),"Cruz de 5 casas" if radius() else "Alvo único"],18)
+	label(x+15,166,"Alcance %d   ·   %s"%[reach(),"Escada" if attack_id()==11 and career.elemental else ("Cruz de 5 casas" if radius() else "Alvo único")],18)
 	var y=201
 	if not v:label(x+15,y,"Fora de alcance",20,RED)
 	elif values.is_empty():label(x+15,y,"Terreno   ·   %d MP"%cost(skill),19,BLUE)

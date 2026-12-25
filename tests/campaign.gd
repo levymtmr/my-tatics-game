@@ -7,6 +7,7 @@ func run():
 	b.career=b.Career.new()
 	b.career.path="user://test-campaign.cfg"
 	b.career.activate_elemental()
+	b.career.profession=0
 	for m in 5:
 		b.career.mission=m
 		b.reset_battle()
@@ -54,8 +55,4 @@ func run():
 			b.finish(victim if b.allowed(victim) else null)
 		print(m+1," ",b.result," rodada ",b.round_no)
 		assert(b.result=="Vitória")
-		if b.result=="Vitória" and m<3:
-			for k in b.career.party:
-				b.career.student=k
-				b.career.learn([1,0,2][m])
 	quit()

@@ -6,6 +6,7 @@ func run():
 	root.add_child(b)
 	b.career=b.Career.new()
 	b.career.activate_elemental()
+	b.career.profession=0
 	b.career.path="user://test-maps-career.cfg"
 	var m=b.maker
 	m.path="user://test-editor.cfg"

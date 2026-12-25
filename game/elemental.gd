@@ -16,29 +16,18 @@ const PIVOT=[
 const BANDS=[[0,278,540,790,1046,1292,1536],[0,252,503,766,1014,1260,1536],[0,282,559,865,1261]]
 const CENTERS=[147,415,668,972,1170,1410,211,390,723,963,1204,1452,157,525,824,1044]
 const HORIZONTAL=[121,369,636,899]
-const IDS=[6,20,4,16,22,18,11,25,5,8,27,9,12,26,28,3]
-const NAMES=["Rasengan","Chidori","Kage Bunshin","Hiraishin","Corte de Vento","Bola de Fogo","Muralha de Terra","Onda de Água","Descarga","Redemoinho","Selo de Invocação","Lâminas de Metal","Gelo Ascendente","Erupção de Lava","Aura Elemental","Cura Elemental"]
+const IDS=[6,20,4,16,11,3]
+const NAMES=["Rasengan","Chidori","Kage Bunshin","Hiraishin","Muralha de Terra","Cura Elemental"]
 const WIDTH=[65,86,112,108,99,106,133,135,124,115,128]
 const INFO=[
-	"Avance com a esfera de chakra na palma. O impacto atinge o centro e as quatro casas vizinhas.",
-	"Ignora cobertura. Na água, +2 de dano e choque (movimento 1, dano recebido +1).",
-	"Duas cópias atacam pelos lados. Uma protege contra até 3 de dano direto nesta rodada.",
+	"Alcance 4. Empurra um rival até três casas. Para diante de outro ninja ou na borda.",
+	"Até quatro casas em linha reta. Paralisa o inimigo por um turno. Na água, causa +2 de dano e choque.",
+	"Escolha uma casa livre. O clone herda seus efeitos e técnicas, age no seu time e desaparece ao sofrer um golpe. Só uma cópia ativa.",
 	"Teleporte para uma casa livre ao lado do alvo. Confira o destino na projeção antes de atacar.",
-	"A lâmina atravessa o capim, apaga chamas e dissipa névoa.",
-	"Incendeia a casa seca por duas rodadas. As chamas tiram 2 PV ao fim da rodada.",
-	"Fere e prende. Eleva a cruz até 3 vezes. Cada nível custa +1 ao subir e dá +1 de alcance a lançamentos.",
-	"Apaga fogo e alaga a cruz por duas rodadas. Na água, alcance −1 e vulnerabilidade a raio e gelo.",
-	"Eletrifica a água na cruz. +2 de dano e choque (movimento 1, dano recebido +1).",
-	"Puxa o rival uma casa em sua direção quando há espaço e prende seus pés.",
-	"Invoca um duplo elemental que golpeia, atordoa e interrompe selos sem proteção.",
-	"Lâminas cortam um alvo e deixam névoa que dificulta disparos.",
-	"Deixa névoa em cruz. Congela água por duas rodadas, imobiliza e causa +2 em submersos.",
-	"Abre fissuras em cruz. Terreno seco queima por duas rodadas.",
-	"Uma explosão em cruz deixa o guerreiro em guarda.",
+	"Eleva três casas em linha até os níveis 1, 2 e 3. Fere e prende os inimigos nos degraus. Mire na base da escada.",
 	"Recupere 4 PV. Selecione sua própria casa quando estiver ferido."
 ]
-const STEPS=["Comprima o chakra|Avance com a esfera|Libere a rotação","Carregue a palma|Invista|Descarregue o raio","Faça o selo|Cerque o rival|Retorne à guarda","Marque o destino|Atravesse o selo|Ataque de perto","Gire os braços|Solte o corte|Atravesse a defesa","Reúna calor|Lance a chama|Queime o solo","Firme a base|Levante a muralha|Prenda o rival","Erga a água|Conduza a onda|Apague as chamas","Concentre a carga|Mire o centro|Eletrifique a cruz","Reúna o vento|Crie o vórtice|Puxe e imobilize","Abra o selo|Invoque o duplo|Atordoe o rival","Reúna fragmentos|Varra o alvo|Espalhe névoa","Congele a água|Erga o gelo|Cubra a cruz","Toque o solo|Abra a fissura|Queime a área","Concentre os elementos|Expanda a aura|Assuma a guarda","Reúna energia|Envolva o corpo|Restaure os PV"]
-
+const STEPS=["Comprima o chakra|Avance com a esfera|Empurre o alvo","Carregue a palma|Invista em linha reta|Paralise o alvo","Faça o selo|Crie uma cópia|Controle o clone","Marque o destino|Atravesse o selo|Ataque de perto","Firme a base|Erga os degraus|Prenda o rival","Reúna energia|Envolva o corpo|Restaure os PV"]
 
 static func region(i):
 	var col=i%4
@@ -153,22 +142,24 @@ static func action(c,u,a,b,t,id,basic,change,moving,preview):
 	if not basic and idx>=0:
 		match id:
 			4:
-				for j in 2:
-					var start=a+Vector2(80 if j==0 else -80,-5)
-					var end=b+Vector2(-62 if j==0 else 62,0)
-					var run=smoothstep(0.31+j*0.04,0.6,t)
-					var q=start.lerp(end,run)-Vector2(0,sin(run*PI)*(20+j*57))
-					if t>0.17 and t<0.69:sprite(c,q,4+int(t*24)%4 if run<0.82 else 10,h,j==1 if run>0.75 else flip,alt)
-					fx(c,2,start-Vector2(0,37),(t-0.09)/0.25,112)
-					fx(c,2,end-Vector2(0,37),(t-0.62)/0.28,112)
-				if t>0.82:sprite(c,a+Vector2(58,-7),3,h,false,alt)
+				fx(c,2,target,(t-0.17)/0.78,128)
+				if preview and t>0.5:sprite(c,b,0,h,flip,alt)
+			11:
+				var steps=[b,b+Vector2(74,0),b+Vector2(148,0)] if preview else c.stair_cells(c.foe.p).map(c.screen)
+				for j in steps.size():
+					var pos=steps[j]
+					if preview:
+						var rise=22*(j+1)*smoothstep(0.24+j*0.08,0.63+j*0.08,t)
+						c.box(pos.x-36,pos.y-rise,72,rise,Color("976342"))
+						pos.y-=rise
+					fx(c,6,pos-Vector2(0,37),(t-0.19-0.08*j)/0.62,96)
 			6,20:fx(c,idx,hand.lerp(target,smoothstep(0.53,0.60,t)),t/0.91,WIDTH[idx],d.angle())
 			16:pass
 			27:
 				var spot=b-d*68
 				if t>0.35 and t<0.79:sprite(c,spot,10 if t>0.49 else 9,h,flip,not alt)
 				fx(c,10,spot-Vector2(0,39),(t-0.10)/0.81,128)
-			11,5,8:fx(c,idx,target,(t-0.23)/0.77,WIDTH[idx])
+			5,8:fx(c,idx,target,(t-0.23)/0.77,WIDTH[idx])
 			22,18,25:fx(c,idx,hand.lerp(target,f),(t-0.21)/0.74,WIDTH[idx],d.angle() if id!=25 else 0.0,flip and id==25)
 			9:fx(c,12,hand.lerp(target,f),(t-0.18)/0.74,103,d.angle())
 			12:fx(c,13,target,(t-0.23)/0.77,134)

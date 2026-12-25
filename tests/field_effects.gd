@@ -35,10 +35,10 @@ func run():
 	b.open("ultimate")
 	hp=v.hp
 	await b.finish(v)
-	assert(v.hp<hp and b.walls.size()==5 and b.after_action)
-	assert(b.elevation(q)==22 and b.range_at(q,3)==4)
+	assert(v.hp<hp and b.walls.size()==3 and b.after_action)
+	assert(b.elevation(v.p)==22 and b.range_at(v.p,3)==4)
 	assert(b.cell_at(b.screen(q))==q)
-	assert(b.step_cost(q+Vector2i.DOWN,q)==2)
+	assert(b.step_cost(q,v.p)==2)
 	assert(b.step_cost(q,q+Vector2i.DOWN)==1)
 	v.root=0
 	b.reset_battle()

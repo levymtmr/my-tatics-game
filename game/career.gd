@@ -9,6 +9,17 @@ const BASIC=[0,1,2,7,8,9,17]
 const SPECIAL=[4,5,6,10,11,12,16]
 const SAVE="user://career.cfg"
 const ALIASES=["Ren","Sora","Kaori","Riku","Aki","Rei","Kira","Haru","Akane","Kai"]
+const CLASSES=["Duelista","Estrategista","Guardião"]
+const PATHS=[[20,6,3,16,4,11],[4,16,6,11,3,20],[11,3,20,4,6,16]]
+const UNLOCK=[1,1,1,2,3,4]
+var profession=-1
+
+func path_ids():
+	return PATHS[maxi(0,profession)]
+
+func unlocked():
+	return path_ids().slice(0,mini(6,level(6)+2))
+
 var elemental=false
 var outfit=0
 func activate_elemental():
@@ -49,7 +60,7 @@ var path=SAVE
 func load_data():
 	var cfg=ConfigFile.new()
 	if cfg.load(path)!=OK:return
-	for key in ["focus","scrolls","copied","practice","duels","style","custom_name","outfit"]:set(key,cfg.get_value("jade",key,get(key)))
+	for key in ["focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession"]:set(key,cfg.get_value("jade",key,get(key)))
 	if style.size()==7:style.append_array([style[1],style[3],4,5,0])
 	party=cfg.get_value("jade","party",party)
 	formations=cfg.get_value("jade","formations",{})
@@ -63,7 +74,7 @@ func load_data():
 
 func save():
 	var cfg=ConfigFile.new()
-	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name","outfit"]:
+	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession"]:
 		if key!="party" or party.size()==3 or elemental:cfg.set_value("jade",key,get(key))
 	return cfg.save(path)==OK
 
