@@ -18,6 +18,8 @@ func run():
 	b.open("home")
 	b.choice=4
 	b.choose()
+	assert(b.mode=="arenas")
+	b.choose()
 	assert(b.solo==6 and b.army.size()==2)
 	b.open("studio")
 	b.choice=1

@@ -20,6 +20,7 @@ func run():
 		assert(b.choice==0)
 	b.open("home")
 	key(b,JOY_BUTTON_DPAD_UP)
+	key(b,JOY_BUTTON_DPAD_UP)
 	key(b,JOY_BUTTON_A)
 	assert(b.mode=="book" and b.options().size()==31)
 	key(b,JOY_BUTTON_B)

@@ -7,11 +7,12 @@ var compact=false
 const CORNERS=[Vector2(-1,1),Vector2(-1,-1),Vector2(1,-1),Vector2(1,1)]
 
 func zoom():
+	if canvas and canvas.mode=="maker":return 0.68
 	return 0.76 if compact else 1.0
 
 func project(q,z=0.0):
 	var d=(Vector2(q)-Vector2(3,3)).rotated(yaw)
-	return Vector2(680,302 if compact else 382)+Vector2((d.x-d.y)*72,(d.x+d.y)*31-z)*zoom()
+	return Vector2(680,324 if canvas.mode=="maker" else (302 if compact else 382))+Vector2((d.x-d.y)*72,(d.x+d.y)*31-z)*zoom()
 
 func ring(center,r,z):
 	var points=PackedVector2Array()
@@ -36,13 +37,17 @@ func ground(q,height,drop):
 			var j=(i+1)%4
 			if top[i].x<=top[j].x:continue
 			var neighbor=q+Vector2i((CORNERS[i]+CORNERS[j])*0.5)
-			if neighbor in canvas.diamonds and canvas.elevation(neighbor)>=height:continue
+			var base=canvas.visual_height(neighbor) if neighbor in canvas.diamonds else 0
+			if base>=height:continue
+			bottom[i]=top[i]+Vector2(0,(height-base)*zoom())
+			bottom[j]=top[j]+Vector2(0,(height-base)*zoom())
 			# Sample the rocky half of the sheet. Shared top and bottom
 			# vertices keep the grass lip attached as the camera rotates.
 			var left=0.505+0.105*posmod(q.x+2*q.y+i,2)
 			var right=left+0.37
 			var y=0.006+0.5*(m%2)
-			var coords=PackedVector2Array([Vector2(right,y+0.21),Vector2(left,y+0.21),Vector2(left,y),Vector2(right,y)])
+			var end_y=y+minf(0.48,0.21+(height-base-22)*0.005)
+			var coords=PackedVector2Array([Vector2(right,end_y),Vector2(left,end_y),Vector2(left,y),Vector2(right,y)])
 			var shade=Color.WHITE if top[i].y>top[j].y else Color("dcccb9")
 			if m in [1,4]:shade*=Color("bfbde1")
 			var shadow=Vector2(0,8*zoom())
@@ -141,7 +146,8 @@ func populate():
 	outskirts.clear()
 	var m=canvas.stage
 	if cached_stage!=m:bake(m)
-	extend_river(m)
+	if canvas.custom:river.clear()
+	else:extend_river(m)
 	for side in 4:
 		var normal=Vector2.RIGHT.rotated(side*PI/2)
 		var tangent=normal.orthogonal()

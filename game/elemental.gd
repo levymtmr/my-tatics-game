@@ -26,7 +26,7 @@ const INFO=[
 	"Teleporte para uma casa livre ao lado do alvo. Confira o destino na projeção antes de atacar.",
 	"A lâmina atravessa o capim, apaga chamas e dissipa névoa.",
 	"Incendeia a casa seca por duas rodadas. As chamas tiram 2 PV ao fim da rodada.",
-	"Fere e prende. Eleva a cruz uma vez por batalha. Subir custa +1 por nível. No alto, alcance +1.",
+	"Fere e prende. Eleva a cruz até 3 vezes. Cada nível custa +1 ao subir e dá +1 de alcance a lançamentos.",
 	"Apaga fogo e alaga a cruz por duas rodadas. Na água, alcance −1 e vulnerabilidade a raio e gelo.",
 	"Eletrifica a água na cruz. +2 de dano e choque (movimento 1, dano recebido +1).",
 	"Puxa o rival uma casa em sua direção quando há espaço e prende seus pés.",

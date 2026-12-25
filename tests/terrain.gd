@@ -15,7 +15,7 @@ func run():
 	assert(is_equal_approx(b.sound.clips["combate"].get_length(),60.0))
 	assert(not b.sound.battling)
 	var initial=[b.grid,b.sound.music,b.sound.effects]
-	assert(b.options().size()==7 and "Como jogar" not in b.options())
+	assert(b.options().size()==8 and "Como jogar" not in b.options())
 	b.tap(b.menu_rect(2).get_center())
 	assert(b.mode=="settings")
 	for i in 3:b.tap(b.menu_rect(i).get_center())

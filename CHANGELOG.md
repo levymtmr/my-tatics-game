@@ -1,5 +1,14 @@
 # Histórico de Brasas Táticas
 
+## 0.23.0
+
+- Abra Criador de campos para pintar um mapa de 9 × 9, escolher entre cinco temas, mudar alturas e posicionar o herói e até cinco inimigos. Toque novamente em um inimigo para trocar o tipo.
+- Guarde até três mapas no aparelho. Salvar grava o campo atual. Trocar de espaço, jogar ou sair pelo editor também salva as alterações. Desfazer reverte a última edição.
+- Jogar no editor inicia uma batalha de teste sem alterar a carreira. Use a pausa para voltar à edição.
+- Em Duelo solo, escolha um campo liberado da campanha ou um mapa salvo. O duelo usa a primeira posição inimiga e mantém a progressão individual.
+- A Muralha de Terra pode elevar cada casa três vezes além da altura inicial. Subir custa um ponto de movimento extra por nível. Cada nível dá uma casa extra de alcance aos lançamentos. Rasengan, Chidori e ataques normais mantêm o alcance base em terreno alto.
+- Os painéis de batalha ganharam contornos dourados, tons de madeira, marfim e vermelho. Os cartões dos jutsus mostram quais lançamentos recebem bônus de altura.
+
 ## 0.22.0
 
 - Mire jutsus elementais diretamente em casas vazias ou na sua própria casa para alterar o terreno. A prévia mostra o custo, o alcance, a área e o dano previsto nos adversários atingidos.
