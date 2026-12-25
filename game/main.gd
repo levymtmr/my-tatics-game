@@ -104,6 +104,8 @@ func mission_wave(m):
 	return [[0,1],[4,1,0],[3,2,4],[3,4,0],[5,3,4]][m] if career.elemental else Career.WAVES[m]
 
 func reset_battle():
+	after_action=false
+	for area in [walls,pools,ice,sparks,fallen,rising]:area.clear()
 	army.clear()
 	turn=0
 	round_no=1
@@ -289,32 +291,130 @@ func distance(a,b):
 	var d=(a-b).abs()
 	return d.x+d.y
 
-func moves():
-	var cells=[start]
-	var u=army[turn]
-	if u.root>=round_no:return cells
-	for step in (1 if u.tired>=round_no else 2):
-		for p in cells.duplicate():
+var after_action=false
+var rising=[]
+var walls={}
+var pools={}
+var ice={}
+var sparks={}
+var fallen=[]
+const LIGHTNING=[1,5,20,29]
+
+func submerged(q):
+	return (q in wet or q in pools) and q not in ice
+
+func range_at(q,base):
+	return maxi(1,base+int(q in high)-int(submerged(q)))
+
+func step_cost(p,q):
+	return 1+maxi(0,roundi((elevation(q)-elevation(p))/22.0))
+
+func reachable_from(origin,u):
+	var costs={origin:0}
+	var limit=1 if u.tired>=round_no else 2
+	if u.root>=round_no or origin in ice:return [origin]
+	for budget in limit:
+		for p in costs.keys():
+			if costs[p]!=budget or p in ice or p in sparks and p!=origin:continue
 			for d in DIR:
 				var q=p+d
-				if q in diamonds and q not in ROCK and not unit(q) and q not in cells:cells.append(q)
-	return cells
+				if q not in diamonds or q in ROCK or unit(q):continue
+				var price=budget+step_cost(p,q)
+				if price<=limit and price<costs.get(q,99):costs[q]=price
+	return costs.keys()
+
+func moves():
+	return reachable_from(start,army[turn])
+
+func vulnerable(id,q):
+	return submerged(q) and (id in LIGHTNING or id==12)
+
+func affect_ground(id,center,r,red):
+	for q in depth_order:
+		if distance(q,center)>r:continue
+		var w=unit(q)
+		var duration=round_no+1
+		if id==11:
+			if q not in walls:
+				walls[q]=elevation(q)+22
+				if locked and foe:rising.append(q)
+				if q not in high:high.append(q)
+			wet.erase(q)
+			pools.erase(q)
+			ice.erase(q)
+			sparks.erase(q)
+			fire.erase(q)
+			mud.erase(q)
+		elif id in [0,18,26]:
+			if q in ice or submerged(q):
+				ice.erase(q)
+				pools.erase(q)
+				sparks.erase(q)
+				mist[q]=round_no
+			else:fire[q]=duration
+		elif id in [19,25]:
+			fire.erase(q)
+			if q not in wet:pools[q]=duration
+		elif id==12:
+			fire.erase(q)
+			mist[q]=duration
+			if submerged(q) or q in ice:
+				sparks.erase(q)
+				ice[q]=duration
+				if w and w.red!=red:w.root=maxi(w.root,round_no+int(red))
+		elif id in LIGHTNING and submerged(q):
+			sparks[q]=duration
+			if w and w.red!=red:shock(w)
+		elif id in [8,22]:
+			mist.erase(q)
+			fire.erase(q)
+		elif id==9:mist[q]=duration
+	if id==11:camera_step(world.yaw)
+
+func shock(w):
+	w.mark=round_no+1
+	w.tired=round_no+1
+
+func health(w,delta):
+	var before=w.hp
+	w.hp=clampi(w.hp+delta,0,w.max)
+	if before>0 and w.hp==0:
+		seals.erase(army.find(w))
+		if w.red:fallen.append([w,clock])
+
+func defeat(item,p):
+	var t=clampf((clock-item[1])/0.8,0,1)
+	var fall=smoothstep(0.06,0.62,t)
+	var fade=1.0-smoothstep(0.48,0.96,t)
+	var sign_x=1 if item[0].look.x<=0 else -1
+	var pivot=p+Vector2(sign_x*14*fall,-sin(t*PI)*10)
+	if fade>0:
+		draw_set_transform(pivot,sign_x*fall*1.48,Vector2.ONE*world.zoom()*(0.4+0.6*fade))
+		ninja(item[0],Rect2(-47,-86,94,94),2 if t<0.24 else 3)
+		draw_set_transform(Vector2.ZERO)
+	if t>0.31:
+		var f=(t-0.31)/0.69
+		Hero.fx(self,2,p-Vector2(0,19),f,119*world.zoom())
+		for i in 10:
+			var pos=p+Vector2(cos(i*4)*52*f,-(25+i*6)*f)
+			draw_circle(pos,3*(1-f),Color(GOLD,1-f))
 
 func target(v):
 	var u=army[turn]
-	return v!=null and distance(u.p,v.p)<=u.reach and (v.red!=u.red or (u.kind==2 and v.hp<v.max))
+	return v!=null and distance(u.p,v.p)<=range_at(u.p,u.reach) and (v.red!=u.red or (u.kind==2 and v.hp<v.max))
 
 func pursuit(origin,enemy,reach):
 	var queue=[origin]
 	var costs={origin:0}
 	while not queue.is_empty():
+		queue.sort_custom(func(a,b):return costs[a]<costs[b])
 		var p=queue.pop_front()
-		if distance(p,enemy)<=reach:return costs[p]
+		if distance(p,enemy)<=range_at(p,reach):return costs[p]
 		for d in DIR:
 			var q=p+d
-			if q in diamonds and q not in ROCK and q not in costs and (q==start or not unit(q)):
+			if q in diamonds and q not in ROCK and costs[p]+step_cost(p,q)<costs.get(q,999) and (q==start or not unit(q)):
 				queue.append(q)
-				costs[q]=costs[p]+1
+				costs[q]=costs[p]+step_cost(p,q)
 	return 100
 
 var seals={}
@@ -413,9 +513,9 @@ func release_seals(red):
 		for w in army:
 			if w.hp<=0 or w.red==red or distance(w.p,cast.at)>1:continue
 			var amount=cast.damage if w.p==cast.at else 4
-			if cast.kind in [5,29] and w.p in wet:amount+=2
-			w.hp=maxi(0,w.hp-amount)
-			if w.hp==0:seals.erase(army.find(w))
+			if vulnerable(cast.kind,w.p):amount+=2
+			health(w,-amount)
+		affect_ground(cast.kind,cast.at,1,red)
 		sound.play("impacto")
 		bursts.append([cast.at,clock,cast.kind,caster])
 		notify_event("%s · %s atingiu a área"%[caster.title,art_name(cast.kind)])
@@ -428,13 +528,15 @@ func describe_hit(u,v,values):
 	if aspect(u,v)>0:notes.append(["","Flanco +1","Costas +2"][aspect(u,v)])
 	if v.mark>=round_no:notes.append("Marca +1")
 	if v.exposed>=round_no:notes.append("Exposto +2")
-	if id in [1,5,20,29] and v.p in wet:notes.append("Raio +2")
+	if vulnerable(id,v.p):notes.append("Gelo +2 · imobiliza" if id==12 else "Raio +2 · choque")
+	if id==11:notes.append("Eleva a cruz")
+	if id==25:notes.append("Alaga a cruz")
 	if collision(u,v):notes.append("Impacto +2 · atordoa")
 	elif push_target(u,v)!=v.p and v.hp+values[army.find(v)]>0:notes.append("Puxa" if id==8 else "Empurra")
 	if counter(u,v,values[army.find(v)]):notes.append("Revide −2 PV")
 	if army.find(v) in seals and breaks_cast(u,v):
 		notes.append("Guarda protege selos" if protector(v) else "Interrompe")
-	if id==0 and v.p not in wet:notes.append("Fogo −2/rodada")
+	if id==0 and not submerged(v.p) and v.p not in ice:notes.append("Fogo −2/rodada")
 	if id==2 and not u.red and v.hp+values[army.find(v)]>0:notes.append("Posse · corpo exposto")
 	if id in [8,11]:notes.append("Prisão")
 	if id in [9,12]:notes.append("Névoa")
@@ -443,7 +545,7 @@ func describe_hit(u,v,values):
 	if id==1 and not u.red:notes.append("Marca")
 	if id==4:notes.append("Clone · proteção 3")
 	if id==16:notes.append("Salto ao selo")
-	if id in [18,26] and v.p not in wet:notes.append("Chamas")
+	if id in [18,26] and not submerged(v.p) and v.p not in ice:notes.append("Chamas")
 	if id in [19,21,24]:notes.append("Prisão")
 	if id in [20,22]:notes.append("Ignora cobertura")
 	if id==23:notes.append("Drena até 4 MP")
@@ -469,14 +571,12 @@ func impact(u,v):
 	var blink=blink_cell(u,v) if art==16 else u.p
 	var slam=collision(u,v)
 	var msg=describe_hit(u,v,hits)
+	if not normal:affect_ground(art,v.p,radius(),u.red)
 	for id in hits:
 		var w=army[id]
-		w.hp+=hits[id]
+		health(w,hits[id])
 		if w.red==u.red:continue
 		w.decoy=0
-		if not normal and art in [0,18,26] and w.p not in wet:fire[w.p]=round_no+1
-		if not normal and art==25:fire.erase(w.p)
-		if not normal and art in [9,12]:mist[w.p]=round_no+1
 		if w.hp<=0:
 			seals.erase(id)
 			continue
@@ -523,7 +623,7 @@ func impact(u,v):
 		u.look=heading(v.p-u.p)
 	if not normal and art==10:u.tired=round_no+1
 	if retaliate:
-		u.hp=maxi(0,u.hp-2)
+		health(u,-2)
 		v.guard=false
 	if msg!="" and not (clock<until and ("Selos quebrados" in notice or "protegeu" in notice or "observou" in notice)):notify_event(msg)
 
@@ -543,6 +643,7 @@ func check_result(extra=false):
 	return true
 
 func advance_turn():
+	after_action=false
 	if check_result():return
 	spent.append(turn)
 	var u=army[turn]
@@ -558,8 +659,7 @@ func advance_turn():
 	release_seals(false)
 	for w in army:
 		if w.hp>0 and w.p in fire:
-			w.hp=maxi(0,w.hp-2)
-			if w.hp==0:seals.erase(army.find(w))
+			health(w,-2)
 	if solo<0 and stage==3:
 		var holder=unit(ALTAR)
 		control=control+1 if holder and not holder.red else 0
@@ -568,7 +668,7 @@ func advance_turn():
 	round_no+=1
 	if career.elemental:
 		army[0].mp=mini(army[0].maxmp,army[0].mp+3)
-	for area in [fire,mist]:
+	for area in [fire,mist,pools,ice,sparks]:
 		for q in area.keys():
 			if area[q]<round_no:area.erase(q)
 	for i in army.size():
@@ -579,7 +679,9 @@ func advance_turn():
 	begin()
 
 func begin():
+	after_action=false
 	var u=army[turn]
+	if u.p in sparks:shock(u)
 	start=u.p
 	cursor=start
 	queue_redraw()
@@ -596,8 +698,8 @@ func begin():
 			u.mind=-1
 			if owner.hp>0:
 				for ally in army:
-					if ally.red and ally!=u and ally.hp>0 and distance(ally.p,u.p)<=u.reach:
-						ally.hp=maxi(0,ally.hp-u.power)
+					if ally.red and ally!=u and ally.hp>0 and distance(ally.p,u.p)<=range_at(u.p,u.reach):
+						health(ally,-u.power)
 						interrupt(army.find(ally))
 						notify_event(u.title+" atacou "+ally.title+" sob posse")
 						break
@@ -611,7 +713,7 @@ func begin():
 				if v.red or v.hp<=0:continue
 				var score=pursuit(p,v.p,u.reach)*100+v.hp+distance(p,start)
 				if army.find(v) in seals and distance(p,v.p)==1:score-=50
-				if p in fire or danger(p):score+=30
+				if p in fire or p in sparks or danger(p):score+=30
 				if v.p in mist and distance(p,v.p)>1:score+=60
 				if score<best:
 					best=score
@@ -628,6 +730,11 @@ func begin():
 
 func finish(v=null):
 	var u=army[turn]
+	if after_action:
+		if not v:advance_turn()
+		return
+	if u.p in sparks:shock(u)
+	var can_move=v!=null and not u.red and u.p==start
 	normal=mode=="basic" or (u.red and u.mp<4)
 	if u.red:skill=ENEMY_SKILLS[u.kind]
 	if v and not normal and u.mp<cost(skill):return
@@ -671,6 +778,13 @@ func finish(v=null):
 		locked=false
 		foe=null
 		logline="%s  →  %s  %+d" % [u.title,v.title,amount]
+	if can_move and u.hp>0 and army.any(func(w):return w.red and w.hp>0):
+		start=u.p
+		cursor=start
+		if moves().size()>1:
+			after_action=true
+			open("move")
+			return
 	advance_turn()
 
 func check_update():
@@ -698,13 +812,14 @@ const BACK=Rect2(1110,628,194,71)
 
 func _process(dt):
 	clock+=dt
+	while fallen and clock-fallen[0][1]>=0.8:fallen.pop_front()
 	if mode=="book" and not demo_pause:
 		var before=demo_time
 		demo_time=fmod(demo_time+dt*(0.5 if demo_slow else 1.0),Book.LOOP)
 		if before<0.32*Book.LENGTH and demo_time>=0.32*Book.LENGTH:sound.play(sound.CAST[Hero.IDS[choice] if career.elemental else choice])
 		if before<0.6*Book.LENGTH and demo_time>=0.6*Book.LENGTH:sound.play("cura" if (Hero.IDS[choice] if career.elemental else choice)==3 else "impacto")
 	if not career.elemental:avatar.configure(self,draft if mode=="studio" else career.style)
-	if (career.elemental and mode in ["home","end"]) or (not locked and mode not in ["home","pause","end"]):queue_redraw()
+	if mode=="end" or (career.elemental and mode=="home") or (not locked and mode not in ["home","pause","end"]):queue_redraw()
 
 func open(page):
 	if page=="book":
@@ -763,6 +878,10 @@ func allowed(v):
 	return v.red
 
 func back():
+	if mode=="end" and fallen:return
+	if after_action and mode=="move":
+		advance_turn()
+		return
 	if mode=="deploy":
 		deploy_command(5)
 		return
@@ -906,14 +1025,16 @@ func confirm():
 		elif cursor in mist:hint="Névoa · bloqueia disparos sem sensor"
 		elif cursor in springs:hint="Fonte · +3 MP ao agir aqui ou ao lado"
 		elif cursor in grass:hint="Capim · cobertura aqui ou ao lado"
-		elif cursor in wet:hint="Água · +2 de dano elétrico"
+		elif cursor in ice:hint="Gelo · impede movimento"
+		elif submerged(cursor):hint="Água · alcance −1 · gelo e raio +2"
 		elif cursor in mud:hint="Lama · empurrão causa impacto e atordoa"
-		elif cursor in high:hint="Mirante · +1 dano à distância contra alvos abaixo"
+		elif cursor in high:hint="Altura · alcance +1 · dano +1 à distância contra alvos abaixo"
 		else:hint=""
 	elif mode=="move":
 		if cursor in moves():
 			await jump(cursor)
-			open("actions")
+			if after_action:advance_turn()
+			else:open("actions")
 	elif mode in AIM and allowed(v):
 		if armed and marked==cursor:finish(v)
 		else:
@@ -958,6 +1079,7 @@ func tap(p):
 		confirm()
 
 func _input(e):
+	if mode=="end" and fallen:return
 	if entry:
 		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
 			if not entry.get_rect().has_point(e.position):close_name(ACCEPT_NAME.has_point(e.position))
@@ -995,7 +1117,7 @@ func _input(e):
 		deploy_command(cmd)
 		return
 	if cmd==5 or (cmd==7 and mode=="select"):back()
-	elif cmd==6 and mode=="actions":finish()
+	elif cmd==6 and (mode=="actions" or after_action):finish()
 	elif mode in MENUS:
 		if career.elemental and mode=="studio" and cmd in [0,1]:
 			if choice==1:choose()
@@ -1087,6 +1209,7 @@ func panel():
 		draw_home()
 		return
 	elif mode=="end":
+		if fallen:return
 		if result=="Derrota" and career.elemental:
 			var elapsed=clock-fell_at
 			Hero.sprite(self,screen(army[0].p),14 if elapsed<0.42 else 15,Hero.HEIGHT,false,career.outfit==1)
@@ -1124,7 +1247,8 @@ func water_tile(q,p,poly):
 	draw_polygon(poly,[Color.WHITE],uv,BANKS)
 	for i in 4:
 		var edge=world.CORNERS[i]+world.CORNERS[(i+1)%4]
-		if q+Vector2i(edge*0.5) in world.river:continue
+		var next=q+Vector2i(edge*0.5)
+		if next in pools or next in wet or (next not in diamonds and next in world.river):continue
 		var a=poly[i]
 		var b=poly[(i+1)%4]
 		var shore=PackedVector2Array()
@@ -1138,8 +1262,20 @@ func water_tile(q,p,poly):
 
 func surface(q,p):
 	if q in ROCK:return
-	if q in wet:
+	if q in ice:
 		water_tile(q,p,diamonds[q])
+		var uv=PackedVector2Array()
+		for corner in world.CORNERS:
+			uv.append(world.tile_uv(q,corner*0.5,2,posmod(hash(q),4)))
+		draw_polygon(diamonds[q],[Color(0.52,1.05,1.9,0.76)],uv,world.TILES)
+		draw_colored_polygon(diamonds[q],Color("96e4ff55"))
+		for i in 4:
+			var corner=diamonds[q][i]
+			var joint=corner.lerp(p,0.43)+Vector2(sin(i+q.x)*5,cos(i+q.y)*4)
+			draw_polyline([corner,joint,corner.lerp(p,0.78)],Color("e0fbff99"),1.3,true)
+	elif submerged(q):
+		water_tile(q,p,diamonds[q])
+		if q in sparks:Hero.fx(self,8,p-Vector2(0,37),0.35+0.22*sin(clock*9),80)
 	elif q in mud:
 		patch(1,q,p,132,97)
 	if q in grass and q not in fire:
@@ -1153,7 +1289,9 @@ func surface(q,p):
 			var t=fmod(clock*0.63+i*0.37,1.0)
 			var ember=Vector2(sin(i*39+q.y)*35+4*sin(t*6),cos(i*11)*6-t*20)
 			draw_circle(p+ember*world.zoom(),(1.9-t)*world.zoom(),Color("ff7827",sin(PI*t)))
-	if q in mist and career.elemental:
+	if q in mist and q in ice:
+		draw_arc(p,19+sin(clock*3)*3,0,PI,24,Color("e0ffffaa"),2,true)
+	elif q in mist and career.elemental:
 		Hero.fx(self,2,p,0.68+0.11*sin(clock*3+q.y),72)
 	elif q in mist:
 		for i in 5:draw_circle(p+Vector2(i*13-26,sin(i+clock)*7),20,Color("cde2f681"))
@@ -1178,6 +1316,9 @@ func status_icon(v,p):
 	if v.root>=round_no:state="Preso"
 	if v.mind>=0:state="Posse"
 	if v.exposed>=round_no:state="Exposto"
+	if submerged(v.p) and state=="":state="Submerso"
+	if v.p in sparks or (v.tired>=round_no and v.mark>=round_no):state="Choque"
+	if v.p in ice:state="Congelado"
 	if v.stun:state="Atordoado"
 	if army.find(v) in seals:state="Selos"
 	if state!="":
@@ -1240,13 +1381,13 @@ func hud():
 		forecast()
 		return
 	if mode in MENUS:panel()
-	else:button(BACK,"Pausa" if mode=="select" else "Voltar",false)
+	else:button(BACK,"Pausa" if mode=="select" else ("Encerrar" if after_action else "Voltar"),false)
 	if not saved:label(955,65,"Falha ao salvar",22,RED)
 	var msg=hint
 	if msg=="":
 		match mode:
 			"select":msg="Selecione o herói"
-			"move":msg="Fonte +3 MP   ·   Capim −1 dano à distância"
+			"move":msg=("Mova ou encerre o turno" if after_action else "Mover") + "   ·   Subir custa +1 por nível"
 			"basic":msg="Ataque normal  ·  %d dano"%(army[turn].power-2)
 			"spell":msg="%s  ·  %d dano"%[art_name(skill),power(army[turn],skill)]
 			"heal":msg="Cura  ·  +4 PV"
@@ -1329,7 +1470,8 @@ func _draw():
 	var cells=moves() if mode=="move" else []
 	world.landscape()
 	weather()
-	for q in high:world.ground(q,elevation(q),22)
+	for q in depth_order:
+		if q in high:world.ground(q,visual_height(q),visual_height(q))
 	var edge=world.outskirts.size()-1
 	for q in depth_order:
 		surface(q,screen(q))
@@ -1351,6 +1493,8 @@ func _draw():
 			acting=false
 		var p=screen(q)
 		var v=unit(q)
+		for item in fallen:
+			if item[0].p==q:defeat(item,p)
 		if v and v.decoy>=round_no and not (locked and v==u):
 			var guard=p+Vector2(58,-44)*world.zoom()
 			if locked and army.find(v) in intercepted:
@@ -1369,7 +1513,13 @@ func _draw():
 			var breath=sin(clock*3+army.find(v))*1.6
 			var side=Hero.HEIGHT/0.83 if career.elemental and not v.red else 98.0
 			var size=Vector2(side,side+breath)*world.zoom()
-			ninja(v,Rect2(p+Vector2(kick,0)-size*Vector2(0.5,0.91),size))
+			var sink=18*world.zoom() if submerged(q) else 0.0
+			ninja(v,Rect2(p+Vector2(kick,sink)-size*Vector2(0.5,0.91),size))
+			if sink:
+				draw_set_transform(p,0,Vector2(1,0.38)*world.zoom())
+				draw_circle(Vector2(0,19),34,Color("176788dc"))
+				draw_arc(Vector2.ZERO,33+2*sin(clock*4),0,PI,32,Color("c2ffff"),3,true)
+				draw_set_transform(Vector2.ZERO)
 			if mode=="select" and not v.red and army.find(v) not in spent:
 				var tip=p+Vector2(0,-side*0.84-10+breath)*world.zoom()
 				draw_colored_polygon([tip,tip+Vector2(-8,-10),tip+Vector2(8,-10)],BLUE)
@@ -1461,10 +1611,14 @@ var rotating=false
 const CAM=[Rect2(20,161,94,72),Rect2(1246,161,94,72)]
 
 func elevation(q):
-	return 22 if q in high else 0
+	return walls.get(q,22 if q in high else 0)
+
+func visual_height(q):
+	if q in rising:return elevation(q)-22*(1-smoothstep(0.6,0.92,phase))
+	return elevation(q)
 
 func screen(p):
-	return world.project(p,elevation(p))
+	return world.project(p,visual_height(p))
 
 func cell_at(p):
 	for i in range(depth_order.size()-1,-1,-1):
@@ -1536,6 +1690,8 @@ func weather():
 
 func frame(t):
 	phase=t
+	for q in rising:diamonds[q]=world.ring(Vector2(q),0.5,visual_height(q))
+	if t>=0.92:rising.clear()
 	queue_redraw()
 
 func animate(a,b,seconds):
@@ -1553,7 +1709,7 @@ func jump(dest):
 	if distance(u.p,dest)==2:
 		for d in DIR:
 			var mid=u.p+d
-			if mid in diamonds and distance(mid,dest)==1 and mid not in ROCK and not unit(mid):
+			if mid in diamonds and distance(mid,dest)==1 and mid not in ROCK and not unit(mid) and (dest==start or (mid not in ice and mid not in sparks and step_cost(u.p,mid)+step_cost(mid,dest)<=2)):
 				path.push_front(mid)
 				break
 	for cell in path:
@@ -1573,7 +1729,9 @@ func glow(p,r,c):
 
 func draw_action(u):
 	var a=screen(cast_origin if foe else u.p)
+	if submerged(cast_origin if foe else u.p):a.y+=16*world.zoom()
 	var b=screen(foe.p if foe else landing)
+	if submerged(foe.p if foe else landing):b.y+=16*world.zoom()
 	render_action(u,a,b,phase,art,normal,delta_hp,not foe,false)
 	if phase>=0.6:
 		for idx in intercepted:
@@ -1695,6 +1853,9 @@ var marked=Vector2i.ZERO
 var hits={}
 
 func reach():
+	return range_at(army[turn].p,base_reach())
+
+func base_reach():
 	if career.elemental and mode=="ultimate":return {4:3,6:3,16:4,28:2}.get(skill,4)
 	if mode=="ultimate":return {24:3,25:4,26:4,27:3,28:2,29:4,16:4,4:2,5:4,6:3,10:2,11:3,12:4}.get(skill,2)
 	return army[turn].reach
@@ -1728,8 +1889,8 @@ func calculate(v):
 				if w.mark>=round_no:change+=1
 				if w.exposed>=round_no:change+=2
 				if w==v and collision(u,v):change+=2
-			if attack_id() in [1,5,20,29] and w.p in wet:change+=2
-			if not delayed() and u.p in high and w.p not in high and distance(u.p,w.p)>1:change+=1
+			if vulnerable(attack_id(),w.p):change+=2
+			if not delayed() and elevation(u.p)>elevation(w.p) and distance(u.p,w.p)>1:change+=1
 			if not delayed() and distance(u.p,w.p)>1 and attack_id() not in [20,22] and near_object(w.p,true):change=maxi(1,change-1)
 			if not delayed() and w.decoy>=round_no:change=maxi(0,change-3)
 			change=-change
@@ -1768,7 +1929,9 @@ func terrain(q,p,v,cells):
 		draw_arc(Vector2.ZERO,46,0,TAU,44,GOLD if q==cursor else Color.WHITE,5+pulse,true)
 		draw_set_transform(Vector2.ZERO)
 	if mode=="move" and not locked and q in cells and not v:
-		if q in high:label(p.x-28,p.y+7,"ATQ +1",17,GOLD)
+		if q in high and submerged(q):label(p.x-28,p.y+7,"ALC ±0",17,BLUE)
+		elif q in high:label(p.x-28,p.y+7,"ALC +1",17,GOLD)
+		elif submerged(q):label(p.x-28,p.y+7,"ALC −1",17,BLUE)
 		elif near_object(q,false):label(p.x-24,p.y+7,"+3 MP",17,Color.WHITE)
 		elif near_object(q,true):label(p.x-23,p.y+7,"Def +1",17,Color.WHITE)
 
@@ -2082,7 +2245,7 @@ func inspect_at(q):
 	elif selected>=0:place(selected,q)
 	elif scout:deploy_option(10 if scout.kind==6 else scout.kind)
 	elif q in ROCK:hint=prop_hint(q)
-	elif q in high:hint="Mirante · +1 dano à distância contra alvos abaixo"
+	elif q in high:hint="Altura · alcance +1 · dano +1 à distância contra alvos abaixo"
 	elif q in zones and career.elemental:place(6,q)
 	elif q in zones:
 		for k in ([6] if career.elemental else range(7)):
@@ -2198,7 +2361,7 @@ func deploy_hud():
 		box(940,17,393,125,INK)
 		label(959,48,"%s   ·   %d PV   %d MP"%[scout.title,scout.hp,scout.mp],21,RED)
 		label(959,82,ARTS[ENEMY_SKILLS[scout.kind]],21)
-		label(959,117,"Movimento 2   ·   Alcance %d"%scout.reach,19,GOLD)
+		label(959,117,"Movimento 2   ·   Alcance %d"%range_at(scout.p,scout.reach),19,GOLD)
 	elif selected>=0:
 		var a=career.fighter(selected)
 		box(940,17,393,125,INK)
@@ -2239,16 +2402,11 @@ func move_cursor(cmd):
 func show_threat(q,enemy):
 	threat.clear()
 	if enemy.stun:return
-	var reachable=[q]
-	for step in (0 if enemy.root>=round_no else 2):
-		for origin in reachable.duplicate():
-			for d in DIR:
-				var next=origin+d
-				if next in diamonds and next not in ROCK and not unit(next) and next not in reachable:reachable.append(next)
+	var reachable=reachable_from(q,enemy)
 	for cell in depth_order:
 		if cell in ROCK:continue
 		for origin in reachable:
 			if cell in mist and enemy.kind!=4 and distance(cell,origin)>1:continue
-			if distance(cell,origin)<=enemy.reach:
+			if distance(cell,origin)<=range_at(origin,enemy.reach):
 				threat.append(cell)
 				break

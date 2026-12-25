@@ -51,6 +51,7 @@ func run():
 	assert(b.allowed(victim))
 	await b.finish(victim)
 	assert(u.p==dest and b.unit(dest)==u and b.distance(dest,victim.p)==1)
+	if b.after_action:b.back()
 	b.turn=c.party.find(6)
 	b.begin()
 	b.skill=17

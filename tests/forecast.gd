@@ -8,7 +8,8 @@ func run():
 		b.career=b.Career.new()
 		b.reset_battle()
 		b.turn=k
-		b.army[k].p=Vector2i(3,3)
+		b.army[k].p=Vector2i(4,3)
+		b.springs.clear()
 		b.army[4].p=Vector2i(5,4)
 		var ally=b.army[(k+1)%3]
 		ally.p=Vector2i(5,2)

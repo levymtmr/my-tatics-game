@@ -33,7 +33,7 @@ func run():
 		b.reset_battle()
 		var caster=b.army[0]
 		var v=b.army[3]
-		caster.p=Vector2i(3,3)
+		caster.p=Vector2i(4,3)
 		b.begin()
 		b.skill=id
 		b.aim("spell" if basic else "ultimate")

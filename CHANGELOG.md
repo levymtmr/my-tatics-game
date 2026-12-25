@@ -1,5 +1,14 @@
 # Histórico de Brasas Táticas
 
+## 0.21.0
+
+- Você pode andar antes ou depois de atacar, curar ou lançar um jutsu. Se ainda puder andar, escolha o destino ou use Encerrar, B ou X para ficar na casa atual.
+- Adversários derrotados caem e desaparecem em fumaça e faíscas. A vitória aguarda a última queda.
+- A Muralha de Terra causa dano, prende adversários e ergue o centro e os quatro vizinhos até o fim da batalha. Cada casa só sobe uma vez por essa técnica.
+- Subir um nível custa um ponto extra de movimento para os dois lados. Do alto, ataques e jutsus alcançam uma casa a mais. Descer tem custo normal.
+- Submersos perdem uma casa de alcance, com mínimo de uma, e recebem 2 de dano extra de gelo ou eletricidade.
+- A onda apaga fogo e alaga a área. Gelo congela a água e impede movimento. Choque reduz o movimento a uma casa e aumenta em 1 o dano recebido. Fogo derrete gelo e cria vapor na água. Vento dispersa névoa e apaga chamas.
+
 ## 0.20.0
 
 - Os cinco campos de batalha agora são montados peça por peça, incluindo as áreas visíveis além do alcance dos ninjas.

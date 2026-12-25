@@ -36,7 +36,9 @@ func run():
 	for i in 16:
 		b.reset_battle()
 		var hero=b.army[0]
-		hero.p=Vector2i(3,3)
+		hero.p=Vector2i(3,4)
+		b.springs.clear()
+		b.army[1].p=Vector2i(5,4)
 		hero.hp-=5
 		b.begin()
 		b.open("skills")
@@ -49,7 +51,7 @@ func run():
 		b.army[1].stun=true
 		await b.finish(target)
 		assert(target.hp==after and hero.mp==hero.maxmp-b.PRICE[id])
-		if id==8:assert(target.p==Vector2i(4,3))
+		if id==8:assert(target.p==Vector2i(4,4))
 		if id==16:assert(b.distance(hero.p,target.p)==1)
 		if id==4:assert(hero.decoy==1)
 		while b.mode=="enemy":await process_frame
