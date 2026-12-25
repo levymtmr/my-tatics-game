@@ -1,4 +1,12 @@
-# Histórico de Brasas Táticas
+# Histórico de Tatical Ninjas
+
+## 0.25.0
+
+- Escolha o Clã do Fogo, da Água, da Terra ou do Vento e uma técnica inicial entre Chidori, Rasengan e Kage Bunshin. O painel mostra seus atributos e a ordem de aprendizado até o nível 4.
+- Fogo recebe bônus de dano nos jutsus ofensivos e tem menos PV e defesa física. Água tem a maior reserva de MP, alto ataque mágico e cura 6 PV.
+- Terra tem os maiores ataque e defesa físicos e menor ataque mágico. Vento anda uma casa e ganha um turno extra nas rodadas pares. Nesse turno, pode andar duas casas.
+- Quem já jogava escolhe um clã ao voltar. O nível, os mapas e as vitórias anteriores são preservados. Você pode mudar de clã ou técnica inicial pelo menu.
+- Abra Histórico de versões no menu inicial para consultar as mudanças desta e das versões anteriores.
 
 ## 0.24.0
 

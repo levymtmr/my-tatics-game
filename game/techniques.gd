@@ -201,7 +201,7 @@ static func exhibition(c):
 	c.box(462,114,818,4,color)
 	c.label(486,157,c.art_name(id),29,color)
 	if c.career.elemental and id==4:c.label(963,157,"%d MP   ·   Clone de 1 PV"%c.cost(id),20,c.GOLD)
-	else:c.label(963,157,"%d MP   ·   %d de %s base"%[c.cost(id) if c.career.elemental else c.PRICE[id],c.STRENGTH[id],"cura" if id==3 else "dano"],20,c.GOLD)
+	else:c.label(963,157,"%d MP   ·   %d de %s base"%[c.cost(id) if c.career.elemental else c.PRICE[id],c.power(c.career.fighter(6),id) if c.career.elemental else c.STRENGTH[id],"cura" if id==3 else "dano"],20,c.GOLD)
 	var t=minf(1.0,c.demo_time/LENGTH)
 	var stage=0 if t<0.32 else (1 if t<0.6 else 2)
 	var red=id in [13,14,15]
@@ -226,7 +226,7 @@ static func exhibition(c):
 		c.draw_set_transform(Vector2.ZERO)
 	var kick=sin((t-0.6)*PI/0.4) if t>0.6 and id!=3 else 0.0
 	if a!=b and not (c.career.elemental and id==4):c.ninja(target,Rect2(b+Vector2(-49+(139*smoothstep(0.6,0.91,t) if id==6 and c.career.elemental else 0)+kick*(54 if id in [7,10] else 8),-88),Vector2(98,98)))
-	c.render_action(caster,a,b,t,id,false,0 if id==4 and c.career.elemental else c.STRENGTH[id]*(1 if id==3 else -1),false,true)
+	c.render_action(caster,a,b,t,id,false,0 if id==4 and c.career.elemental else (c.power(caster,id) if c.career.elemental else c.STRENGTH[id])*(1 if id==3 else -1),false,true)
 	c.box(485,390,768,4,Color("434760"))
 	c.box(485,390,768*t,4,color)
 	for cut in [0.32,0.6]:c.box(485+768*cut,386,2,12,Color.WHITE)
@@ -234,9 +234,9 @@ static func exhibition(c):
 	c.label(486,428,["01  PREPARO","02  EXECUÇÃO","03  IMPACTO"][stage],17,c.GOLD)
 	if c.career.elemental:
 		c.label(667,428,c.Hero.STEPS[c.choice].split("|")[stage],22)
-		c.draw_multiline_string(ThemeDB.fallback_font,Vector2(486,468),c.Hero.INFO[c.choice],HORIZONTAL_ALIGNMENT_LEFT,755,19,3,Color.WHITE)
+		c.draw_multiline_string(ThemeDB.fallback_font,Vector2(486,468),c.Hero.INFO[c.choice].replace("4 PV","%d PV"%c.power(caster,3)),HORIZONTAL_ALIGNMENT_LEFT,755,19,3,Color.WHITE)
 		var rank=c.career.path_ids().find(id)
-		var unlock="Escolha sua classe para consultar o nível de acesso"
+		var unlock="Escolha seu clã para consultar o nível de acesso"
 		if c.career.profession>=0:unlock="%s    ·    Disponível no nível %d"%[c.Career.CLASSES[c.career.profession],c.Career.UNLOCK[rank]]
 		c.label(486,555,unlock,18,c.BLUE)
 		return

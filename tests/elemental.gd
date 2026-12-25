@@ -14,6 +14,10 @@ func run():
 	assert(b.mode=="classes")
 	b.choice=1
 	b.choose()
+	b.choice=5
+	b.choose()
+	b.choice=7
+	b.choose()
 	b.choose()
 	assert(b.mode=="deploy" and b.lineup.keys()==[6])
 	b.inspect_at(b.zones[1])
@@ -36,10 +40,10 @@ func run():
 	assert(c.outfit==1 and c.party==[6])
 	b.open("book")
 	b.Book.input_command(b,1)
-	assert(b.choice==1 and c.profession==1)
+	assert(b.choice==1 and c.profession==1 and c.starter==6)
 	b.Book.input_command(b,0)
 	assert(b.choice==0 and b.Hero.IDS.size()==6)
-	for path in 3:
+	for path in 4:
 		b.career.profession=path
 		for level in 4:
 			b.career.wins[6]=level

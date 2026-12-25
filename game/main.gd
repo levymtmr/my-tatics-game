@@ -88,7 +88,7 @@ func studio_action():
 var demo_time=0.0
 var demo_pause=false
 var demo_slow=false
-const PAGES=["studio","book","missions","dojo","train","duels","arenas","classes"]
+const PAGES=["studio","book","missions","dojo","train","duels","arenas","classes","history"]
 var solo=-1
 var enemy_level=1
 var career=Career.new()
@@ -108,6 +108,7 @@ func mission_wave(m):
 	return [[0,1],[4,1,0],[3,2,4],[3,4,0],[5,3,4]][m] if career.elemental else Career.WAVES[m]
 
 func reset_battle():
+	wind_extra=false
 	turn_number=1
 	announced=0
 	banner_start=-10.0
@@ -170,7 +171,8 @@ func start_duel():
 	open("select")
 
 func page_options():
-	if mode=="classes":return Career.CLASSES+["Voltar"]
+	if mode=="history":return ["Mais recentes","Mais antigas","Voltar"]
+	if mode=="classes":return Career.CLASSES+["Chidori","Rasengan","Kage Bunshin","Confirmar","Voltar"]
 	if mode=="arenas":return Career.MAPS+["Campo 1","Campo 2","Campo 3","Voltar"]
 	if career.elemental:
 		if mode=="studio":return ["Nome    /    "+(draft_name if draft_name!="" else "Ren"),"Traje    /    "+["Faixa escarlate","Manto de cobre"][draft_outfit],"Salvar","Voltar"]
@@ -185,7 +187,8 @@ func page_options():
 	return []
 
 func page_rect(i):
-	if mode=="classes":return Rect2(91,576,231,65) if i==3 else Rect2(92+i*398,184,380,368)
+	if mode=="history":return Rect2(99+i*404,591,348,65)
+	if mode=="classes":return clan_rect(i)
 	if mode=="arenas":return maker.arena_rect(i)
 	if career.elemental and mode=="studio":return Rect2(630,151+i*117,592,92)
 	if mode in ["studio","book"]:return Book.rect(mode,i)
@@ -197,13 +200,27 @@ func page_rect(i):
 	return Rect2(490,555,204,77)
 
 func page_choose():
+	if mode=="history":
+		if choice==2:open("home")
+		elif history:history_pos=posmod(history_pos+(1 if choice==1 else -1),history.size())
+		return
 	if mode=="classes":
-		if choice==3:
+		if choice==8:
 			open("home")
 			return
-		career.profession=choice
+		if choice<4:
+			clan_pick=choice
+			return
+		if choice<7:
+			art_pick=Career.SHARED[choice-4]
+			return
+		var old=[career.profession,career.starter]
+		career.profession=clan_pick
+		career.starter=art_pick
 		if not career.save():
-			hint="Falha ao salvar classe"
+			career.profession=old[0]
+			career.starter=old[1]
+			hint="Falha ao salvar clã"
 			return
 		open("home")
 		if class_return>=0:
@@ -264,6 +281,9 @@ func page_choose():
 				hint="Domínio adquirido" if saved else "Falha ao salvar"
 
 func page_draw():
+	if mode=="history":
+		history_panel()
+		return
 	if mode=="classes":
 		classes_panel()
 		return
@@ -377,9 +397,14 @@ func height_hint(q):
 func step_cost(p,q):
 	return 1+maxi(0,roundi((elevation(q)-elevation(p))/22.0))
 
+func move_budget(u):
+	if u.tired>=round_no:return 1
+	if wind_extra and u==army[0]:return 2
+	return u.movement
+
 func reachable_from(origin,u):
 	var costs={origin:0}
-	var limit=1 if u.tired>=round_no else 2
+	var limit=move_budget(u)
 	if u.root>=round_no or origin in ice:return [origin]
 	for budget in limit:
 		for p in costs.keys():
@@ -645,7 +670,7 @@ func release_seals(red):
 			if w.hp<=0 or w.red==red or distance(w.p,cast.at)>1:continue
 			var amount=cast.damage if w.p==cast.at else 4
 			if vulnerable(cast.kind,w.p):amount+=2
-			health(w,-amount)
+			health(w,-defended(w,amount,cast.kind))
 		affect_ground(cast.kind,cast.at,1,red)
 		sound.play("impacto")
 		bursts.append([cast.at,clock,cast.kind,caster])
@@ -664,7 +689,7 @@ func describe_hit(u,v,values):
 	if id==25:notes.append("Alaga a cruz")
 	if collision(u,v):notes.append("Impacto +2 · atordoa")
 	elif push_target(u,v)!=v.p and v.hp+values[army.find(v)]>0:notes.append("Puxa" if id==8 else "Empurra")
-	if counter(u,v,values[army.find(v)]):notes.append("Revide −2 PV")
+	if counter(u,v,values[army.find(v)]):notes.append("Revide −%d PV"%defended(u,2,-1))
 	if army.find(v) in seals and breaks_cast(u,v):
 		notes.append("Guarda protege selos" if protector(v) else "Interrompe")
 	if id==0 and not submerged(v.p) and v.p not in ice:notes.append("Fogo −2/rodada")
@@ -762,7 +787,7 @@ func impact(u,v):
 		u.look=heading(v.p-u.p)
 	if not normal and art==10:u.tired=round_no+1
 	if retaliate:
-		health(u,-2)
+		health(u,-defended(u,2,-1))
 		v.guard=false
 	if msg!="" and not (clock<until and ("Selos quebrados" in notice or "protegeu" in notice or "observou" in notice)):notify_event(msg)
 
@@ -781,6 +806,7 @@ func check_result(extra=false):
 	open("end")
 	return true
 
+var wind_extra=false
 var turn_number=1
 var announced=0
 var banner_start=-10.0
@@ -823,14 +849,20 @@ func orient_hud():
 	label(531,670,"Escolha a frente   ·   Direcional para girar",21,GOLD)
 	button(ORIENT,"A  ·  Finalizar",true)
 
+func wind_round(number):
+	return army[0].clan==3 and number%2==0 and army[0].hp>0
+
 func turn_order(count):
 	var order=[turn]
-	var alive=[]
-	for i in initiative():
-		alive.append(i)
-		if i!=turn and i not in spent:order.append(i)
+	var alive=initiative()
 	if alive.is_empty():return []
-	while order.size()<count:order.append_array(alive)
+	var number=round_no
+	while order.size()<count:
+		for i in alive:
+			if number==round_no and i in spent:continue
+			if number!=round_no or i!=turn:order.append(i)
+			if i==0 and wind_round(number) and (number!=round_no or not wind_extra):order.append(i)
+		number+=1
 	return order.slice(0,count)
 
 func timeline():
@@ -854,12 +886,18 @@ func timeline():
 		var y=104-13*(1-smoothstep(0,0.2,elapsed))
 		box(470,y,420,57,Color(INK,fade*0.95))
 		box(470,y+54,420,3,Color(GOLD,fade))
-		draw_string(ThemeDB.fallback_font,Vector2(470,y+38),"SEU TURNO",HORIZONTAL_ALIGNMENT_CENTER,420,26,Color(GOLD,fade))
+		draw_string(ThemeDB.fallback_font,Vector2(470,y+38),"TURNO EXTRA · VENTO" if wind_extra else "SEU TURNO",HORIZONTAL_ALIGNMENT_CENTER,420,26,Color(GOLD,fade))
 
 func advance_turn():
 	after_action=false
 	if check_result():return
 	turn_number+=1
+	if turn==0 and wind_round(round_no) and not wind_extra:
+		wind_extra=true
+		open("select")
+		begin()
+		return
+	wind_extra=false
 	spent.append(turn)
 	var u=army[turn]
 	if not u.red and not army.any(func(a):return not a.red and a.hp>0 and army.find(a) not in spent):
@@ -1024,7 +1062,7 @@ var spent=[]
 var hint=""
 var clock=0.0
 var axis_latch=[false,false]
-const MENUS=["classes","arenas","studio","book","duels","settings","missions","dojo","train","home","actions","skills","pause","end"]
+const MENUS=["history","classes","arenas","studio","book","duels","settings","missions","dojo","train","home","actions","skills","pause","end"]
 const AIM=["basic","spell","heal","ultimate"]
 const INK=Color("271a17f5")
 const BACK=Rect2(1110,628,194,71)
@@ -1041,6 +1079,10 @@ func _process(dt):
 	if mode=="end" or (career.elemental and mode=="home") or (not locked and mode not in ["home","pause","end"]):queue_redraw()
 
 func open(page):
+	if page=="history":read_history()
+	if page=="classes":
+		clan_pick=maxi(0,career.profession)
+		art_pick=career.starter
 	if page=="home":custom=false
 	if page=="select" and not army[turn].red and announced!=turn_number:
 		announced=turn_number
@@ -1069,7 +1111,7 @@ func options():
 		if mode=="end":return ["Voltar ao editor","Menu inicial"]
 	var u=army[turn]
 	match mode:
-		"home":return ["Campanha","Classe e habilidades","Opções",update,"Duelo solo","Meu herói" if career.elemental else "Criar ninja","Compêndio","Criador de campos"]
+		"home":return ["Campanha","Clãs e técnicas","Opções",update,"Duelo solo","Meu herói" if career.elemental else "Criar ninja","Compêndio","Criador de campos","Histórico de versões"]
 		"settings":return ["Grade   ·   "+("Visível" if grid else "Oculta"),"Música   ·   "+("Ligada" if sound.music else "Desligada"),"Efeitos   ·   "+("Ligados" if sound.effects else "Desligados"),"Ritmo · "+("Rápido" if fast else "Normal"),"Voltar"]
 		"pause":return ["Continuar","Opções","Menu inicial"]
 		"end":return [(("Próximo duelo" if career.elemental else "Escolher ninja") if solo>=0 else "Missões") if result=="Vitória" else "Tentar novamente","Menu inicial"]
@@ -1087,9 +1129,9 @@ func art_name(id):
 func menu_rect(i):
 	if career.elemental and mode=="skills":
 		if i==skills(army[turn]).size():return Rect2(993,539,205,65)
-		return Rect2(163+i%3*352,180+int(i/3)*124,333,108)
+		return skill_rect(i)
 	if mode in PAGES:return page_rect(i)
-	if mode=="home":return Rect2(66,207+i*62,450,57)
+	if mode=="home":return Rect2(66,204+i*56,450,54)
 	if mode in ["pause","settings"]:return Rect2(480,207+i*79,400,70)
 	if mode=="end":return Rect2(500,327+i*88,360,74)
 	return Rect2(58 if screen(army[turn].p).x>=680 else 982,211+i*79,320,73)
@@ -1151,7 +1193,7 @@ func back():
 		open(previous)
 		return
 	match mode:
-		"studio","book","missions","dojo","duels","arenas","classes":open("home")
+		"studio","book","missions","dojo","duels","arenas","classes","history":open("home")
 		"train":open("home" if career.elemental else "dojo")
 		"select":open("pause")
 		"pause":open("select")
@@ -1192,6 +1234,7 @@ func choose():
 			elif choice==5:open("studio")
 			elif choice==6:open("book")
 			elif choice==7:maker.load_slot(self,maker.slot)
+			elif choice==8:open("history")
 			else:check_update()
 		"pause","end":
 			if custom and solo<0 and ((mode=="pause" and choice==2) or (mode=="end" and choice==0)):
@@ -1261,7 +1304,7 @@ const PRICE=[4,4,4,5,7,7,7,4,5,4,8,7,7,4,4,4,6,5,4,5,5,4,4,5,7,7,8,8,6,8]
 const STRENGTH=[5,3,4,4,8,5,6,6,5,4,10,6,5,5,4,6,7,4,5,4,6,3,5,3,5,6,5,4,5,7]
 
 func cost(id):
-	if career.elemental and not army[turn].red and career.profession>=0 and id==career.path_ids()[0]:return PRICE[id]-1
+	if career.elemental and id in Hero.IDS:return PRICE[id]
 	if career.elemental and not army[turn].red and career.scrolls[6] and id==5:return PRICE[id]-2
 	if id>=0 and id==career.copied and not army[turn].red and army[turn].kind==0:return 7-career.practice
 	return PRICE[id]
@@ -1350,6 +1393,9 @@ func tap(p):
 		Book.tap(self,p)
 		return
 	if mode in MENUS:
+		if mode=="skills" and career.elemental and Rect2(163,180,1056,232).has_point(p):
+			for i in range(skills(army[turn]).size(),6):
+				if skill_rect(i).has_point(p):return
 		for i in options().size():
 			if menu_rect(i).has_point(p):
 				choice=i
@@ -1435,7 +1481,9 @@ func _input(e):
 	if cmd==5 or (cmd==7 and mode=="select"):back()
 	elif cmd==6 and (mode=="actions" or after_action):finish()
 	elif mode in MENUS:
-		if career.elemental and mode=="studio" and cmd in [0,1]:
+		if mode=="classes" and cmd in [2,3]:
+			choice=([8,8,7,7,0,1,3,6,4] if cmd==2 else [4,5,5,6,8,7,7,2,0])[choice]
+		elif career.elemental and mode=="studio" and cmd in [0,1]:
 			if choice==1:choose()
 		elif career.elemental and mode=="skills" and cmd<4:
 			var n=options().size()-1
@@ -1512,26 +1560,80 @@ func draw_home():
 		draw_line(p,p+Vector2(2+j%3,-3-j%6),Color(crimson,0.62*sin(f*PI)),1+j%2,true)
 
 var class_return=-1
+var clan_pick=0
+var art_pick=20
+var history=[]
+var history_pos=0
+const CLAN_COLORS=[Color("ff8354"),Color("87d5f0"),Color("e9b55c"),Color("a6d99c")]
+
+func clan_rect(i):
+	if i<4:return Rect2(66+i*310,106,299,239)
+	if i<7:return Rect2(398+(i-4)*306,367,291,68)
+	return Rect2(994,595,288,65) if i==7 else Rect2(68,595,194,65)
+
 func classes_panel():
-	box(50,41,1260,635,INK)
-	label(92,105,"Classe do ninja",36,GOLD)
-	label(810,101,"Nível %d   ·   %s"%[career.level(6),career.title(6)],24,PAPER)
-	label(92,151,"A primeira técnica custa 1 MP a menos. Trocar de classe preserva seu nível.",20,PAPER)
-	for i in 3:
-		var r=page_rect(i)
+	box(36,26,1288,666,INK)
+	label(69,79,"Clãs e técnicas",34,GOLD)
+	label(830,75,"Nível %d    ·    Trocar preserva o progresso"%career.level(6),19,PAPER)
+	for i in 4:
+		var r=clan_rect(i)
 		var p=r.position
-		plate(r,choice==i)
-		label(p.x+25,p.y+48,Career.CLASSES[i],27,GOLD)
-		if career.profession==i:label(p.x+258,p.y+45,"ATIVA",16,BLUE)
-		for j in 6:
-			var id=Career.PATHS[i][j]
-			var y=p.y+97+j*46
-			var learned=career.level(6)>=Career.UNLOCK[j]
-			label(p.x+27,y,"Nv. %d"%Career.UNLOCK[j],17,GOLD)
-			label(p.x+105,y,art_name(id),20,PAPER if learned else Color("bbab94"))
-			if j==0:label(p.x+294,y,"−1 MP",16,BLUE)
-	button(page_rect(3),"Voltar",choice==3)
-	label(357,620,hint if hint!="" else "A   Escolher classe     ·     Uma técnica nova a cada nível até o 4",20,GOLD)
+		var col=CLAN_COLORS[i]
+		var stats=career.stats(i)
+		plate(r,i==clan_pick)
+		if choice==i:draw_rect(r.grow(2),PAPER,false,2)
+		box(p.x+12,p.y+9,274,3,col)
+		label(p.x+18,p.y+46,Career.CLASSES[i],25,col)
+		label(p.x+18,p.y+81,"%d PV     %d MP     Mov. %d"%[stats[0],stats[1],stats[5]],19,PAPER)
+		label(p.x+18,p.y+115,"Ataque físico %d    Defesa %d"%[stats[2],stats[3]],18,PAPER)
+		label(p.x+18,p.y+147,"Ataque mágico %d"%stats[4],18,PAPER)
+		box(p.x+17,p.y+161,263,1,col)
+		draw_multiline_string(ThemeDB.fallback_font,p+Vector2(18,189),["+1 de dano nos jutsus ofensivos.","Cura Elemental restaura 6 PV desde o nível 1.","Resiste a golpes físicos e começa com Muralha.","Turno extra nas rodadas pares. Nele, move 2 casas."][i],HORIZONTAL_ALIGNMENT_LEFT,266,17,2,col)
+	label(69,394,"Técnica inicial",23,GOLD)
+	label(69,421,"Escolha uma das três",17,PAPER)
+	for i in 3:
+		var id=Career.SHARED[i]
+		var r=clan_rect(4+i)
+		button(r,art_name(id),id==art_pick)
+		if choice==4+i:draw_rect(r.grow(2),PAPER,false,2)
+	var ids=career.progression(clan_pick,art_pick)
+	for j in 6:
+		var x=66+j*206
+		var col=BLUE if career.level(6)>=Career.UNLOCK[j] else GOLD
+		box(x,464,196,99,Color("39261e"))
+		label(x+12,499,"NÍVEL %d"%Career.UNLOCK[j],16,col)
+		label(x+12,538,art_name(ids[j]),19,PAPER)
+	button(clan_rect(7),"Confirmar clã",choice==7)
+	button(clan_rect(8),"Voltar",choice==8)
+	label(305,635,hint if hint!="" else "A para escolher   ·   Confirme o clã e a técnica para salvar",19,GOLD)
+
+func read_history():
+	history.clear()
+	history_pos=0
+	var sections=FileAccess.get_file_as_string("res://CHANGELOG.md").split("\n## ")
+	for i in range(1,sections.size()):
+		var lines=sections[i].strip_edges().split("\n",false)
+		var page=""
+		var font=ThemeDB.fallback_font
+		for j in range(1,lines.size()):
+			var note=lines[j].strip_edges()
+			if page!="" and font.get_multiline_string_size(page+note,HORIZONTAL_ALIGNMENT_LEFT,1155,19).y>420:
+				history.append([lines[0],page])
+				page=""
+			page+=note+"\n\n"
+		history.append([lines[0],page])
+
+func history_panel():
+	box(49,33,1262,653,INK)
+	label(95,102,"Histórico de versões",34,GOLD)
+	if history:
+		var item=history[history_pos]
+		label(941,98,"v%s     ·     %d / %d"%[item[0],history_pos+1,history.size()],22,BLUE)
+		draw_multiline_string(ThemeDB.fallback_font,Vector2(98,162),item[1],HORIZONTAL_ALIGNMENT_LEFT,1155,19,-1,PAPER)
+	for i in 3:button(page_rect(i),page_options()[i],choice==i)
+
+func skill_rect(i):
+	return Rect2(163+i%3*352,180+int(i/3)*124,333,108)
 
 func skill_panel():
 	var u=army[turn]
@@ -1547,11 +1649,21 @@ func skill_panel():
 		label(p.x+18,p.y+39,art_name(id),23,PAPER)
 		var desc="Clone · 1 PV" if id==4 else ("%d cura" if id==3 else "%d dano")%power(u,id)
 		label(p.x+18,p.y+77,"%d MP    ·    %s"%[cost(id),desc],18,BLUE if u.mp>=cost(id) else RED)
+	var next_slot=ids.size()
+	for id in career.path_ids():
+		if id in ids or (id==4 and u.get("clone",false)):continue
+		var rect=skill_rect(next_slot)
+		next_slot+=1
+		draw_rect(rect,Color("392a24"))
+		draw_rect(rect,Color("846344"),false,1)
+		label(rect.position.x+18,rect.position.y+39,art_name(id),21,Color("c5ad94"))
+		label(rect.position.x+18,rect.position.y+77,"Libera no nível %d"%Career.UNLOCK[career.path_ids().find(id)],18,GOLD)
 	if choice<ids.size():
 		var text=Hero.INFO[Hero.IDS.find(ids[choice])]
+		if ids[choice]==3:text=text.replace("4 PV","%d PV"%power(u,3))
 		if hint!="":text=hint
 		draw_multiline_string(ThemeDB.fallback_font,Vector2(164,467),text,HORIZONTAL_ALIGNMENT_LEFT,1002,20,3,GOLD)
-	if u.lv<4:label(162,580,"Próximo nível   ·   "+art_name(career.path_ids()[u.lv+2]),20,BLUE)
+	label(162,580,"Ataque físico %d     Defesa %d     Ataque mágico %d"%[u.power-2,u.defense,u.magic],19,BLUE)
 	button(menu_rect(ids.size()),"Voltar",choice==ids.size())
 
 func panel():
@@ -1576,7 +1688,7 @@ func panel():
 		box(0,0,1360,720,Color("101523b0"))
 		box(455,197,450,343,INK)
 		if mode=="end" and result=="Vitória":
-			var outcome="Vitória · Confira sua classe" if solo<0 else "%s · Nível %d · %d vitórias solo"%[career.title(solo),career.level(solo),career.duels[solo]]
+			var outcome="Vitória · Confira seu clã" if solo<0 else "%s · Nível %d · %d vitórias solo"%[career.title(solo),career.level(solo),career.duels[solo]]
 			if custom and solo<0:outcome="Teste concluído · sem alterar a carreira"
 			label(488,309,outcome if saved else "Falha ao salvar progresso",19,BLUE)
 			if observed>=0:label(488,228,"Cópia · "+ARTS[observed],18,GOLD)
@@ -1759,7 +1871,7 @@ func hud():
 			"move":msg=("Mova ou escolha a direção" if after_action else "Mover") + "   ·   Subir custa +1 por nível"
 			"basic":msg="Ataque normal  ·  %d dano"%(army[turn].power-2)
 			"spell":msg="%s  ·  %d dano"%[art_name(skill),power(army[turn],skill)]
-			"heal":msg="Cura  ·  +4 PV"
+			"heal":msg="Cura  ·  +%d PV"%power(army[turn],3)
 	if msg!="":
 		box(46,644,ThemeDB.fallback_font.get_string_size(msg,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+40,56,INK)
 		label(66,679,msg,19)
@@ -2245,12 +2357,17 @@ func radius():
 
 func power(u,id):
 	var base=STRENGTH[id]
-	if career.elemental and not u.red and id==3:return 4
-	if career.elemental and not u.red:return base+int((u.lv-1)/4)
+	if career.elemental and not u.red:
+		if id==3:return 6 if u.clan==1 else 4
+		return maxi(1,base+u.magic-3+int(u.clan==0))
 	if u.red:return base+int((u.lv-1)/4)
 	var mastery=career.training[u.kind]
 	if (id==career.basic(u.kind) and mastery&1) or (id==career.special(u.kind) and mastery&2):base+=2
 	return base+int((u.lv-1)/4)
+
+func defended(w,amount,id):
+	if id not in [-1,7,10,13,14]:return amount
+	return maxi(1,amount-w.defense)
 
 func calculate(v):
 	var u=army[turn]
@@ -2268,6 +2385,7 @@ func calculate(v):
 				if w.mark>=round_no:change+=1
 				if w.exposed>=round_no:change+=2
 				if w==v and collision(u,v):change+=2
+			change=defended(w,change,attack_id())
 			if vulnerable(attack_id(),w.p):change+=2
 			if not delayed() and elevation(u.p)>elevation(w.p) and distance(u.p,w.p)>1:change+=1
 			if not delayed() and distance(u.p,w.p)>1 and attack_id() not in [20,22] and near_object(w.p,true):change=maxi(1,change-1)
@@ -2402,7 +2520,7 @@ func action_card(i,u):
 	var p=rect.position
 	var selected=i==choice
 	var accent=GOLD if selected else Color("dfc69c")
-	var desc=[("Exausto · 1 casa" if u.tired>=round_no else "Até 2 casas") if start==u.p else "Retornar à origem","%d dano   ·   +3 MP"%(u.power-2),"Técnicas elementais","Revide frontal · +3 a 6 MP","Cancelar seleção"][mini(i,4)]
+	var desc=[("Até 1 casa" if move_budget(u)==1 else "Até 2 casas") if start==u.p else "Retornar à origem","%d dano   ·   +3 MP"%(u.power-2),"Técnicas elementais","Revide frontal · +3 a 6 MP","Cancelar seleção"][mini(i,4)]
 	if mode=="skills":
 		if i==options().size()-1:desc="Ações do ninja"
 		else:

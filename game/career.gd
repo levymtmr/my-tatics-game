@@ -9,13 +9,32 @@ const BASIC=[0,1,2,7,8,9,17]
 const SPECIAL=[4,5,6,10,11,12,16]
 const SAVE="user://career.cfg"
 const ALIASES=["Ren","Sora","Kaori","Riku","Aki","Rei","Kira","Haru","Akane","Kai"]
-const CLASSES=["Duelista","Estrategista","Guardião"]
-const PATHS=[[20,6,3,16,4,11],[4,16,6,11,3,20],[11,3,20,4,6,16]]
+const CLASSES=["Clã do Fogo","Clã da Água","Clã da Terra","Clã do Vento"]
+const SHARED=[20,6,4]
+const SPECIALTIES=[[16,3,11],[3,11,16],[11,16,3],[16,11,3]]
 const UNLOCK=[1,1,1,2,3,4]
+# PV, MP, ataque físico, defesa física, ataque mágico e movimento.
+const STATS=[[28,22,4,0,5,2],[32,34,2,1,5,2],[40,22,5,3,1,2],[30,23,3,1,3,1]]
 var profession=-1
+var starter=20
+
+func stats(clan):
+	var row=STATS[clan].duplicate()
+	var bonus=level(6)-1
+	row[0]+=bonus*4
+	row[1]+=bonus*2
+	row[2]+=int(bonus/4)
+	row[4]+=int(bonus/4)
+	return row
+
+func progression(clan,first):
+	var other=SHARED.duplicate()
+	other.erase(first)
+	var branch=SPECIALTIES[clan]
+	return [first,branch[0],branch[1],other[0],branch[2],other[1]]
 
 func path_ids():
-	return PATHS[maxi(0,profession)]
+	return progression(maxi(0,profession),starter)
 
 func unlocked():
 	return path_ids().slice(0,mini(6,level(6)+2))
@@ -60,7 +79,10 @@ var path=SAVE
 func load_data():
 	var cfg=ConfigFile.new()
 	if cfg.load(path)!=OK:return
-	for key in ["focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession"]:set(key,cfg.get_value("jade",key,get(key)))
+	for key in ["focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter"]:set(key,cfg.get_value("jade",key,get(key)))
+	# Old profession indices describe a different system. Keep progress and ask for a clan.
+	if not cfg.has_section_key("jade","starter") or profession not in range(4):profession=-1
+	if starter not in SHARED:starter=20
 	if style.size()==7:style.append_array([style[1],style[3],4,5,0])
 	party=cfg.get_value("jade","party",party)
 	formations=cfg.get_value("jade","formations",{})
@@ -74,7 +96,7 @@ func load_data():
 
 func save():
 	var cfg=ConfigFile.new()
-	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession"]:
+	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter"]:
 		if key!="party" or party.size()==3 or elemental:cfg.set_value("jade",key,get(key))
 	return cfg.save(path)==OK
 
@@ -115,7 +137,21 @@ func fighter(k,red=false,rank_enemy=1):
 	var hp=([14,9,10,13,12,10,12][k]+bonus)
 	if red:hp=[11,8,9,15,8,19][k]+bonus
 	var mp=12+bonus*2
+	var power=[5,3,4,5,4,4,4][k]+int(bonus/4)
+	var defense=0
+	var magic=3+int(bonus/4)
+	var movement=2
+	var clan=-1
 	if elemental and not red:
+		clan=profession
 		hp=34+bonus*4
 		mp=24+bonus*2
-	return {"decoy":0,"lv":bonus+1,"look":Vector2i.LEFT if red else Vector2i.RIGHT,"guard":false,"root":0,"mark":0,"tired":0,"exposed":0,"mind":-1,"stun":false,"mp":mp,"maxmp":mp,"hp":hp,"max":hp,"kind":k,"title":FOES[k] if red else title(k),"reach":[1,3,2,1,3,3,2][k],"power":[5,3,4,5,4,4,4][k]+int(bonus/4),"red":red,"p":Vector2i.ZERO}
+		if clan>=0:
+			var row=stats(clan)
+			hp=row[0]
+			mp=row[1]
+			power=row[2]+2
+			defense=row[3]
+			magic=row[4]
+			movement=row[5]
+	return {"decoy":0,"lv":bonus+1,"look":Vector2i.LEFT if red else Vector2i.RIGHT,"guard":false,"root":0,"mark":0,"tired":0,"exposed":0,"mind":-1,"stun":false,"mp":mp,"maxmp":mp,"hp":hp,"max":hp,"kind":k,"title":FOES[k] if red else title(k),"reach":[1,3,2,1,3,3,2][k],"power":power,"defense":defense,"magic":magic,"movement":movement,"clan":clan,"red":red,"p":Vector2i.ZERO}
