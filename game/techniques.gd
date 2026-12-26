@@ -225,7 +225,11 @@ static func exhibition(c):
 		c.draw_arc(Vector2.ZERO,72,0,TAU,48,color,3,true)
 		c.draw_set_transform(Vector2.ZERO)
 	var kick=sin((t-0.6)*PI/0.4) if t>0.6 and id!=3 else 0.0
-	if a!=b and not (c.career.elemental and id==4):c.ninja(target,Rect2(b+Vector2(-49+(139*smoothstep(0.6,0.91,t) if id==6 and c.career.elemental else 0)+kick*(54 if id in [7,10] else 8),-88),Vector2(98,98)))
+	if a!=b and not (c.career.elemental and id==4):
+		var push=139*smoothstep(0.6,0.91,t) if id==6 and c.career.elemental else 0
+		var size=c.Hero.HEIGHT/0.83 if c.career.elemental else 98.0
+		var feet=b+Vector2(push+kick*(54 if id in [7,10] else 8),0)
+		c.ninja(target,Rect2(feet-Vector2(0.5,0.91)*size,Vector2.ONE*size))
 	c.render_action(caster,a,b,t,id,false,0 if id==4 and c.career.elemental else (c.power(caster,id) if c.career.elemental else c.STRENGTH[id])*(1 if id==3 else -1),false,true)
 	c.box(485,390,768,4,Color("434760"))
 	c.box(485,390,768*t,4,color)

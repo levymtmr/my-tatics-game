@@ -101,7 +101,7 @@ func _ready():
 	environment_setup()
 	career.load_data()
 	career.activate_elemental()
-	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	reset_battle()
 
 func mission_wave(m):
@@ -487,9 +487,8 @@ func defeat(item,p):
 	var sign_x=1 if item[0].look.x<=0 else -1
 	var pivot=p+Vector2(sign_x*14*fall,-sin(t*PI)*10)
 	if fade>0 and not item[0].get("clone",false):
-		draw_set_transform(pivot,sign_x*fall*1.48,Vector2.ONE*world.zoom()*(0.4+0.6*fade))
-		ninja(item[0],Rect2(-47,-86,94,94),2 if t<0.24 else 3)
-		draw_set_transform(Vector2.ZERO)
+		var unit_data=item[0]
+		Hero.sprite(self,pivot,14 if t<0.32 else 15,Hero.HEIGHT*world.zoom(),sign_x>0,career.outfit==1,unit_data.kind if unit_data.red else -1,fade)
 	if t>0.31:
 		var f=(t-0.31)/0.69
 		Hero.fx(self,2,p-Vector2(0,19),f,119*world.zoom())
@@ -1769,17 +1768,24 @@ const MEADOW=preload("res://meadow.png")
 
 func patch(row,q,p,w,h,offset=0.0):
 	var col=posmod(q.x+q.y*2+stage,3)
-	var size=Vector2(w,h)*world.zoom()
+	var source=Hero.RECTS[11][row*3+col]
+	var size=source.size*minf(w/source.size.x,h/source.size.y)*world.zoom()
+	if row==0:size.x*=1.0+0.025*sin(clock*2.2+q.y)
 	var origin=p+Vector2(0,offset)*world.zoom()
-	draw_texture_rect_region(MEADOW,Rect2(origin-size/2,size),Rect2(col*512,row*256,512,256))
+	draw_texture_rect_region(MEADOW,Rect2(origin-size/2,size),source)
 
 func water_tile(q,p,poly):
-	var uv=PackedVector2Array()
-	var flow=Vector2(sin(clock*0.63),cos(clock*0.45))*0.012
-	for corner in world.CORNERS:
-		var local=corner*world.mirror(q)
-		uv.append(Vector2(0.25,0.25+0.5*(stage%2))+Vector2(local.x-local.y,local.x+local.y)*0.055+flow)
-	draw_polygon(poly,[Color.WHITE],uv,BANKS)
+	# Reflect the river texture across world axes, not individual diamond edges.
+	var flow=Vector2(sin(clock*0.63),cos(clock*0.45))*0.017
+	var coords=PackedVector2Array()
+	for corner in world.CORNERS+[Vector2.ZERO]:
+		var point=Vector2(q)+corner*0.5
+		var u=absf(fposmod(point.x-point.y,6.0)-3.0)
+		var v=absf(fposmod(point.x+point.y,8.0)-4.0)
+		coords.append(Vector2(0.055+0.13*u,0.055+0.5*(stage%2)+0.097*v)+flow)
+	for i in 4:
+		var j=(i+1)%4
+		draw_polygon([poly[i],poly[j],p],[Color.WHITE],[coords[i],coords[j],coords[4]],BANKS)
 	for i in 4:
 		var edge=world.CORNERS[i]+world.CORNERS[(i+1)%4]
 		var next=q+Vector2i(edge*0.5)
@@ -1791,9 +1797,9 @@ func water_tile(q,p,poly):
 			var pos=a.lerp(b,n/12.0)
 			var curve=sin(n*PI/12)*(0.075+0.056*cos(n*2+q.x+q.y))
 			shore.append(pos.lerp(p,curve))
-		draw_polyline(shore,Color("866037"),5*world.zoom(),true)
+		draw_polyline(shore,Color("513928"),6*world.zoom(),true)
 		for n in shore.size():shore[n]=shore[n].lerp(p,0.074)
-		draw_polyline(shore,Color("a7e5cdab"),1.6*world.zoom(),true)
+		draw_polyline(shore,Color("91d6c68b"),1.1*world.zoom(),true)
 
 func surface(q,p):
 	if q in ROCK:return
@@ -1858,7 +1864,7 @@ func status_icon(v,p):
 	if v.stun:state="Paralisia" if career.elemental else "Atordoado"
 	if army.find(v) in seals:state="Selos"
 	if state!="":
-		if career.elemental and not v.red:p.y-=32
+		if career.elemental:p.y-=42
 		box(p.x-43,p.y-119,90,24,INK)
 		label(p.x-37,p.y-101,state,16,GOLD)
 
@@ -1952,7 +1958,7 @@ const VALLEY=preload("res://vale.png")
 const Motion=preload("res://choreography.gd")
 
 func ninja(v,rect,preview=-1.0):
-	if career.elemental and not v.red:
+	if career.elemental:
 		Hero.idle(self,v,rect)
 		return
 	# Explicit run / strike poses also work for independent clone sprites.
@@ -2054,14 +2060,15 @@ func _draw():
 		if v and not (locked and v==u):
 			var tint=RED if v.red else (Color.GRAY if army.find(v) in spent else BLUE)
 			draw_set_transform(p,0,Vector2(1,0.38))
-			draw_circle(Vector2.ZERO,36,Color("16131acc"))
+			draw_circle(Vector2(18,3),39,Color("19193363"))
+			draw_circle(Vector2.ZERO,36,Color("16131a80"))
 			draw_arc(Vector2.ZERO,35,0,TAU,48,tint,4)
 			draw_set_transform(Vector2.ZERO)
 			var kick=0.0
 			if foe and army.find(v) in hits and art!=3 and phase>=0.6:
 				kick=sin((phase-0.6)*TAU*6)*12*(1-phase)/0.4
 			var breath=sin(clock*3+army.find(v))*1.6
-			var side=Hero.HEIGHT/0.83 if career.elemental and not v.red else 98.0
+			var side=Hero.HEIGHT/0.83 if career.elemental else 98.0
 			var size=Vector2(side,side+breath)*world.zoom()
 			var sink=18*world.zoom() if submerged(q) else 0.0
 			ninja(v,Rect2(p+Vector2(kick,sink)-size*Vector2(0.5,0.91),size))
@@ -2243,7 +2250,11 @@ func weather():
 	for i in 34:
 		var p=world.project(Vector2((i*7)%13-3,(i*11)%17-5),22)
 		p+=Vector2(sin(clock+i)*16,cos(clock*0.7+i)*12)
-		draw_circle(p,1.8,Color(1,0.93,0.56,0.35+0.35*sin(clock*1.7+i)))
+		if i%3==0:
+			p.y+=fposmod(clock*16+i*43,128)-64
+			var axis=Vector2.from_angle(clock*1.3+i)*4
+			draw_colored_polygon([p-axis,p+axis.orthogonal()*0.44,p+axis,p-axis.orthogonal()*0.44],Color("bc512cc9"))
+		else:draw_circle(p,1.8,Color(1,0.93,0.56,0.35+0.35*sin(clock*1.7+i)))
 
 func frame(t):
 	phase=t
@@ -2332,9 +2343,17 @@ func render_action(u,a,b,t,technique,basic_attack,change,moving,preview):
 		Motion.mark(self,a-Vector2(0,37),target-Vector2(0,37),t)
 	var reverse=(b.x<a.x)!=u.red and a!=b
 	if not moving and technique==16 and t>=0.49:reverse=(b.x<pos.x)!=u.red
-	draw_set_transform(pos,0,Vector2(-1 if reverse else 1,1))
-	ninja(u,Rect2(-49,-88,98,98),pose)
-	draw_set_transform(Vector2.ZERO)
+	if career.elemental:
+		var frame_id=9 if t<0.34 else (10 if t<0.8 else 2)
+		if basic_attack and t<0.34:frame_id=2
+		if moving:
+			frame_id=13 if elevation(u.p)!=elevation(landing) else 4+int(t*8)%4
+		var size=Hero.HEIGHT*(1.0 if preview else world.zoom())
+		Hero.sprite(self,pos,frame_id,size,b.x<pos.x,false,u.kind)
+	else:
+		draw_set_transform(pos,0,Vector2(-1 if reverse else 1,1))
+		ninja(u,Rect2(-49,-88,98,98),pose)
+		draw_set_transform(Vector2.ZERO)
 	if moving:return
 	if career.elemental and u.red and not basic_attack:
 		Hero.enemy(self,technique,a,b,t,change)

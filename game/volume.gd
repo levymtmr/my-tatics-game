@@ -35,10 +35,10 @@ func ground(q,height,drop):
 		var bottom=ring(Vector2(q),0.5,height-drop)
 		for i in 4:
 			var j=(i+1)%4
-			if top[i].x<=top[j].x:continue
+			if top[i].x-top[j].x<0.5:continue
 			var neighbor=q+Vector2i((CORNERS[i]+CORNERS[j])*0.5)
 			var base=canvas.visual_height(neighbor) if neighbor in canvas.diamonds else 0
-			if base>=height:continue
+			if height-base<0.1:continue
 			bottom[i]=top[i]+Vector2(0,(height-base)*zoom())
 			bottom[j]=top[j]+Vector2(0,(height-base)*zoom())
 			# Sample the rocky half of the sheet. Shared top and bottom
@@ -48,12 +48,13 @@ func ground(q,height,drop):
 			var y=0.006+0.5*(m%2)
 			var end_y=y+minf(0.48,0.21+(height-base-22)*0.005)
 			var coords=PackedVector2Array([Vector2(right,end_y),Vector2(left,end_y),Vector2(left,y),Vector2(right,y)])
-			var shade=Color.WHITE if top[i].y>top[j].y else Color("dcccb9")
+			var shade=Color("ffefd8") if top[i].y>top[j].y else Color("adbee3")
+			var foot=shade*Color("94abc8")
 			if m in [1,4]:shade*=Color("bfbde1")
 			var shadow=Vector2(0,8*zoom())
 			canvas.draw_polygon([bottom[i],bottom[j],bottom[j]+shadow,bottom[i]+shadow],[Color("24150b77"),Color("24150b77"),Color.TRANSPARENT,Color.TRANSPARENT])
-			canvas.draw_polygon([bottom[i],bottom[j],top[j],top[i]],[shade],coords,canvas.BANKS)
-	canvas.draw_polygon(top,[LIGHT[m]],uv,TILES)
+			canvas.draw_polygon([bottom[i],bottom[j],top[j],top[i]],[foot,foot,shade,shade],coords,canvas.BANKS)
+	canvas.draw_polygon(top,[LIGHT[m].lerp(Color("fff5cf"),clampf(height/400.0,0,0.3))],uv,TILES)
 
 const TILES=preload("res://tiles.png")
 # Atlas rows, in mission order. Paths use the same lattice as the ground.
@@ -82,26 +83,28 @@ func tile_uv(q,d,row,col):
 
 # Adjacent edges share UVs and road opacity. Only cell interiors vary.
 func bake(m):
-	var vertices=PackedVector2Array()
+	var vertices=PackedVector3Array()
+	var normals=PackedVector3Array()
 	var coords=PackedVector2Array()
+	var bands=PackedVector2Array()
 	var colors=PackedColorArray()
 	var indices=PackedInt32Array()
-	for layer in 3:
+	for layer in [0,2]:
 		for x in range(-13,20):
 			for y in range(-13,20):
 				var q=Vector2i(x,y)
-				var variant=1+posmod(hash(q),3) if layer==1 else 0
-				if layer==2:variant=[0,1,0,2,3][m]
 				var row=ROAD[m] if layer==2 else FLOOR[m]
 				var start=vertices.size()
 				for j in 3:
 					for i in 3:
 						var d=Vector2(i-1,j-1)*0.5
 						var p=Vector2(q)+d
-						vertices.append(p)
-						coords.append(tile_uv(q,d,row,variant))
+						var slope=Vector2(cos(p.x*1.7),sin(p.y*1.3))*0.24
+						vertices.append(Vector3(p.x,0.38*(sin(p.x*1.7)-cos(p.y*1.3)),p.y))
+						normals.append(Vector3(-slope.x,1,-slope.y).normalized())
+						coords.append(Vector2(p.x-p.y,p.x+p.y)*Vector2(0.098,0.25)+Vector2(0.012*sin(p.y*2),0.023*cos(p.x*2)))
+						bands.append(Vector2(row,0))
 						var opacity=1.0
-						if layer==1:opacity=0.95 if d==Vector2.ZERO else 0.0
 						if layer==2:opacity=path_weight(p,m)
 						colors.append(Color(LIGHT[m],opacity))
 						if i<2 and j<2:
@@ -110,16 +113,50 @@ func bake(m):
 	var arrays=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=vertices
+	arrays[Mesh.ARRAY_NORMAL]=normals
 	arrays[Mesh.ARRAY_TEX_UV]=coords
+	arrays[Mesh.ARRAY_TEX_UV2]=bands
 	arrays[Mesh.ARRAY_COLOR]=colors
 	arrays[Mesh.ARRAY_INDEX]=indices
 	floor_mesh=ArrayMesh.new()
 	floor_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	cached_stage=m
 
+# Cache the ground pass until the camera, layout or mission changes.
+var pass_view: SubViewport
+var surface_mesh: MeshInstance3D
+var material: ShaderMaterial
+var last_projection: Transform2D
+
+func setup_ground():
+	pass_view=SubViewport.new()
+	pass_view.size=Vector2i(1360,720)
+	pass_view.own_world_3d=true
+	canvas.add_child(pass_view)
+	var camera=Camera3D.new()
+	pass_view.add_child(camera)
+	camera.position.z=8
+	surface_mesh=MeshInstance3D.new()
+	surface_mesh.extra_cull_margin=100
+	surface_mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	material=ShaderMaterial.new()
+	material.shader=preload("res://terrace.gdshader")
+	material.set_shader_parameter("field",TILES)
+	surface_mesh.material_override=material
+	pass_view.add_child(surface_mesh)
+
 func landscape():
+	if not pass_view:setup_ground()
 	var o=project(Vector2.ZERO)
-	canvas.draw_mesh(floor_mesh,TILES,Transform2D(project(Vector2.RIGHT)-o,project(Vector2.DOWN)-o,o),Color.WHITE)
+	var projection=Transform2D(project(Vector2.RIGHT)-o,project(Vector2.DOWN)-o,o)
+	if surface_mesh.mesh!=floor_mesh or projection!=last_projection:
+		surface_mesh.mesh=floor_mesh
+		last_projection=projection
+		material.set_shader_parameter("origin",o)
+		material.set_shader_parameter("axis_x",projection.x)
+		material.set_shader_parameter("axis_z",projection.y)
+		pass_view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	canvas.draw_texture(pass_view.get_texture(),Vector2.ZERO)
 	for q in river:
 		if q in canvas.diamonds:continue
 		var p=project(q)
@@ -166,13 +203,9 @@ func scenery(item):
 	var s=item[2]*zoom()
 	canvas.draw_set_transform(p,0,Vector2(s,s*0.32))
 	canvas.draw_circle(Vector2.ZERO,51,Color("21142372"))
-	canvas.draw_set_transform(p,0,Vector2.ONE*s)
-	if id==7:
-		canvas.draw_texture_rect_region(canvas.TEMPLE,Rect2(-86,-134,172,164),Rect2(626,625,625,610))
-	elif id==6:
-		canvas.draw_texture_rect_region(canvas.TEMPLE,Rect2(-32,-82,64,102),Rect2(116,630,388,600))
-		canvas.glow(Vector2(0,-39),6,canvas.GOLD)
-	else:
-		var size=139 if id==2 else 157
-		canvas.Fields.prop(canvas,id,Vector2.ZERO,Vector2(size,size))
+	var breeze=sin(canvas.clock*1.6+q.x*3+q.y)*0.014
+	canvas.draw_set_transform(p,breeze,Vector2.ONE*s)
+	var rect=preload("res://frames.gd").RECTS[12][int(id==7)]
+	var size=rect.size*(162.0/rect.size.y)
+	canvas.draw_texture_rect_region(preload("res://grove.png"),Rect2(-size*Vector2(0.5,0.96),size),rect)
 	canvas.draw_set_transform(Vector2.ZERO)

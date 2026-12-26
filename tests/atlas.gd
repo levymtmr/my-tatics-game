@@ -2,20 +2,20 @@ extends SceneTree
 
 func _initialize():
 	var atlas=preload("res://elemental.gd")
-	for sheet in atlas.SUITS:
+	var sheets=atlas.SUITS+atlas.FOES+[preload("res://arcane.png"),preload("res://nature.png"),preload("res://essence.png"),preload("res://meadow.png"),preload("res://grove.png")]
+	for id in sheets.size():
+		var sheet=sheets[id]
 		var pixels=sheet.get_image()
-		for i in 16:
-			var r=atlas.region(i)
+		var frames=atlas.RECTS[id]
+		assert(frames.size()==[16,16,16,16,16,16,16,16,24,24,16,12,2][id])
+		for i in frames.size():
+			var r=frames[i]
 			assert(Rect2(Vector2.ZERO,sheet.get_size()).encloses(r))
-			assert(r.has_point(atlas.PIVOT[i]))
+			for j in i:assert(not r.intersects(frames[j]))
 			var bounds=pixels.get_region(r).get_used_rect()
-			assert(bounds.size.x>100 and bounds.size.y>80)
+			assert(bounds.get_area()>4000)
+			if id<8:assert(bounds.size.x>100 and bounds.size.y>70)
 	for row in 16:
-		var sheet=atlas.MAGIC[int(row/6)]
-		var pixels=sheet.get_image()
-		for i in 4:
-			var r=atlas.effect_region(row,i)
-			assert(Rect2(Vector2.ZERO,sheet.get_size()).encloses(r))
-			assert(pixels.get_region(r).get_used_rect().get_area()>4000)
-	print("32 poses e 64 quadros de efeitos dentro das folhas OK")
+		for i in 4:assert(atlas.effect_region(row,i)==atlas.RECTS[8+int(row/6)][row%6*4+i])
+	print("128 poses, 64 efeitos e 14 recortes de cenário OK")
 	quit()

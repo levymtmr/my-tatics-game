@@ -1,20 +1,29 @@
-# Guerreiro Elemental · 0.16.0
+# Tatical Ninjas · 0.27.0
 
-Os PNGs usam transparência. O arquivo elemental.gd contém os recortes em pixels, os pontos de apoio das poses e os tempos das ações. No projeto, os PNGs e esse script ficam juntos em game/. Use region para as poses e effect_region para a magia. Os limites variam conforme o desenho.
+As folhas ativas ficam em game/. Os retângulos em frames.gd são medidos em pixels e variam por pose. A ordem das linhas acompanha elemental.gd. Use tests/atlas.gd para conferir os recortes após alterar as imagens.
 
-## scarlet.png e copper.png · 1254 × 1254
+## Personagens
 
-Cada linha contém quatro poses da esquerda para a direita.
+scarlet e copper vestem Ren. enemy, foe1, foe2, foe3, foe4 e foe5 representam Oni, Atiradora, Raposa, Touro, Corvo e Imperatriz. Cada folha tem quatro linhas.
 
-1. Repouso, atenção, guarda, bloqueio.
-2. Quatro fases da corrida.
-3. Preparação, selo, soco, projeção.
-4. Costas, salto, reação ao dano, queda.
+1. Repouso, atenção, guarda e bloqueio.
+2. Quatro fases de corrida.
+3. Preparação, selo, soco e projeção.
+4. Costas, salto, dano e queda.
 
-## Efeitos · quatro fases por linha
+## Efeitos
 
-- arcane.png · 1024 × 1536 · Rasengan, Chidori, fumaça, teleporte, vento, fogo.
-- nature.png · 1024 × 1536 · terra, água, descarga, redemoinho, invocação, cura.
-- essence.png · 1247 × 1261 · metal, gelo, lava, aura.
+Cada linha contém quatro fases do efeito.
 
-O código posiciona os desenhos pela mão ou pelo terreno, espelha os sprites e combina fases consecutivas. A direção do golpe também controla a rotação de projéteis.
+- arcane contém Rasengan, Chidori, fumaça, teleporte, vento e fogo.
+- nature contém terra, água, descarga, redemoinho, invocação e cura.
+- essence contém metal, gelo, lava e aura.
+
+## Campo
+
+- meadow contém três variações de cada superfície em quatro linhas de capim, lama, queimadura e fonte.
+- grove contém pinheiro e bordo.
+- banks reúne correntezas à esquerda e rochas à direita.
+- tiles contém quatro faixas horizontais. O material terrace.gdshader aplica iluminação e projeção ao chão. Ajuste snap_pixels e affine_strength para regular o efeito retrô. O relevo, a água e as unidades são compostos sobre o piso pela câmera isométrica.
+
+[Captura no Godot](batalha-0.27.0.png)

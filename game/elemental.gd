@@ -1,21 +1,13 @@
 extends RefCounted
 
-const HEIGHT=108.0
+const HEIGHT=116.0
 const ENEMY_ROWS={0:5,1:1,2:9,13:6,14:12,15:14}
 const AREA_ROWS={5:8,6:0,11:6,12:13,13:6,15:14,25:7,26:14,28:15}
 const SUITS=[preload("res://scarlet.png"),preload("res://copper.png")]
 const MAGIC=[preload("res://arcane.png"),preload("res://nature.png"),preload("res://essence.png")]
-# Atlas coordinates are anchored at the support foot or midpoint of the stance.
-const X=[0,315,625,932,1254]
-const Y=[0,321,623,934,1254]
-const PIVOT=[
-	Vector2(165,304),Vector2(478,304),Vector2(782,304),Vector2(1102,304),
-	Vector2(174,600),Vector2(469,608),Vector2(802,595),Vector2(1092,608),
-	Vector2(158,922),Vector2(475,922),Vector2(780,922),Vector2(1092,922),
-	Vector2(163,1240),Vector2(471,1228),Vector2(784,1236),Vector2(1092,1220)]
-const BANDS=[[0,278,540,790,1046,1292,1536],[0,252,503,766,1014,1260,1536],[0,282,559,865,1261]]
-const CENTERS=[147,415,668,972,1170,1410,211,390,723,963,1204,1452,157,525,824,1044]
-const HORIZONTAL=[121,369,636,899]
+const FOES=[preload("res://enemy.png"),preload("res://foe1.png"),preload("res://foe2.png"),preload("res://foe3.png"),preload("res://foe4.png"),preload("res://foe5.png")]
+const RECTS=preload("res://frames.gd").RECTS
+const STANCE=[1.0,0.94,0.92,0.89,0.85,0.81,0.85,0.81,0.91,0.94,0.89,0.93,1.0,0.86,0.89,0.34]
 const IDS=[6,20,4,16,11,3]
 const NAMES=["Rasengan","Chidori","Kage Bunshin","Hiraishin","Muralha de Terra","Cura Elemental"]
 const WIDTH=[65,86,112,108,99,106,133,135,124,115,128]
@@ -29,23 +21,26 @@ const INFO=[
 ]
 const STEPS=["Comprima o chakra|Avance com a esfera|Empurre o alvo","Carregue a palma|Invista em linha reta|Paralise o alvo","Faça o selo|Crie uma cópia|Controle o clone","Marque o destino|Atravesse o selo|Ataque de perto","Firme a base|Erga os degraus|Prenda o rival","Reúna energia|Envolva o corpo|Restaure os PV"]
 
-static func region(i):
-	var col=i%4
-	var row=int(i/4)
-	return Rect2(X[col],Y[row],X[col+1]-X[col],Y[row+1]-Y[row])
+static func region(i,sheet=0):
+	return RECTS[sheet][i]
 
-static func sprite(c,feet,i,height,flip=false,second=false):
-	var rect=region(i)
-	var scale=height/296.0
-	c.draw_set_transform(feet,0,Vector2(-1 if flip else 1,1))
-	c.draw_texture_rect_region(SUITS[int(second)],Rect2((rect.position-PIVOT[i])*scale,rect.size*scale),rect)
+static func sprite(c,feet,i,height,flip=false,second=false,enemy=-1,opacity=1.0):
+	var sheet=enemy+2 if enemy>=0 else int(second)
+	var texture=FOES[enemy] if enemy>=0 else SUITS[sheet]
+	var rect=region(i,sheet)
+	var scale=height*STANCE[i]/rect.size.y
+	if i==15:scale=height/rect.size.x
+	var size=rect.size*scale
+	var anchor=Vector2(0.5,0.96)
+	if enemy<0 and i in [0,1,9,12]:anchor.x=0.63
+	if enemy==0 and i in [0,1,3]:flip=not flip
+	if i==15:anchor.y=0.69
+	c.draw_set_transform(feet.round(),0,Vector2(-1 if flip else 1,1))
+	c.draw_texture_rect_region(texture,Rect2(-size*anchor,size),rect,Color(Color.WHITE,opacity))
 	c.draw_set_transform(Vector2.ZERO)
 
 static func effect_region(row,i):
-	var band=BANDS[int(row/6)]
-	var top=band[row%6]
-	var cuts=[0,254,552,922,1247] if row>=12 else [0,242,492,775,1024]
-	return Rect2(cuts[i],top,cuts[i+1]-cuts[i],band[row%6+1]-top)
+	return RECTS[8+int(row/6)][row%6*4+i]
 
 static func fx(c,row,p,f,width,angle=0.0,mirror=false):
 	if f<0 or f>=1:return
@@ -56,7 +51,11 @@ static func fx(c,row,p,f,width,angle=0.0,mirror=false):
 	var fade=smoothstep(0,0.08,f)*(1-smoothstep(0.78,1,f))
 	var ground=row in [3,6,8,9,10,11,13,14]
 	var origin=p+Vector2(0,37) if ground else p
-	var size=width*1.13*(0.87+0.15*sin(PI*f))/250.0
+	var span=1.0
+	for frame in 4:
+		var bounds=effect_region(row,frame).size
+		span=maxf(span,maxf(bounds.x,bounds.y))
+	var size=width*(0.87+0.15*sin(PI*f))/span
 	if row>=12:size*=0.70
 	if row==12:angle-=f*TAU*1.2
 	if row==0:angle+=f*TAU*1.6
@@ -64,13 +63,21 @@ static func fx(c,row,p,f,width,angle=0.0,mirror=false):
 	if row==2:origin.y-=f*21
 	if row==9:origin.x+=sin(f*TAU*3)*4
 
+	if row in [0,1,3,5,11]:
+		var glow={0:"57caff",1:"ac8aff",3:"ffbf59",5:"ff782b",11:"96df79"}[row]
+		var point=origin if ground else origin+Vector2(0,49)
+		c.draw_set_transform(point,0,Vector2(1,0.39))
+		for ring in 6:
+			c.draw_circle(Vector2.ZERO,width*(0.24+ring*0.11),Color(glow,0.058*fade))
+		c.draw_set_transform(Vector2.ZERO)
+
 	for i in range(int(stage),mini(int(stage)+2,4)):
 		var alpha=(1-smoothstep(0.25,0.75,absf(stage-i)))*fade
 		if alpha<=0:continue
 		var reverse=not mirror if row==7 and i==3 else mirror
 		c.draw_set_transform(origin,angle,Vector2(-1 if reverse else 1,1))
 		var rect=effect_region(row,i)
-		var center=Vector2([136,409,735,1075][i] if row>=12 else HORIZONTAL[i],CENTERS[row])
+		var center=rect.position+rect.size*Vector2(0.5,0.92 if ground else 0.5)
 		var offset=(rect.position-center)*size
 		c.draw_texture_rect_region(MAGIC[int(row/6)],Rect2(offset,rect.size*size),rect,Color(Color.WHITE,alpha))
 	c.draw_set_transform(Vector2.ZERO)
@@ -79,13 +86,13 @@ static func idle(c,v,r):
 	var p=r.position+r.size*Vector2(0.5,0.91)
 	var h=r.size.y*0.83
 	var alt=c.career.outfit==1
-	var dir=Vector2(v.look).rotated(c.world.yaw)
+	var dir=Vector2(v.look).rotated(0.0 if c.mode in c.PAGES else c.world.yaw)
 	var flip=dir.x-dir.y<0
 	var pose=0 if fmod(c.clock,2.4)<1.65 else 1
-	if dir.x+dir.y<0 and c.mode not in ["home","studio","train"]:pose=12
+	if dir.x+dir.y<0 and c.mode not in ["home","studio","train","book","arenas","duel"]:pose=12
 	if v.guard:pose=3
 	elif c.foe==v and c.phase>=0.6 and c.art!=3:pose=14
-	sprite(c,p,pose,h,flip,alt)
+	sprite(c,p,pose,h,flip,alt,v.kind if v.red else -1)
 
 static func enemy(c,id,a,b,t,change):
 	var row=ENEMY_ROWS[id]
@@ -107,11 +114,11 @@ static func action(c,u,a,b,t,id,basic,change,moving,preview):
 	var f=smoothstep(0.28,0.60,t)
 	var hit=clampf((t-0.60)/0.4,0,1)
 	var p=a
-	var h=HEIGHT
+	var h=HEIGHT*(1.0 if preview else c.world.zoom())
 	if moving:
 		var jump=c.elevation(u.p)!=c.elevation(c.landing)
 		p=a.lerp(b,t)-Vector2(0,sin(t*PI)*(37 if jump else 5))
-		var stride=4+int(t*4)%4
+		var stride=4+int(t*8)%4
 		if jump:stride=13 if t<0.84 else 2
 		elif t>0.93:stride=2
 		sprite(c,p,stride,h,flip,alt)
@@ -126,7 +133,8 @@ static func action(c,u,a,b,t,id,basic,change,moving,preview):
 		if t>=0.47:
 			p=dest
 			flip=b.x<p.x
-	var pose=8 if t<0.14 else (9 if t<0.32 else 11)
+	var pose=8 if t<0.14 and id==6 else (9 if t<0.32 else 11)
+	if alt and id!=3 and pose==11:pose=10
 	if basic:pose=2 if t<0.48 else 10
 	if close and t>0.29 and t<0.52:pose=4+int(t*22)%4
 	elif close and t>=0.52 and t<0.76:pose=10
@@ -138,7 +146,7 @@ static func action(c,u,a,b,t,id,basic,change,moving,preview):
 	if t>=0.94:pose=0
 	sprite(c,p,pose,h,flip,alt)
 	var target=b-Vector2(0,38)
-	var hand=p+(Vector2(49,-71) if pose in [10,11] else Vector2(20,-60))*Vector2(-1 if flip else 1,1)
+	var hand=p+(Vector2(45,-77) if pose in [10,11] else Vector2(20,-66))*Vector2(-1 if flip else 1,1)
 	if not basic and idx>=0:
 		match id:
 			4:

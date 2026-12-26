@@ -1,5 +1,12 @@
 # Histórico de Tatical Ninjas
 
+## 0.27.0
+
+- Ren ganhou duas versões de traje em pixel art com proporções semirrealistas. Os seis adversários têm silhuetas próprias e novas poses de corrida, salto, ataque, defesa, impacto e queda.
+- Os seis jutsus do herói e os efeitos dos adversários ganharam novos quadros. O compêndio e a árvore de técnicas usam as mesmas artes da batalha.
+- Os campos têm novos caminhos, rochas, correntezas, fontes, capim, lama e marcas de queimadura. As árvores balançam e folhas atravessam o cenário.
+- O piso recebeu iluminação direcional suave, sombras frias e um efeito retrô de PS1 durante a rotação da câmera.
+
 ## 0.26.0
 
 - Atualizações e Histórico de versões estão em Opções, tanto no menu inicial quanto na pausa. Ao sair do histórico, você volta às opções.
