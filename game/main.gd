@@ -294,7 +294,7 @@ func page_draw():
 	if career.elemental and mode=="studio":
 		box(58,38,1244,645,INK)
 		label(106,111,"Guerreiro elemental",36,GOLD)
-		Hero.sprite(self,Vector2(340,530),0 if fmod(clock,2)<1.5 else 1,356,false,draft_outfit==1)
+		Hero.sprite(self,Vector2(340,530),0,356,false,draft_outfit==1,-1,1.0,clock)
 		label(128,604,"Nível %d    ·    %d vitórias"%( [career.level(6),career.wins[6]] ),24,BLUE)
 		for i in options().size():button(menu_rect(i),options()[i],choice==i)
 		label(633,644,hint if hint!="" else "A para editar   ·   B para sair sem salvar",20,GOLD)
@@ -2067,9 +2067,9 @@ func _draw():
 			var kick=0.0
 			if foe and army.find(v) in hits and art!=3 and phase>=0.6:
 				kick=sin((phase-0.6)*TAU*6)*12*(1-phase)/0.4
-			var breath=sin(clock*3+army.find(v))*1.6
+			var arrow_bob=sin(clock*3+army.find(v))*1.6
 			var side=Hero.HEIGHT/0.83 if career.elemental else 98.0
-			var size=Vector2(side,side+breath)*world.zoom()
+			var size=Vector2.ONE*side*world.zoom()
 			var sink=18*world.zoom() if submerged(q) else 0.0
 			ninja(v,Rect2(p+Vector2(kick,sink)-size*Vector2(0.5,0.91),size))
 			if sink:
@@ -2078,7 +2078,7 @@ func _draw():
 				draw_arc(Vector2.ZERO,33+2*sin(clock*4),0,PI,32,Color("c2ffff"),3,true)
 				draw_set_transform(Vector2.ZERO)
 			if mode=="select" and not v.red and army.find(v) not in spent:
-				var tip=p+Vector2(0,-side*0.84-10+breath)*world.zoom()
+				var tip=p+Vector2(0,-side*0.84-10+arrow_bob)*world.zoom()
 				draw_colored_polygon([tip,tip+Vector2(-8,-10),tip+Vector2(8,-10)],BLUE)
 			if mode!="deploy":status_icon(v,p)
 			meters.append([v,p,tint])

@@ -1,5 +1,11 @@
 # Histórico de Tatical Ninjas
 
+## 0.27.1
+
+- Ren, clones e inimigos respiram suavemente em repouso, com os pés fixos. A ponta do cachecol de Ren acompanha a brisa. A pose de guarda só aparece quando faz parte da ação.
+- Meu herói também ganhou a animação de repouso contínua.
+- Em Opções → Atualizações, o novo painel escuro tem detalhes rubros e dourados, destaque de foco e uma barra de progresso com volume baixado e porcentagem quando o tamanho é conhecido. O Android continua responsável pela confirmação da instalação.
+
 ## 0.27.0
 
 - Ren ganhou duas versões de traje em pixel art com proporções semirrealistas. Os seis adversários têm silhuetas próprias e novas poses de corrida, salto, ataque, defesa, impacto e queda.

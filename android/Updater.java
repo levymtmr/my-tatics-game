@@ -14,13 +14,13 @@ import org.json.JSONObject;
 
 public final class Updater {
     private static final ExecutorService JOBS = Executors.newSingleThreadExecutor();
-    private static AlertDialog visible;
+    private static UpdatePanel visible;
     private final Activity activity;
     private final File apk;
     private final SharedPreferences prefs;
     private final PackageManager pm;
     private final String pkg;
-    private final AlertDialog dialog;
+    private final UpdatePanel dialog;
     private volatile boolean closed;
     private int lastPercent = -1;
     private long lastBytes;
@@ -39,36 +39,28 @@ public final class Updater {
         pm = a.getPackageManager();
         prefs = a.getSharedPreferences("updater", Context.MODE_PRIVATE);
         apk = new File(a.getFilesDir(), "brasas-update.apk");
-        dialog = new AlertDialog.Builder(a, android.R.style.Theme_Material_Dialog_Alert)
-            .setTitle("Atualizações · Tatical Ninjas")
-            .setMessage("Consultando a versão publicada…")
-            .setNegativeButton("Fechar", null)
-            .setPositiveButton("Continuar", null).create();
+        dialog = new UpdatePanel(a);
         dialog.setOnDismissListener(d -> {
             closed = true;
             if (visible == dialog) visible = null;
         });
         visible = dialog;
         dialog.show();
-        dialog.getButton(-1).setVisibility(android.view.View.GONE);
     }
 
     private void show(String text, String button, Runnable action) {
+        show(text, button, action, -2);
+    }
+
+    private void show(String text, String button, Runnable action, int percent) {
         activity.runOnUiThread(() -> {
             if (closed || activity.isFinishing() || activity.isDestroyed()) return;
-            dialog.setMessage(text);
-            android.widget.Button ok = dialog.getButton(-1);
-            ok.setVisibility(action == null ? android.view.View.GONE : android.view.View.VISIBLE);
-            ok.setText(button);
-            ok.setOnClickListener(action == null ? null : view -> {
-                ok.setVisibility(android.view.View.GONE);
-                action.run();
-            });
+            dialog.render(text, button, action, percent);
         });
     }
 
     private void check() {
-        show("Consultando a versão publicada…", "", null);
+        show("Consultando a versão publicada…", "", null, -1);
         JOBS.execute(() -> {
             try {
                 PackageInfo self = pm.getPackageInfo(pkg, 0);
@@ -97,7 +89,7 @@ public final class Updater {
     }
 
     private void fetch(JSONObject info) {
-        show("Preparando download…", "", null);
+        show("Preparando download…", "", null, -1);
         lastPercent = -1;
         lastBytes = 0;
         JOBS.execute(() -> {
@@ -111,10 +103,12 @@ public final class Updater {
                     if (percent == lastPercent && bytes - lastBytes < 524288) return;
                     lastBytes = bytes;
                     lastPercent = percent;
-                    show("Baixando " + version + "…  " + (percent < 0 ? "" : percent + "%") +
-                        "\n" + (bytes / 1048576) + " MB recebidos", "", null);
+                    String amount = String.format(java.util.Locale.forLanguageTag("pt-BR"),
+                        "%.1f", bytes / 1048576.0);
+                    show("Baixando a versão " + version + (percent < 0 ? "" : "   ·   " + percent + "%") +
+                        "\n" + amount + " MB recebidos", "", null, percent);
                 });
-                show("Verificando integridade e assinatura…", "", null);
+                show("Verificando integridade e assinatura…", "", null, -1);
                 validate(part, info);
                 if (closed) return;
                 if (!part.renameTo(apk)) throw new IOException();
@@ -158,7 +152,7 @@ public final class Updater {
     private void ready(JSONObject info) {
         show("Versão " + info.optString("version") + " verificada e pronta para instalar.\nSeu progresso será mantido.",
             "Instalar", () -> {
-                show("Conferindo o arquivo…", "", null);
+                show("Conferindo o arquivo…", "", null, -1);
                 JOBS.execute(() -> {
                     try {
                         validate(apk, info);

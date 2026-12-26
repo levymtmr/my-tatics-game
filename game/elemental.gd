@@ -24,7 +24,7 @@ const STEPS=["Comprima o chakra|Avance com a esfera|Empurre o alvo","Carregue a 
 static func region(i,sheet=0):
 	return RECTS[sheet][i]
 
-static func sprite(c,feet,i,height,flip=false,second=false,enemy=-1,opacity=1.0):
+static func sprite(c,feet,i,height,flip=false,second=false,enemy=-1,opacity=1.0,rest_time=null):
 	var sheet=enemy+2 if enemy>=0 else int(second)
 	var texture=FOES[enemy] if enemy>=0 else SUITS[sheet]
 	var rect=region(i,sheet)
@@ -36,8 +36,45 @@ static func sprite(c,feet,i,height,flip=false,second=false,enemy=-1,opacity=1.0)
 	if enemy==0 and i in [0,1,3]:flip=not flip
 	if i==15:anchor.y=0.69
 	c.draw_set_transform(feet.round(),0,Vector2(-1 if flip else 1,1))
-	c.draw_texture_rect_region(texture,Rect2(-size*anchor,size),rect,Color(Color.WHITE,opacity))
+	if rest_time!=null and height>=85:
+		rest_mesh(c,texture,rect,size,anchor,rest_time,enemy)
+	else:
+		c.draw_texture_rect_region(texture,Rect2(-size*anchor,size),rect,Color(Color.WHITE,opacity))
 	c.draw_set_transform(Vector2.ZERO)
+
+# The bottom two rows remain fixed. Only the outer edge of Ren's scarf
+# receives the extra breeze, keeping the head and hands together.
+const ROWS=[0.0,0.24,0.42,0.66,1.0]
+const COLS=[0.0,0.34,1.0]
+static var soft={}
+static var triangles=PackedInt32Array()
+
+static func rest_offset(uv,t,enemy):
+	var breath=sin(t*TAU/4.5)*0.005
+	var cloth=0.0
+	if enemy<0 and uv.x==0.0 and uv.y<0.42:
+		cloth=0.012*sin(t*TAU/3.6+uv.y)
+	return Vector2(cloth*0.4,cloth+breath*(1.0-smoothstep(0.24,0.66,uv.y)))
+
+static func rest_mesh(c,texture,rect,size,anchor,t,enemy):
+	if texture not in soft:
+		var filtered=CanvasTexture.new()
+		filtered.diffuse_texture=texture
+		filtered.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+		soft[texture]=filtered
+	if triangles.is_empty():
+		for row in ROWS.size()-1:
+			for col in COLS.size()-1:
+				var k=row*3+col
+				triangles.append_array([k,k+1,k+3,k+1,k+4,k+3])
+	var points=PackedVector2Array()
+	var coords=PackedVector2Array()
+	for y in ROWS:
+		for x in COLS:
+			var uv=Vector2(x,y)
+			points.append((uv-anchor)*size+rest_offset(uv,t,enemy)*size.y)
+			coords.append((rect.position+uv*rect.size)/texture.get_size())
+	RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(),triangles,points,PackedColorArray([Color.WHITE]),coords,PackedInt32Array(),PackedFloat32Array(),soft[texture].get_rid())
 
 static func effect_region(row,i):
 	return RECTS[8+int(row/6)][row%6*4+i]
@@ -88,11 +125,12 @@ static func idle(c,v,r):
 	var alt=c.career.outfit==1
 	var dir=Vector2(v.look).rotated(0.0 if c.mode in c.PAGES else c.world.yaw)
 	var flip=dir.x-dir.y<0
-	var pose=0 if fmod(c.clock,2.4)<1.65 else 1
+	var pose=0
 	if dir.x+dir.y<0 and c.mode not in ["home","studio","train","book","arenas","duel"]:pose=12
 	if v.guard:pose=3
 	elif c.foe==v and c.phase>=0.6 and c.art!=3:pose=14
-	sprite(c,p,pose,h,flip,alt,v.kind if v.red else -1)
+	var time=c.clock+v.kind*0.73+(1.4 if v.get("clone",false) else 0.0)
+	sprite(c,p,pose,h,flip,alt,v.kind if v.red else -1,1.0,time if pose in [0,12] else null)
 
 static func enemy(c,id,a,b,t,change):
 	var row=ENEMY_ROWS[id]
