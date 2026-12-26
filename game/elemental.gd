@@ -20,8 +20,8 @@ const IDS=[6,20,4,16,11,3]
 const NAMES=["Rasengan","Chidori","Kage Bunshin","Hiraishin","Muralha de Terra","Cura Elemental"]
 const WIDTH=[65,86,112,108,99,106,133,135,124,115,128]
 const INFO=[
-	"Alcance 4. Empurra um rival até três casas. Para diante de outro ninja ou na borda.",
-	"Até quatro casas em linha reta. Paralisa o inimigo por um turno. Na água, causa +2 de dano e choque.",
+	"Até 4 casas à frente ou atrás. Empurra um rival até três casas. Para diante de outro ninja ou na borda.",
+	"Até 4 casas à frente ou atrás. Paralisa o inimigo por um turno. Na água, causa +2 de dano e choque.",
 	"Escolha uma casa livre. O clone herda seus efeitos e técnicas, age no seu time e desaparece ao sofrer um golpe. Só uma cópia ativa.",
 	"Teleporte para uma casa livre ao lado do alvo. Confira o destino na projeção antes de atacar.",
 	"Eleva três casas em linha até os níveis 1, 2 e 3. Fere e prende os inimigos nos degraus. Mire na base da escada.",

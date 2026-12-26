@@ -1,5 +1,11 @@
 # Histórico de Tatical Ninjas
 
+## 0.26.0
+
+- Atualizações e Histórico de versões estão em Opções, tanto no menu inicial quanto na pausa. Ao sair do histórico, você volta às opções.
+- Clãs e técnicas agora mostra uma árvore com três ramos. Escolha o clã e a técnica inicial para ver a progressão. Selecione um nó para ler o efeito e conferir o nível necessário.
+- Chidori e Rasengan alcançam até quatro casas à frente ou atrás do ninja. A direção escolhida no campo determina a linha de ataque. Água e altura não alteram esse alcance. A primeira unidade no caminho bloqueia as casas seguintes.
+
 ## 0.25.0
 
 - Escolha o Clã do Fogo, da Água, da Terra ou do Vento e uma técnica inicial entre Chidori, Rasengan e Kage Bunshin. O painel mostra seus atributos e a ordem de aprendizado até o nível 4.

@@ -24,7 +24,7 @@ func run():
 	b.deploy_option(8)
 	assert(b.mode=="select" and b.army.size()==3 and b.army[0].kind==6)
 	b.open("home")
-	b.choice=4
+	b.choice=3
 	b.choose()
 	assert(b.mode=="arenas")
 	b.choose()

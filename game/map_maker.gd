@@ -157,7 +157,7 @@ func act(b,i):
 			b.world.compact=false
 			b.reset_battle()
 			b.open("home")
-			b.choice=7
+			b.choice=6
 
 func tap(b,p):
 	focus=-1

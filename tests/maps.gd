@@ -10,7 +10,7 @@ func run():
 	b.career.path="user://test-maps-career.cfg"
 	var m=b.maker
 	m.path="user://test-editor.cfg"
-	b.choice=7
+	b.choice=6
 	b.choose()
 	assert(b.mode=="maker" and b.diamonds.size()==81)
 	m.act(b,13)
@@ -45,7 +45,7 @@ func run():
 	m.act(b,16)
 	b.maker=load("res://map_maker.gd").new()
 	b.maker.path=m.path
-	b.choice=4
+	b.choice=3
 	b.choose()
 	assert(b.mode=="arenas" and b.maker.saved_maps[0]==snapshot)
 	b.choice=5
