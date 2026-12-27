@@ -12,6 +12,7 @@ const MENU=Rect2(1145,24,173,61)
 const MAP=Rect2(941,24,185,61)
 const CHART=Rect2(76,105,640,512)
 const CENTER=Vector2(680,391)
+var district=preload("res://district.gd").new()
 var town=preload("res://town.gd").new()
 const GROUND=preload("res://biomes.png")
 const ROAD=preload("res://tiles.png")
@@ -158,8 +159,10 @@ func enter(c):
 	if not AREA.has_point(pos) or nav.is_point_solid(pos):pos=CAMPS[0]
 	for q in groups:nav.set_point_weight_scale(q,12.0 if active(c,q) else 1.0)
 	c.open("explore")
+	district.restore(c)
 
 func flush(c):
+	district.store_position(c)
 	c.career.trail=pos
 	c.saved=c.career.save()
 	dirty=not c.saved
@@ -240,6 +243,7 @@ func tick(c,dt):
 	delay-=dt
 	if dirty and delay<=0:flush(c)
 	if chart or town.page!="":return
+	if district.active:return district.tick(c,dt)
 	if held>=0 and route.is_empty():go(c,pos+c.DIR[held])
 	if route:
 		var duration=0.28 if c.fast else 0.39
@@ -294,6 +298,7 @@ func command(c,cmd):
 	c.queue_redraw()
 	held=-1
 	if town.page!="":return town.command(c,cmd)
+	if district.active:return district.command(c,cmd)
 	if cmd==8:
 		if not chart and not route and alert==null:town.open(c,"bag")
 		return
@@ -311,7 +316,7 @@ func command(c,cmd):
 		if cmd<4:selected=posmod(selected+(-1 if cmd in [0,2] else 1),5)
 		elif cmd==4:go(c,CAMPS[selected])
 	elif cmd==4:
-		if not route and pos in CAMPS:return town.open(c,"city")
+		if not route and pos in CAMPS:return district.enter(c)
 		var target=null
 		for q in groups:
 			if active(c,q) and c.distance(q,pos)<=9 and (target==null or c.distance(q,pos)<c.distance(target,pos)):target=q
@@ -334,9 +339,10 @@ func tap(c,p):
 				if Rect2(758,137+i*68,500,61).has_point(p):selected=i
 		return
 	if town.page!="":return town.tap(c,p)
+	if district.active:return district.tap(c,p)
 	if not route and alert==null:
 		if town.BAG.has_point(p):return town.open(c,"bag")
-		if pos in CAMPS and town.HOME.has_point(p):return town.open(c,"city")
+		if pos in CAMPS and town.HOME.has_point(p):return district.enter(c)
 	if MENU.has_point(p):
 		flush(c)
 		c.open("home")
@@ -354,7 +360,7 @@ func tap(c,p):
 			return
 	for city in CAMPS:
 		if Rect2(offset+project(city)-Vector2(90,160),Vector2(180,153)).has_point(p):
-			if city==pos and not route:return town.open(c,"city")
+			if city==pos and not route:return district.enter(c)
 			return go(c,city)
 	go(c,point(p))
 
@@ -392,6 +398,10 @@ func chart_point(q):
 	return CHART.position+Vector2(q)*8+Vector2(4,4)
 
 func draw(c):
+	if district.active:
+		district.draw(c)
+		if town.page!="":town.draw(c)
+		return
 	if chart:
 		c.draw_rect(Rect2(0,0,1360,720),Color("130d0d"))
 		draw_chart(c)

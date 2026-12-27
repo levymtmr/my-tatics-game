@@ -1,5 +1,13 @@
 # Histórico de Tatical Ninjas
 
+## 0.30.0
+
+- Entre nas cinco cidades da campanha e caminhe por ruas, praças e jardins. Cada uma tem fachadas, vegetação e uma disposição própria dos serviços.
+- Explore os 15 interiores das lojas, mercados e dormitórios. Vá até o balcão para comprar ou vender e até o futon para descansar. Saia pela porta para voltar à rua.
+- Converse com os moradores e procure a cesta de comida regional. Cada cidade oferece uma por expedição.
+- Toque no chão, nas fachadas ou nas placas. No controle, use o direcional para andar, A para interagir, X para escolher um destino e B para interromper a caminhada ou seguir até a saída.
+- Ao retomar a campanha, o herói volta à posição salva na rua ou no interior do prédio.
+
 ## 0.29.0
 
 - A campanha ganhou pradaria, bambuzal, deserto, floresta de bordos e tundra. Novos terrenos e plantas aparecem na exploração e nas batalhas. No mapa, o vento balança a vegetação e traz pólen, névoa, areia, folhas ou neve.

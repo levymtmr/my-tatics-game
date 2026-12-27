@@ -38,7 +38,6 @@ func rows(c):
 	var k=c.career
 	var list=[]
 	match page:
-		"city":list=["Loja   ·   Comprar","Mercado   ·   Vender","Dormitório   ·   Descansar","Mochila"]
 		"rest":list=["Descansar até amanhecer   ·   Grátis"]
 		"shop":
 			for j in 3:
@@ -52,7 +51,7 @@ func rows(c):
 				if k.bag[i]==0:continue
 				var suffix=["+12 PV","+10 MP","+16 PV e +12 MP"][mini(i,2)] if page=="bag" else "+%d moedas"%SELL[mini(i,2)]
 				list.append("%s  × %d    ·    %s"%[item(i),k.bag[i],suffix])
-	list.append("Sair" if page=="city" else "Voltar")
+	list.append("Voltar")
 	return list
 
 func ids(k):
@@ -65,8 +64,7 @@ func ids(k):
 	return values
 
 func back(c):
-	if page=="city" or (page=="bag" and c.expedition.pos not in c.expedition.CAMPS):page=""
-	else:open(c,"city")
+	page=""
 	c.queue_redraw()
 
 func act(c):
@@ -74,9 +72,6 @@ func act(c):
 	var options=rows(c)
 	if choice>=options.size()-1:
 		back(c)
-		return
-	if page=="city":
-		open(c,["shop","sell","rest","bag"][choice])
 		return
 	var old=[k.coins,k.bag.duplicate(),k.inventory.duplicate(),k.wounds,k.drain]
 	match page:
@@ -164,7 +159,7 @@ func draw(c):
 		c.box(236,y-14,241,12,c.LACQUER)
 		c.box(236,y-14,241.0*current/maximum,12,c.JADE if j==0 else Color("79aeca"))
 	c.label(100,632,"%d moedas"%k.coins,25,c.GOLD)
-	c.label(557,105,{"city":"Praça central","shop":"Loja","sell":"Vender uma unidade","rest":"Dormitório","bag":"Mochila"}[page],30,c.GOLD)
+	c.label(557,105,{"shop":"Loja","sell":"Vender uma unidade","rest":"Dormitório","bag":"Mochila"}[page],30,c.GOLD)
 	var list=rows(c)
 	for i in list.size():
 		var r=rect(i,list.size())

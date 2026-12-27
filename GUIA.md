@@ -10,7 +10,13 @@ Abra **Meu herói** para mudar o nome e escolher entre Faixa escarlate e Manto d
 
 [Exploração](art/campanha-0.29.0.png) · [Loja](art/loja-0.29.0.png)
 
-Na estrada central, entre na cidade com **A** ou toque em **Cidade**. A loja vende bálsamo (+12 PV), chá (+10 MP) e um prato regional (+16 PV e +12 MP). A campanha começa com 20 moedas. Venda itens no mercado ou derrote grupos para ganhar mais.
+Na estrada central, entre na cidade com **A** ou toque em **Cidade**. Ande pelas ruas com o direcional ou toque no chão. Toque na fachada de um estabelecimento para ir até a porta e entrar. Siga até a placa de atendimento para abrir a loja, vender no mercado ou descansar no dormitório. Converse com os moradores marcados com três pontos para descobrir pistas sobre a cesta de comida regional que reaparece a cada expedição.
+
+Dentro da cidade, **X** abre os destinos, **A** interage na marca dourada e **B** interrompe a caminhada ou leva até a saída. Ao sair do prédio, você retorna à porta pela qual entrou. Ao sair da cidade, volta à estrada. **Menu** ou Start salva a posição e volta ao início.
+
+[Praça](art/praca-0.30.0.png) · [Interior da loja](art/interior-0.30.0.png)
+
+A loja vende bálsamo (+12 PV), chá (+10 MP) e um prato regional (+16 PV e +12 MP). A campanha começa com 20 moedas. Venda itens no mercado ou derrote grupos para ganhar mais.
 
 Após vencer, o herói mantém o desgaste de PV e MP. Parado fora de perigo, abra **Mochila** com Y ou I e confirme com A para consumir um item. O dormitório recupera tudo gratuitamente. Após derrota, você retorna à cidade com metade dos PV e MP. O Duelo Solo começa com os recursos completos.
 
