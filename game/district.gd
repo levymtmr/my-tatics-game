@@ -74,7 +74,8 @@ func open(c,id,spawn):
 	targets.clear()
 	c.expedition.held=-1
 	nav.region=Rect2i(0,0,17,17) if room==STREET else Rect2i(0,0,9,9)
-	nav.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_NEVER
+	nav.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	nav.default_estimate_heuristic=AStarGrid2D.HEURISTIC_OCTILE
 	nav.update()
 	# Clear obstacles even if the next interior uses the same grid size.
 	nav.fill_solid_region(nav.region,false)
@@ -260,7 +261,7 @@ func tap(c,p):
 	for id in hit:
 		if hit[id].has_point(p):return go(c,targets[id],id)
 	var d=p-offset(c)
-	var q=Vector2i(Vector2(d.x/108+d.y/50,d.y/50-d.x/108).round())
+	var q=Vector2i(Vector2(d.x/108+d.y/54,d.y/54-d.x/108).round())
 	for id in targets:
 		if q==targets[id]:return go(c,q,id)
 	go(c,q)
@@ -269,15 +270,20 @@ func here():
 	return Vector2(pos).lerp(Vector2(route[0]),phase) if route else Vector2(pos)
 
 func offset(c):
-	var center=here() if room==STREET else Vector2(4,4)
-	return (Vector2(680,487 if room==STREET else 390)-c.expedition.project(center)).round()
+	if room!=STREET:return Vector2(680,385)-c.expedition.project(Vector2(4,4))
+	# Fixed plaza with adjoining garden screens. Keep every entrance on the plaza.
+	var u=pos.x-pos.y
+	var v=pos.x+pos.y
+	var center_x=0 if absi(u)<=10 else signi(u)*12
+	var center_y=20 if v>=13 and v<=26 else (7 if v<13 else 29)
+	return Vector2(680,443)-Vector2(center_x,center_y)*c.expedition.Room.STEP
 
 const PAVING=preload("res://paving.png")
 const CITY=preload("res://district.png")
 const FURNITURE=preload("res://furniture.png")
 const RECTS=preload("res://district_frames.gd").RECTS
 const TINT=[Color("fff1da"),Color("bcd8cd"),Color("ffdfad"),Color("ffc7a0"),Color("d7e6ff")]
-const CORNERS=[Vector2(0,-25),Vector2(54,0),Vector2(0,25),Vector2(-54,0)]
+const CORNERS=[Vector2(0,-27),Vector2(54,0),Vector2(0,27),Vector2(-54,0)]
 const UV=[Vector2(0.5,0),Vector2(1,0.5),Vector2(0.5,1),Vector2(0,0.5)]
 const HOME_MENU=Rect2(738,24,117,62)
 
@@ -293,7 +299,7 @@ func floor_tile(c,q,p):
 			texture=c.expedition.GROUND
 			row=region
 			count=5.0
-			if not nav.region.has_point(q):tint*=Color("617080")
+			if not nav.region.has_point(q):tint*=Color("b2bec6")
 		elif q.x in [8,9] or q.y in [8,9]:row=1-row
 	elif q.x in range(2,7) and q.y in range(2,7):row=3
 	var poly=PackedVector2Array()
@@ -373,8 +379,8 @@ func draw(c):
 	c.draw_rect(Rect2(0,0,1360,720),Color("1d1414"))
 	hit.clear()
 	var objects=[]
-	var origin=pos-Vector2i(18,18) if street else Vector2i.ZERO
-	var span=37 if street else 9
+	var origin=pos-Vector2i(24,24) if street else Vector2i.ZERO
+	var span=49 if street else 9
 	for depth in range(2*span-1):
 		for x in range(maxi(0,depth-span+1),mini(span,depth+1)):
 			var q=origin+Vector2i(x,depth-x)
@@ -395,6 +401,7 @@ func draw(c):
 	for id in targets:
 		var p=base+e.project(targets[id])
 		if id not in [GUIDE,LOCAL]:c.seal(p,27,c.GOLD,true)
+	objects.sort_custom(func(a,b):return (hero.y if a==pos else base.y+e.project(a).y)<(hero.y if b==pos else base.y+e.project(b).y))
 	for q in objects:
 		var p=base+e.project(q)
 		if q in props:draw_prop(c,q,p,hero)
@@ -403,7 +410,7 @@ func draw(c):
 			var flip=face.x-face.y<0
 			if route:c.Hero.walk_sprite(c,hero,phase,flip,c.career.outfit==1,-1,0.83)
 			else:c.Hero.sprite(c,hero,12 if face.x+face.y<0 else 0,96,flip,c.career.outfit==1,-1,1.0,c.clock)
-	if street:e.weather(c,region)
+	if street:e.foreground(c,region)
 	for id in targets:
 		var p=base+e.project(targets[id])
 		if id in [GUIDE,LOCAL] and context()!=id:

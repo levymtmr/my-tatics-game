@@ -7,25 +7,38 @@ const NAMES=["Vale do Sol","Bosque da Névoa","Passo de Pedra","Mata Rubra","Ser
 const LOOT=["Âmbar","Jade","Obsidiana","Bordo","Cristal"]
 const LEVEL=[1,3,5,7,9]
 const COLOR=[Color("b69748"),Color("598471"),Color("957d6c"),Color("ae5d3c"),Color("675475")]
-const TINT=[Color("fff1cb"),Color("b2d4cd"),Color("d9c6af"),Color("ffb180"),Color("c3bbdd")]
 const MENU=Rect2(1145,24,173,61)
 const MAP=Rect2(941,24,185,61)
 const CHART=Rect2(76,105,640,512)
-const CENTER=Vector2(680,391)
+const Room=preload("res://room.gd")
+const TEMPLATE=preload("res://room.tscn")
+var current
+var transition=0.0
+var hover=null
+var built=false
+
+func load_room(c):
+	var id=Room.index(pos)
+	if is_instance_valid(current) and current.address==id:return
+	if is_instance_valid(current):current.queue_free()
+	current=TEMPLATE.instantiate()
+	current.prepare(self,id)
+	c.add_child(current)
+	transition=0.24
+	hover=null
+
 var district=preload("res://district.gd").new()
 var town=preload("res://town.gd").new()
-const GROUND=preload("res://biomes.png")
-const ROAD=preload("res://tiles.png")
-const FLORA=preload("res://flora.png")
-var paths
-const TREES=preload("res://grove.png")
+const GROUND=preload("res://glades.png")
+const ROAD=preload("res://trail.png")
+const FLORA=preload("res://canopy.png")
+const LEAVES=preload("res://canopy_frames.gd").RECTS[0]
 const WAVES=[[0,1],[1,2,0],[3,2,1],[4,3,0],[5,4,3]]
 var nav=AStarGrid2D.new()
 var forest={}
 var waters={}
 var roads={}
 var groups={}
-var mesh
 var pos=CAMPS[0]
 var route=[]
 var phase=0.0
@@ -65,11 +78,12 @@ func river_x(i,y):
 	return 15+16*i+roundi(2.5*sin(y*0.23+i*1.5))
 
 func build():
-	if mesh:return
+	if built:return
+	built=true
 	nav.region=AREA
-	nav.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_NEVER
-	nav.default_compute_heuristic=AStarGrid2D.HEURISTIC_MANHATTAN
-	nav.default_estimate_heuristic=AStarGrid2D.HEURISTIC_MANHATTAN
+	nav.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	nav.default_compute_heuristic=AStarGrid2D.HEURISTIC_OCTILE
+	nav.default_estimate_heuristic=AStarGrid2D.HEURISTIC_OCTILE
 	nav.update()
 	for i in 4:
 		for y in SIZE.y:
@@ -94,55 +108,19 @@ func build():
 			var q=spot+Vector2i(16*i,0)
 			groups[q]=[6+i,WAVES[i][0]] if i>0 else [6]
 	# Shared arterial roads and five river crossings keep every camp accessible.
-	var vertices=PackedVector2Array()
-	var uv=PackedVector2Array()
-	var road_uv=PackedVector2Array()
-	var road_indices=PackedInt32Array()
-	var colors=PackedColorArray()
-	var indices=PackedInt32Array()
-	for y in range(-16,SIZE.y+16):
-		for x in range(-16,SIZE.x+16):
+	for y in SIZE.y:
+		for x in SIZE.x:
 			var q=Vector2i(x,y)
 			var i=zone(q)
 			var n=posmod(hash(q),101)
-			var inside=AREA.has_point(q)
 			var bend=roundi(1.8*sin(y*0.25+i)*minf(1,absf(y-32)/7.0))
 			var lane=roundi(1.6*sin(x*0.36)*clampf((absf(x%16-8)-3)/-3.0,0,1))
-			var road=inside and (y==32 or y+lane in [8,20,44,56] or x%16==8+bend)
+			var road=(y==32 or y+lane in [8,20,44,56] or x%16==8+bend)
 			if road and not q in waters:roads[q]=true
-			elif inside and q not in waters and q not in groups and x%16 in [1,2,3,12,13,14] and n<40:
+			elif q not in waters and q not in groups and x%16 in [1,2,3,12,13,14] and n<40:
 				forest[q]=int(n<[17,5,9,36,20][i])
 			if q in waters or q in forest:nav.set_point_solid(q)
-			var row=2 if i==2 else 3
-			var start=vertices.size()
-			# Split on both mirror axes so UVs never collapse at strip boundaries.
-			for d in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1),Vector2.ZERO]:
-				var corner=Vector2(q)+d*0.5
-				vertices.append(project(corner))
-				var u=absf(fposmod(corner.x-corner.y,10)-5)/5
-				var v=absf(fposmod(corner.x+corner.y,6)-3)/3
-				uv.append(Vector2(0.02+0.96*u,(i+0.06+v*0.88)*0.2))
-				road_uv.append(Vector2(0.02+0.96*u,(row+0.05+v*0.9)*0.25))
-				var light=0.95+0.06*sin(corner.x+corner.y*0.4)
-				colors.append(TINT[i]*light if inside else Color("556373")*light)
-			for j in 4:
-				var tri=[start+j,start+(j+1)%4,start+4]
-				if road and q not in waters:road_indices.append_array(tri)
-				else:indices.append_array(tri)
 	for q in groups:build_border(q)
-	var arrays=[]
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX]=vertices
-	arrays[Mesh.ARRAY_TEX_UV]=uv
-	arrays[Mesh.ARRAY_COLOR]=colors
-	arrays[Mesh.ARRAY_INDEX]=indices
-	mesh=ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-
-	arrays[Mesh.ARRAY_TEX_UV]=road_uv
-	arrays[Mesh.ARRAY_INDEX]=road_indices
-	paths=ArrayMesh.new()
-	paths.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 
 func enter(c):
 	town.page=""
@@ -160,6 +138,7 @@ func enter(c):
 	for q in groups:nav.set_point_weight_scale(q,12.0 if active(c,q) else 1.0)
 	c.open("explore")
 	district.restore(c)
+	load_room(c)
 
 func flush(c):
 	district.store_position(c)
@@ -244,9 +223,13 @@ func tick(c,dt):
 	if dirty and delay<=0:flush(c)
 	if chart or town.page!="":return
 	if district.active:return district.tick(c,dt)
+	transition=maxf(0,transition-dt)
+	load_room(c)
 	if held>=0 and route.is_empty():go(c,pos+c.DIR[held])
 	if route:
+		hover=null
 		var duration=0.28 if c.fast else 0.39
+		if (route[0]-pos).length_squared()==2:duration*=1.25
 		var before=phase
 		phase+=dt/duration
 		facing=route[0]-pos
@@ -254,6 +237,7 @@ func tick(c,dt):
 		if before<0.75 and phase>=0.75:c.sound.play("passo",0.90)
 		if phase>=1:
 			pos=route.pop_front()
+			load_room(c)
 			phase=0
 			dirty=true
 			if active(c,pos):
@@ -270,16 +254,25 @@ func tick(c,dt):
 		if timer<=0:engage(c,alert)
 
 func project(q):
-	return Vector2((q.x-q.y)*54,(q.x+q.y)*25)
+	return Vector2(q.x-q.y,q.x+q.y)*Room.STEP
 
 func camera():
-	var center=Vector2(pos)
-	if route:center=center.lerp(Vector2(route[0]),phase)
-	return (CENTER-project(center)).round()
+	return Room.origin(Room.index(pos))
+
+func feet():
+	var at=Vector2(pos)
+	if route:at=at.lerp(Vector2(route[0]),phase)
+	return camera()+project(at)
 
 func point(p):
-	var d=p-camera()
-	return Vector2i(Vector2(d.x/108+d.y/50,d.y/50-d.x/108).round())
+	var d=(p-camera())/Room.STEP
+	return Vector2i((Vector2(d.x+d.y,d.y-d.x)*0.5).round())
+
+func pointer(p):
+	hover=null
+	if district.active or chart or town.page!="" or route:return
+	var q=point(p)
+	if AREA.has_point(q) and not nav.is_point_solid(q) and Room.index(q)==Room.index(pos):hover=q
 
 func toggle():
 	held=-1
@@ -354,12 +347,19 @@ func tap(c,p):
 		route.resize(1)
 		return
 	var offset=camera()
+	if current.address==Room.index(pos):
+		for dir in current.exits:
+			if p.distance_to(current.arrow(dir))<=31:
+				var gate=current.exits[dir]
+				go(c,gate[0])
+				if not chart and (pos==gate[0] or (route and route.back()==gate[0])):route.append(gate[1])
+				return
 	for q in groups:
-		if active(c,q) and Rect2(offset+project(q)-Vector2(32,90),Vector2(64,99)).has_point(p):
+		if Room.index(q)==Room.index(pos) and active(c,q) and Rect2(offset+project(q)-Vector2(32,90),Vector2(64,99)).has_point(p):
 			go(c,q)
 			return
 	for city in CAMPS:
-		if Rect2(offset+project(city)-Vector2(90,160),Vector2(180,153)).has_point(p):
+		if Room.index(city)==Room.index(pos) and Rect2(offset+project(city)-Vector2(90,160),Vector2(180,153)).has_point(p):
 			if city==pos and not route:return district.enter(c)
 			return go(c,city)
 	go(c,point(p))
@@ -406,76 +406,88 @@ func draw(c):
 		c.draw_rect(Rect2(0,0,1360,720),Color("130d0d"))
 		draw_chart(c)
 		return
-	c.draw_rect(Rect2(0,0,1360,720),Color("18242a"))
+	load_room(c)
 	var offset=camera()
-	c.draw_mesh(mesh,GROUND,Transform2D(0,offset))
-	c.draw_mesh(paths,ROAD,Transform2D(0,offset))
+	var player=feet()
+	c.draw_mesh(current.floor_mesh,GROUND,Transform2D(0,offset))
+	if current.trails:c.draw_mesh(current.trails,ROAD,Transform2D(0,offset))
 	var visible=[]
-	for depth in range(pos.x+pos.y-19,pos.x+pos.y+20):
-		for x in range(pos.x-18,pos.x+19):
-			var q=Vector2i(x,depth-x)
-			var p=offset+project(q)
-			if not Rect2(-100,-80,1560,965).has_point(p):continue
-			if not AREA.has_point(q):
-				if posmod(hash(q),4)==0:
-					var edge=c.Hero.RECTS[12][0]
-					c.draw_texture_rect_region(TREES,Rect2(p-Vector2(51,90),Vector2(102,100)),edge,Color("8293a6"))
-				continue
-			if q in waters:
-				var poly=PackedVector2Array([p+Vector2.UP*25,p+Vector2.RIGHT*54,p+Vector2.DOWN*25,p+Vector2.LEFT*54])
-				var uv=PackedVector2Array()
-				for d in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
-					uv.append(Vector2(0.25+sin(c.clock*0.7)*0.012,0.25)+d*0.13)
-				c.draw_polygon(poly,[Color.WHITE],uv,c.BANKS)
-			elif q not in roads and q not in forest and posmod(hash(q),8)==0:
-				plant(c,q,p,1+posmod(hash(q+Vector2i.ONE),2),38,1.0)
-			if q in forest or q==pos or active(c,q) or q in CAMPS:visible.append(q)
+	var tags=[]
+	for q in current.tiles:
+		var p=offset+project(q)
+		if not Rect2(-120,-90,1600,1070).has_point(p):continue
+		if q in waters:
+			stream(c,q,p)
+		elif q not in roads and q not in forest and posmod(hash(q),7)==0:
+			plant(c,q,p,1+posmod(hash(q+Vector2i.ONE),2),41,1.0)
+		var local=Room.index(q)==current.address
+		if q in forest or (local and (active(c,q) or q in CAMPS)) or (not AREA.has_point(q) and posmod(hash(q),5)==0):
+			visible.append([p.y,q,p])
+		if local and active(c,q) and (c.distance(pos,q)<=radius(q)+2 or hover==q or (route and route.back()==q)):
+			c.draw_set_transform(p)
+			c.draw_multiline(borders[q],Color("63232475"),3.0,true)
+			c.draw_multiline(borders[q],c.RED if alert==q else Color("f59870ac"),1.5,true)
+			c.draw_set_transform(Vector2.ZERO)
 	if route:
-		var path=PackedVector2Array([CENTER])
-		for q in route.slice(0,12):
+		var path=PackedVector2Array([player])
+		for q in route.slice(0,16):
 			var next=offset+project(q)
 			if next.distance_to(path[-1])>1:path.append(next)
+			if Room.index(q)!=current.address:break
 		if path.size()>1:c.inlay(path)
-		c.lozenge(offset+project(route.back()),7,c.GOLD)
-	for q in visible:
-		var p=offset+project(q)
-		if q in forest:
-			var fade=0.32 if absf(p.x-CENTER.x)<65 and absf(p.y-CENTER.y)<120 else 1.0
-			if active(c,q-Vector2i.ONE) or active(c,q-Vector2i.RIGHT) or active(c,q-Vector2i.DOWN):fade=0.38
-			if (p-CENTER).length()<175:fade=minf(0.57,fade)
-			plant(c,q,p,0,108+forest[q]*24,fade)
-		if q in CAMPS:
-			var fade=0.36 if absf(p.x-CENTER.x)<110 and p.y>CENTER.y+10 and p.y<CENTER.y+215 else 1.0
-			town.building(c,zone(q),p-Vector2(0,18),Vector2(230,150),fade)
-			if q!=pos:
+		c.lozenge(path[-1],7,c.GOLD)
+	elif hover!=null:
+		c.draw_arc(offset+project(hover),13,0,TAU,24,Color("fff4c795"),2,true)
+	# All actors and props share one ordering, including fractional walk frames.
+	visible.append([player.y+0.01,null,player])
+	visible.sort_custom(func(a,b):return a[0]<b[0])
+	for item in visible:
+		var q=item[1]
+		var p=item[2]
+		c.draw_set_transform(p,0,Vector2(1,0.38))
+		c.draw_circle(Vector2.ZERO,31 if q==null or q in groups else 48,Color("1723394d"))
+		c.draw_set_transform(Vector2.ZERO)
+		if q==null:
+			var flip=facing.x-facing.y<0
+			if route:c.Hero.walk_sprite(c,p,phase,flip,c.career.outfit==1,-1,0.83)
+			else:c.Hero.sprite(c,p,12 if facing.x+facing.y<0 else 0,96,flip,c.career.outfit==1,-1,1.0,c.clock)
+		elif q in CAMPS:
+			var fade=0.36 if absf(p.x-player.x)<133 and p.y>player.y+10 and p.y<player.y+215 else 1.0
+			town.building(c,zone(q),p-Vector2(0,13),Vector2(259,168),fade)
+			if q!=pos and p.y>283:
 				c.box(p.x-85,p.y-188,170,26,c.INK)
 				c.label(p.x-77,p.y-169,town.NAMES[zone(q)],16,c.GOLD)
-		if active(c,q):
-			c.draw_set_transform(p)
-			c.draw_multiline(borders[q],Color("57271dc0"),3.0,true)
-			c.draw_multiline(borders[q],c.RED if alert==q else Color("f59870be"),1.5,true)
-			c.draw_set_transform(Vector2.ZERO)
+		elif active(c,q):
 			c.seal(p,30,c.CINNABAR)
-			c.Hero.sprite(c,p,0,90,p.x>CENTER.x,false,groups[q][0])
-			c.box(p.x-49,p.y-114,98,24,c.INK)
-			c.label(p.x-42,p.y-96,"Nv. %d  × %d"%[rank(c,q),groups[q].size()],16,c.RED)
-		if q==pos:
-			c.seal(CENTER,31,c.GOLD,true)
-			var flip=facing.x-facing.y<0
-			if route:
-				c.Hero.walk_sprite(c,CENTER,phase,flip,c.career.outfit==1,-1,0.83)
-			else:c.Hero.sprite(c,CENTER,12 if facing.x+facing.y<0 else 0,96,flip,c.career.outfit==1,-1,1.0,c.clock)
-	weather(c,zone(pos))
+			c.Hero.sprite(c,p,0,90,p.x>player.x,false,groups[q][0])
+			var y=p.y-114 if p.y>205 else p.y+8
+			if absf(p.x-787)<76 and y<150:y=p.y+8
+			tags.append([p.x,y,q])
+		else:
+			var fade=0.32 if absf(p.x-player.x)<90 and p.y>=player.y and p.y-player.y<191 else 1.0
+			for tag in tags:
+				var rival=offset+project(tag[2])
+				if absf(rival.x-p.x)<86 and p.y-rival.y<173:fade=minf(fade,0.22)
+			var n=posmod(hash(q+Vector2i(17,2)),11)
+			var height=134+n*7 if n>2 else 80+n*9
+			plant(c,q,p,0 if n>2 else 1,height,fade)
+	foreground(c,zone(pos))
+	for tag in tags:
+		var q=tag[2]
+		c.box(tag[0]-45,tag[1],90,24,c.INK)
+		c.label(tag[0]-38,tag[1]+18,"Nv. %d  × %d"%[rank(c,q),groups[q].size()],16,c.RED)
+	current.signs(c)
+	if transition>0:c.draw_rect(Rect2(0,0,1360,720),Color(0.08,0.08,0.11,transition*2.8))
 	var hero=c.career.traveler()
 	c.box(547,24,375,65,c.INK)
 	c.label(565,51,"%s   ·   %d moedas"%[town.BIOMES[zone(pos)],c.career.coins],18,c.GOLD)
 	c.label(565,77,"PV   %d / %d       MP   %d / %d"%[hero.hp,hero.max,hero.mp,hero.maxmp],18,c.PAPER)
 	c.box(40,24,490,65,c.INK)
-	c.label(58,51,NAMES[zone(pos)]+"   ·   Nv. %d+"%LEVEL[zone(pos)],21,c.GOLD)
+	c.label(58,51,NAMES[zone(pos)]+"   ·   Nv. %d+    [%d, %d]"%[LEVEL[zone(pos)],current.address.x,current.address.y],21,c.GOLD)
 	c.label(58,77,"%s  Nv. %d    ·    %d, %d    ·    %d/65 grupos"%[c.career.title(6),c.career.level(6),pos.x,pos.y,c.career.vanquished.size()],16,c.PAPER)
 	c.button(MAP,"X   Mapa",false)
 	c.button(MENU,"Menu",false)
-	var msg="Toque para andar   ·   A busca um rival   ·   X abre o mapa"
+	var msg="Setas nas bordas mudam de tela   ·   A busca um rival"
 	if pos in CAMPS:msg=town.NAMES[zone(pos)]+"   ·   Loja, mercado e dormitório"
 	if route:msg="Destino  %d, %d   ·   %d casas   ·   B para parar"%[route.back().x,route.back().y,route.size()]
 	if c.hint!="":msg=c.hint
@@ -491,10 +503,10 @@ func draw(c):
 	if town.page!="":town.draw(c)
 
 func plant(c,q,p,column,height,fade):
-	var rect=town.RECTS[1][zone(q)*3+column]
+	var rect=LEAVES[zone(q)*3+column]
 	var size=rect.size*minf(height/rect.size.y,height*1.4/rect.size.x)
 	var sway=0.0 if column==2 else sin(c.clock*1.8+q.x*0.6+q.y)*0.023
-	c.draw_set_transform(p,sway)
+	c.draw_set_transform(p,sway,Vector2(-1 if posmod(hash(q),3)==0 else 1,1))
 	c.draw_texture_rect_region(FLORA,Rect2(-size*Vector2(0.5,0.93),size),rect,Color(Color.WHITE,fade))
 	c.draw_set_transform(Vector2.ZERO)
 
@@ -513,3 +525,36 @@ func weather(c,i):
 			2:c.draw_line(p,p+Vector2(19,0),Color("ffdf9175"),1.4)
 			3:c.draw_line(p,p+Vector2(cos(t*2),sin(t))*6,Color("ff692aca"),3)
 			4:c.draw_circle(p,1+j%3*0.5,Color("ffffffcc"))
+
+func foreground(c,i):
+	for j in 3:
+		var x=282+j*64+sin(c.clock*0.26+j)*21
+		var shaft=[Vector2(x,0),Vector2(x+41,0),Vector2(x+353,540),Vector2(x+264,540)]
+		c.draw_polygon(shaft,[Color("fff5b820"),Color("fff5b81a"),Color.TRANSPARENT,Color.TRANSPARENT])
+	weather(c,i)
+	for j in 7:
+		var shade=Color(0.06,0.08,0.15,0.035)
+		c.draw_rect(Rect2(0,0,1360,720).grow(-j*12),shade,false,13)
+	for edge in [0,1360]:
+		plant(c,CAMPS[i],Vector2(edge,824),0,303,0.93)
+
+func stream(c,q,p):
+	var points=PackedVector2Array()
+	var sides=[Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]
+	for d in sides:points.append(p+Vector2(d)*Room.STEP)
+	var colors=PackedColorArray()
+	for point in points:
+		var t=0.5+0.27*sin(point.x*0.041+point.y*0.03)+0.2*sin(point.y*0.07+c.clock)
+		colors.append(Color("226777").lerp(Color("52b6ae"),t))
+	c.draw_polygon(points,colors)
+	for i in 4:
+		if q+sides[i] in waters:continue
+		var a=points[i]
+		var b=points[(i+1)%4]
+		var mid=a.lerp(b,0.5).lerp(p,0.14)
+		c.draw_polyline([a,mid,b],Color("715735"),7,true)
+		c.draw_polyline([a.lerp(p,0.1),mid.lerp(p,0.12),b.lerp(p,0.1)],Color("c9f0bd"),2.4,true)
+		if posmod(hash(q)+i,4)==0:plant(c,q,mid,2,28,1)
+	for i in 3:
+		var at=p+Vector2(12*sin(c.clock+q.y+i*11),i*9-9)
+		c.draw_line(at-Vector2(6,0),at+Vector2(6+sin(c.clock*2+i)*4,0),Color("bde5e381"),1.6,true)

@@ -1,5 +1,12 @@
 # Histórico de Tatical Ninjas
 
+## 0.31.0
+
+- A campanha agora tem 47 telas fixas. Atravesse as bordas a pé ou toque nas setas para seguir até uma passagem. O painel indica as coordenadas da sala entre colchetes.
+- Os cinco biomas receberam chão ilustrado, trilhas de terra, novos conjuntos de vegetação e detalhes de luz. Árvores e personagens se sobrepõem conforme a posição dos pés.
+- A exploração aceita atalhos diagonais sem atravessar cantos bloqueados. O mapa geral, as cidades, os 65 encontros e as posições salvas continuam disponíveis.
+- No combate, veja o trajeto e o custo em PM antes de mover. Toque outra vez no destino para confirmar ou use A no controle. Os passos de combate continuam seguindo os lados das casas.
+
 ## 0.30.0
 
 - Entre nas cinco cidades da campanha e caminhe por ruas, praças e jardins. Cada uma tem fachadas, vegetação e uma disposição própria dos serviços.

@@ -8,7 +8,13 @@ Abra **Meu herói** para mudar o nome e escolher entre Faixa escarlate e Manto d
 
 ## Campanha
 
-[Exploração](art/campanha-0.29.0.png) · [Loja](art/loja-0.29.0.png)
+[Exploração por telas](art/salas-0.31.0.png) · [Prévia do caminho no combate](art/rota-0.31.0.png)
+
+O mundo tem 47 telas fixas. Os números entre colchetes indicam a sala atual. Os números abaixo indicam a casa do herói. Caminhe até a borda ou toque em uma seta para atravessar. O mapa geral permite traçar uma viagem por várias telas. Na exploração você pode seguir na diagonal se os dois lados do canto estiverem livres.
+
+Em combate, escolha **Mover** e toque na casa para ver o caminho e o custo em pontos de movimento. Toque nela de novo para confirmar. Com o controle, mova o cursor e confirme com A. A subida custa um ponto adicional por nível.
+
+[Loja](art/loja-0.29.0.png)
 
 Na estrada central, entre na cidade com **A** ou toque em **Cidade**. Ande pelas ruas com o direcional ou toque no chão. Toque na fachada de um estabelecimento para ir até a porta e entrar. Siga até a placa de atendimento para abrir a loja, vender no mercado ou descansar no dormitório. Converse com os moradores marcados com três pontos para descobrir pistas sobre a cesta de comida regional que reaparece a cada expedição.
 

@@ -409,7 +409,7 @@ func move_budget(u):
 	if wind_extra and u==army[0]:return 2
 	return u.movement
 
-func reachable_from(origin,u):
+func reachable_from(origin,u,previous_cells={}):
 	var costs={origin:0}
 	var limit=move_budget(u)
 	if u.root>=round_no or origin in ice:return [origin]
@@ -420,8 +420,20 @@ func reachable_from(origin,u):
 				var q=p+d
 				if q not in diamonds or q in ROCK or unit(q):continue
 				var price=budget+step_cost(p,q)
-				if price<=limit and price<costs.get(q,99):costs[q]=price
+				if price<=limit and price<costs.get(q,99):
+					costs[q]=price
+					previous_cells[q]=p
 	return costs.keys()
+
+func move_path(origin,dest,u):
+	var parents={}
+	reachable_from(origin,u,parents)
+	if dest not in parents:return []
+	var path=[]
+	while dest!=origin:
+		path.push_front(dest)
+		dest=parents[dest]
+	return path
 
 func moves():
 	return reachable_from(start,army[turn])
@@ -1500,6 +1512,12 @@ func tap(p):
 				nearest=gap
 				q=v.p
 	if q in diamonds:
+		if mode=="move" and q in moves() and q!=start and (not armed or marked!=q):
+			cursor=q
+			marked=q
+			armed=true
+			queue_redraw()
+			return
 		if cursor!=q:armed=false
 		cursor=q
 		confirm()
@@ -1507,6 +1525,7 @@ func tap(p):
 func _input(e):
 	if mode=="explore":
 		expedition.release(e)
+		if e is InputEventMouseMotion:expedition.pointer(e.position)
 		if (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_Y) or (e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_I):
 			expedition.command(self,8)
 			return
@@ -2018,7 +2037,13 @@ func hud():
 	if msg=="":
 		match mode:
 			"select":msg="Selecione o clone" if army[turn].get("clone",false) else "Selecione o herói"
-			"move":msg=("Mova ou escolha a direção" if after_action else "Mover") + "   ·   Subir custa +1 por nível"
+			"move":
+				var last=start
+				var cost=0
+				for cell in move_path(start,cursor,army[turn]):
+					cost+=step_cost(last,cell)
+					last=cell
+				msg="PM %d / %d   ·   "%[cost,move_budget(army[turn])]+("Toque novamente ou confirme com A" if cost else "Subir custa +1 por nível")
 			"basic":msg="Ataque normal  ·  %d dano"%(army[turn].power-2)
 			"spell":msg="%s  ·  %d dano"%[art_name(skill),power(army[turn],skill)]
 			"heal":msg="Cura  ·  +%d PV"%power(army[turn],3)
@@ -2112,6 +2137,14 @@ func _draw():
 		if q in high:world.ground(q,visual_height(q),visual_height(q))
 		surface(q,screen(q))
 		terrain(q,screen(q),unit(q),cells)
+	if mode=="move" and not locked and cursor in cells and cursor!=start:
+		var path=PackedVector2Array([screen(start)])
+		for cell in move_path(start,cursor,u):path.append(screen(cell))
+		if path.size()>1:
+			draw_polyline(path,Color("291819dd"),8,true)
+			for i in range(1,path.size()):
+				draw_dashed_line(path[i-1],path[i],GOLD,4,9)
+				lozenge(path[i],7,GOLD)
 	var edge=world.outskirts.size()-1
 	front_fx.clear()
 	front_text.clear()
@@ -2376,8 +2409,9 @@ func jump(dest):
 	var u=army[turn]
 	if u.p==dest:return
 	locked=true
-	var path=[dest]
-	if distance(u.p,dest)==2:
+	var path=move_path(u.p,dest,u)
+	if path.is_empty():path=[dest]
+	if path.size()==1 and distance(u.p,dest)==2:
 		for d in DIR:
 			var mid=u.p+d
 			if mid in diamonds and distance(mid,dest)==1 and mid not in ROCK and not unit(mid) and (dest==start or (mid not in ice and mid not in sparks and step_cost(u.p,mid)+step_cost(mid,dest)<=2)):

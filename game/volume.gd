@@ -146,7 +146,7 @@ func setup_ground():
 	material=ShaderMaterial.new()
 	material.shader=preload("res://terrace.gdshader")
 	material.set_shader_parameter("field",TILES)
-	material.set_shader_parameter("biomes",preload("res://biomes.png"))
+	material.set_shader_parameter("biomes",preload("res://glades.png"))
 	surface_mesh.material_override=material
 	pass_view.add_child(surface_mesh)
 
