@@ -12,7 +12,11 @@ const MENU=Rect2(1145,24,173,61)
 const MAP=Rect2(941,24,185,61)
 const CHART=Rect2(76,105,640,512)
 const CENTER=Vector2(680,391)
-const GROUND=preload("res://tiles.png")
+var town=preload("res://town.gd").new()
+const GROUND=preload("res://biomes.png")
+const ROAD=preload("res://tiles.png")
+const FLORA=preload("res://flora.png")
+var paths
 const TREES=preload("res://grove.png")
 const WAVES=[[0,1],[1,2,0],[3,2,1],[4,3,0],[5,4,3]]
 var nav=AStarGrid2D.new()
@@ -82,11 +86,17 @@ func build():
 			var foes=[wave[j%wave.size()]]
 			if i>=2 or j in [3,7]:foes.append(wave[(j+1)%wave.size()])
 			if i==4 and j%2==1:foes.append(wave[(j+2)%wave.size()])
+			if j%3==1:foes[0]=6+i
 			groups[q]=foes
 			waters.erase(q)
+		for spot in [Vector2i(6,14),Vector2i(9,26),Vector2i(6,50)]:
+			var q=spot+Vector2i(16*i,0)
+			groups[q]=[6+i,WAVES[i][0]] if i>0 else [6]
 	# Shared arterial roads and five river crossings keep every camp accessible.
 	var vertices=PackedVector2Array()
 	var uv=PackedVector2Array()
+	var road_uv=PackedVector2Array()
+	var road_indices=PackedInt32Array()
 	var colors=PackedColorArray()
 	var indices=PackedInt32Array()
 	for y in range(-16,SIZE.y+16):
@@ -102,7 +112,7 @@ func build():
 			elif inside and q not in waters and q not in groups and x%16 in [1,2,3,12,13,14] and n<40:
 				forest[q]=int(n<[17,5,9,36,20][i])
 			if q in waters or q in forest:nav.set_point_solid(q)
-			var row=(2 if i==2 else 3) if q in roads else [0,1,3,0,1][i]
+			var row=2 if i==2 else 3
 			var start=vertices.size()
 			# Split on both mirror axes so UVs never collapse at strip boundaries.
 			for d in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1),Vector2.ZERO]:
@@ -110,10 +120,14 @@ func build():
 				vertices.append(project(corner))
 				var u=absf(fposmod(corner.x-corner.y,10)-5)/5
 				var v=absf(fposmod(corner.x+corner.y,6)-3)/3
-				uv.append(Vector2(0.02+0.96*u,(row+0.05+v*0.9)*0.25))
+				uv.append(Vector2(0.02+0.96*u,(i+0.06+v*0.88)*0.2))
+				road_uv.append(Vector2(0.02+0.96*u,(row+0.05+v*0.9)*0.25))
 				var light=0.95+0.06*sin(corner.x+corner.y*0.4)
 				colors.append(TINT[i]*light if inside else Color("556373")*light)
-			for j in 4:indices.append_array([start+j,start+(j+1)%4,start+4])
+			for j in 4:
+				var tri=[start+j,start+(j+1)%4,start+4]
+				if road and q not in waters:road_indices.append_array(tri)
+				else:indices.append_array(tri)
 	for q in groups:build_border(q)
 	var arrays=[]
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -124,7 +138,13 @@ func build():
 	mesh=ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 
+	arrays[Mesh.ARRAY_TEX_UV]=road_uv
+	arrays[Mesh.ARRAY_INDEX]=road_indices
+	paths=ArrayMesh.new()
+	paths.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+
 func enter(c):
+	town.page=""
 	build()
 	c.custom=false
 	c.solo=-1
@@ -177,7 +197,12 @@ func finish(c,won):
 		var count=groups[encounter].size()
 		c.career.inventory[k]+=count
 		c.career.vanquished[encounter]=true
-		reward="+%d %s   ·   %d/50 grupos"%[count,LOOT[k],c.career.vanquished.size()]
+		var hero=c.army[0]
+		c.career.wounds=maxi(0,hero.max-hero.hp)
+		c.career.drain=maxi(0,hero.maxmp-hero.mp)
+		var pay=5+2*k+2*count
+		c.career.coins+=pay
+		reward="+%d %s   ·   +%d moedas"%[count,LOOT[k],pay]
 		if c.career.vanquished.size()==groups.size():
 			c.career.vanquished.clear()
 			c.career.expeditions+=1
@@ -185,7 +210,9 @@ func finish(c,won):
 			reward="Mapa concluído!   ·   Nova expedição"
 	else:
 		c.career.trail=CAMPS[zone(encounter)]
-		reward="Retorno ao acampamento"
+		c.career.wounds=ceili(c.army[0].max*0.5)
+		c.career.drain=ceili(c.army[0].maxmp*0.5)
+		reward="Retorno à cidade · Descanse grátis"
 
 func leave_battle(c):
 	if encounter!=null and not c.career.vanquished.has(encounter):
@@ -212,7 +239,7 @@ func go(c,q):
 func tick(c,dt):
 	delay-=dt
 	if dirty and delay<=0:flush(c)
-	if chart:return
+	if chart or town.page!="":return
 	if held>=0 and route.is_empty():go(c,pos+c.DIR[held])
 	if route:
 		var duration=0.28 if c.fast else 0.39
@@ -266,6 +293,10 @@ func release(e):
 func command(c,cmd):
 	c.queue_redraw()
 	held=-1
+	if town.page!="":return town.command(c,cmd)
+	if cmd==8:
+		if not chart and not route and alert==null:town.open(c,"bag")
+		return
 	if cmd==5 or cmd==7:
 		if chart:chart=false
 		elif route:route.resize(1)
@@ -280,6 +311,7 @@ func command(c,cmd):
 		if cmd<4:selected=posmod(selected+(-1 if cmd in [0,2] else 1),5)
 		elif cmd==4:go(c,CAMPS[selected])
 	elif cmd==4:
+		if not route and pos in CAMPS:return town.open(c,"city")
 		var target=null
 		for q in groups:
 			if active(c,q) and c.distance(q,pos)<=9 and (target==null or c.distance(q,pos)<c.distance(target,pos)):target=q
@@ -301,6 +333,10 @@ func tap(c,p):
 			for i in 5:
 				if Rect2(758,137+i*68,500,61).has_point(p):selected=i
 		return
+	if town.page!="":return town.tap(c,p)
+	if not route and alert==null:
+		if town.BAG.has_point(p):return town.open(c,"bag")
+		if pos in CAMPS and town.HOME.has_point(p):return town.open(c,"city")
 	if MENU.has_point(p):
 		flush(c)
 		c.open("home")
@@ -316,17 +352,21 @@ func tap(c,p):
 		if active(c,q) and Rect2(offset+project(q)-Vector2(32,90),Vector2(64,99)).has_point(p):
 			go(c,q)
 			return
+	for city in CAMPS:
+		if Rect2(offset+project(city)-Vector2(90,160),Vector2(180,153)).has_point(p):
+			if city==pos and not route:return town.open(c,"city")
+			return go(c,city)
 	go(c,point(p))
 
 func draw_chart(c):
 	c.box(36,24,1288,671,c.INK)
 	c.label(76,79,"Mapa da campanha",32,c.GOLD)
-	c.label(758,76,"Acampamentos   ·   Materiais",25,c.GOLD)
+	c.label(758,76,"Cidades   ·   Materiais",25,c.GOLD)
 	for i in 5:
 		c.draw_rect(Rect2(CHART.position+Vector2(i*128,0),Vector2(128,512)),COLOR[i].darkened(0.38))
 		var r=Rect2(758,137+i*68,500,61)
 		c.plate(r,i==selected)
-		c.label(774,r.position.y+37,NAMES[i],20,c.PAPER)
+		c.label(774,r.position.y+37,town.NAMES[i],20,c.PAPER)
 		c.label(979,r.position.y+37,"Nv. %d+"%LEVEL[i],17,c.GOLD)
 		c.label(1071,r.position.y+37,"%s × %d"%[LOOT[i],c.career.inventory[i]],17,c.PAPER)
 	for q in roads:c.draw_rect(Rect2(CHART.position+Vector2(q)*8,Vector2(8,8)),Color("ccab76"))
@@ -342,10 +382,10 @@ func draw_chart(c):
 		c.draw_polyline(path,c.PAPER,2,true)
 	for i in 5:c.lozenge(chart_point(CAMPS[i]),9,c.GOLD if selected==i else c.PAPER)
 	c.draw_arc(chart_point(pos),10,0,TAU,24,Color.WHITE,3,true)
-	c.label(76,656,"○ Você      ◆ Rivais em vermelho      ◆ Acampamentos na estrada central",16,c.PAPER)
-	c.label(758,115,"Grupos vencidos  %d/50    ·    Expedição %d"%[c.career.vanquished.size(),c.career.expeditions+1],18,c.PAPER)
+	c.label(76,656,"○ Você      ◆ Rivais em vermelho      ◆ Cidades na estrada central",16,c.PAPER)
+	c.label(758,115,"Grupos vencidos  %d/65    ·    Expedição %d"%[c.career.vanquished.size(),c.career.expeditions+1],18,c.PAPER)
 	c.label(758,503,c.hint if c.hint!="" else "Toque no mapa para traçar uma rota.",17,c.GOLD)
-	c.button(Rect2(758,523,500,66),"A   Caminhar até "+NAMES[selected],true)
+	c.button(Rect2(758,523,500,66),"A   Caminhar até "+town.NAMES[selected],true)
 	c.button(Rect2(758,604,500,62),"B   Voltar",false)
 
 func chart_point(q):
@@ -359,6 +399,7 @@ func draw(c):
 	c.draw_rect(Rect2(0,0,1360,720),Color("18242a"))
 	var offset=camera()
 	c.draw_mesh(mesh,GROUND,Transform2D(0,offset))
+	c.draw_mesh(paths,ROAD,Transform2D(0,offset))
 	var visible=[]
 	for depth in range(pos.x+pos.y-19,pos.x+pos.y+20):
 		for x in range(pos.x-18,pos.x+19):
@@ -376,8 +417,8 @@ func draw(c):
 				for d in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT]:
 					uv.append(Vector2(0.25+sin(c.clock*0.7)*0.012,0.25)+d*0.13)
 				c.draw_polygon(poly,[Color.WHITE],uv,c.BANKS)
-			elif q in CAMPS:c.patch(3,q,p,106,68)
-			elif q not in roads and q not in forest and posmod(hash(q),14)==0:c.patch(0,q,p,86,53,-8+sin(c.clock*2+x))
+			elif q not in roads and q not in forest and posmod(hash(q),8)==0:
+				plant(c,q,p,1+posmod(hash(q+Vector2i.ONE),2),38,1.0)
 			if q in forest or q==pos or active(c,q) or q in CAMPS:visible.append(q)
 	if route:
 		var path=PackedVector2Array([CENTER])
@@ -389,14 +430,16 @@ func draw(c):
 	for q in visible:
 		var p=offset+project(q)
 		if q in forest:
-			var rect=c.Hero.RECTS[12][forest[q]]
-			var size=rect.size*(105.0/rect.size.y)
 			var fade=0.32 if absf(p.x-CENTER.x)<65 and absf(p.y-CENTER.y)<120 else 1.0
 			if active(c,q-Vector2i.ONE) or active(c,q-Vector2i.RIGHT) or active(c,q-Vector2i.DOWN):fade=0.38
-			c.draw_texture_rect_region(TREES,Rect2(p-size*Vector2(0.5,0.92),size),rect,Color(Color.WHITE,fade))
-		if q in CAMPS and q!=pos:
-			c.box(p.x-55,p.y-63,110,24,c.INK)
-			c.label(p.x-49,p.y-46,"Acampamento",14,c.GOLD)
+			if (p-CENTER).length()<175:fade=minf(0.57,fade)
+			plant(c,q,p,0,108+forest[q]*24,fade)
+		if q in CAMPS:
+			var fade=0.36 if absf(p.x-CENTER.x)<110 and p.y>CENTER.y+10 and p.y<CENTER.y+215 else 1.0
+			town.building(c,zone(q),p-Vector2(0,18),Vector2(230,150),fade)
+			if q!=pos:
+				c.box(p.x-85,p.y-188,170,26,c.INK)
+				c.label(p.x-77,p.y-169,town.NAMES[zone(q)],16,c.GOLD)
 		if active(c,q):
 			c.draw_set_transform(p)
 			c.draw_multiline(borders[q],Color("57271dc0"),3.0,true)
@@ -412,13 +455,18 @@ func draw(c):
 			if route:
 				c.Hero.walk_sprite(c,CENTER,phase,flip,c.career.outfit==1,-1,0.83)
 			else:c.Hero.sprite(c,CENTER,12 if facing.x+facing.y<0 else 0,96,flip,c.career.outfit==1,-1,1.0,c.clock)
+	weather(c,zone(pos))
+	var hero=c.career.traveler()
+	c.box(547,24,375,65,c.INK)
+	c.label(565,51,"%s   ·   %d moedas"%[town.BIOMES[zone(pos)],c.career.coins],18,c.GOLD)
+	c.label(565,77,"PV   %d / %d       MP   %d / %d"%[hero.hp,hero.max,hero.mp,hero.maxmp],18,c.PAPER)
 	c.box(40,24,490,65,c.INK)
 	c.label(58,51,NAMES[zone(pos)]+"   ·   Nv. %d+"%LEVEL[zone(pos)],21,c.GOLD)
-	c.label(58,77,"%s  Nv. %d    ·    %d, %d    ·    %d/50 grupos"%[c.career.title(6),c.career.level(6),pos.x,pos.y,c.career.vanquished.size()],16,c.PAPER)
+	c.label(58,77,"%s  Nv. %d    ·    %d, %d    ·    %d/65 grupos"%[c.career.title(6),c.career.level(6),pos.x,pos.y,c.career.vanquished.size()],16,c.PAPER)
 	c.button(MAP,"X   Mapa",false)
 	c.button(MENU,"Menu",false)
 	var msg="Toque para andar   ·   A busca um rival   ·   X abre o mapa"
-	if pos in CAMPS:msg="Acampamento   ·   Toque para andar   ·   A busca um rival"
+	if pos in CAMPS:msg=town.NAMES[zone(pos)]+"   ·   Loja, mercado e dormitório"
 	if route:msg="Destino  %d, %d   ·   %d casas   ·   B para parar"%[route.back().x,route.back().y,route.size()]
 	if c.hint!="":msg=c.hint
 	if not c.saved:msg="Falha ao salvar a campanha"
@@ -426,3 +474,32 @@ func draw(c):
 	c.box(40,633,675,57,c.INK)
 	c.label(58,669,msg,19,c.RED if alert!=null else c.PAPER)
 	if route:c.button(Rect2(1108,623,210,70),"Parar",false)
+
+	elif alert==null:
+		c.button(town.BAG,"Y   Mochila",false)
+		if pos in CAMPS:c.button(town.HOME,"A   Cidade",true)
+	if town.page!="":town.draw(c)
+
+func plant(c,q,p,column,height,fade):
+	var rect=town.RECTS[1][zone(q)*3+column]
+	var size=rect.size*minf(height/rect.size.y,height*1.4/rect.size.x)
+	var sway=0.0 if column==2 else sin(c.clock*1.8+q.x*0.6+q.y)*0.023
+	c.draw_set_transform(p,sway)
+	c.draw_texture_rect_region(FLORA,Rect2(-size*Vector2(0.5,0.93),size),rect,Color(Color.WHITE,fade))
+	c.draw_set_transform(Vector2.ZERO)
+
+func weather(c,i):
+	for j in 60:
+		var t=c.clock+j*7.31
+		var x=fposmod(j*373+t*[14,8,98,21,13][i],1500)-70
+		var y=fposmod(j*153+t*[-7,0,1,34,47][i],760)-20
+		var p=Vector2(x+sin(t)*14,y+cos(t)*7)
+		match i:
+			0:c.draw_circle(p,1.7,Color("ffe897a0"))
+			1:
+				c.draw_set_transform(p,0,Vector2(1,0.12))
+				c.draw_circle(Vector2.ZERO,92,Color("d9ffff0d"))
+				c.draw_set_transform(Vector2.ZERO)
+			2:c.draw_line(p,p+Vector2(19,0),Color("ffdf9175"),1.4)
+			3:c.draw_line(p,p+Vector2(cos(t*2),sin(t))*6,Color("ff692aca"),3)
+			4:c.draw_circle(p,1+j%3*0.5,Color("ffffffcc"))

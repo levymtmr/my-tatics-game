@@ -6,6 +6,10 @@ const AREA_ROWS={5:8,6:0,11:6,12:13,13:6,15:14,25:7,26:14,28:15}
 const SUITS=[preload("res://scarlet.png"),preload("res://copper.png")]
 const MAGIC=[preload("res://arcane.png"),preload("res://nature.png"),preload("res://essence.png")]
 const FOES=[preload("res://enemy.png"),preload("res://foe1.png"),preload("res://foe2.png"),preload("res://foe3.png"),preload("res://foe4.png"),preload("res://foe5.png")]
+const PALETTE=[Color(1.45,1.18,0.55),Color(0.52,1.42,1.12),Color(1.4,1.05,0.66),Color(1.65,0.6,0.58),Color(0.79,1.32,1.8)]
+static func tint(enemy):
+	return PALETTE[enemy-6] if enemy>=6 else Color.WHITE
+
 const RECTS=preload("res://frames.gd").RECTS
 const STANCE=[1.0,0.94,0.92,0.89,0.85,0.81,0.85,0.81,0.91,0.94,0.89,0.93,1.0,0.86,0.89,0.34]
 const IDS=[6,20,4,16,11,3]
@@ -25,8 +29,10 @@ static func region(i,sheet=0):
 	return RECTS[sheet][i]
 
 static func sprite(c,feet,i,height,flip=false,second=false,enemy=-1,opacity=1.0,rest_time=null):
+	var skin=enemy
+	if enemy>=6:enemy=preload("res://career.gd").REGION_ROLE[enemy-6]
 	var sheet=enemy+2 if enemy>=0 else int(second)
-	var texture=FOES[enemy] if enemy>=0 else SUITS[sheet]
+	var texture=(FOES[enemy] if enemy>=0 else SUITS[sheet])
 	var rect=region(i,sheet)
 	var scale=height*STANCE[i]/rect.size.y
 	if i==15:scale=height/rect.size.x
@@ -37,9 +43,9 @@ static func sprite(c,feet,i,height,flip=false,second=false,enemy=-1,opacity=1.0,
 	if i==15:anchor.y=0.69
 	c.draw_set_transform(feet.round(),0,Vector2(-1 if flip else 1,1))
 	if rest_time!=null and height>=85:
-		rest_mesh(c,texture,rect,size,anchor,rest_time,enemy)
+		rest_mesh(c,texture,rect,size,anchor,rest_time,skin)
 	else:
-		c.draw_texture_rect_region(texture,Rect2(-size*anchor,size),rect,Color(Color.WHITE,opacity))
+		c.draw_texture_rect_region(texture,Rect2(-size*anchor,size),rect,Color(tint(skin),opacity))
 	c.draw_set_transform(Vector2.ZERO)
 
 # The bottom two rows remain fixed. Only the outer edge of Ren's scarf
@@ -74,7 +80,7 @@ static func rest_mesh(c,texture,rect,size,anchor,t,enemy):
 			var uv=Vector2(x,y)
 			points.append((uv-anchor)*size+rest_offset(uv,t,enemy)*size.y)
 			coords.append((rect.position+uv*rect.size)/texture.get_size())
-	RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(),triangles,points,PackedColorArray([Color.WHITE]),coords,PackedInt32Array(),PackedFloat32Array(),soft[texture].get_rid())
+	RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(),triangles,points,PackedColorArray([tint(enemy)]),coords,PackedInt32Array(),PackedFloat32Array(),soft[texture].get_rid())
 
 static func effect_region(row,i):
 	return RECTS[8+int(row/6)][row%6*4+i]
@@ -130,7 +136,7 @@ static func idle(c,v,r):
 	if v.guard:pose=3
 	elif c.foe==v and c.phase>=0.6 and c.art!=3:pose=14
 	var time=c.clock+v.kind*0.73+(1.4 if v.get("clone",false) else 0.0)
-	sprite(c,p,pose,h,flip,alt,v.kind if v.red else -1,1.0,time if pose in [0,12] else null)
+	sprite(c,p,pose,h,flip,alt,v.get("skin",v.kind) if v.red else -1,1.0,time if pose in [0,12] else null)
 
 static func enemy(c,id,a,b,t,change):
 	var row=ENEMY_ROWS[id]
@@ -160,7 +166,7 @@ static func walk(c,u,a,b,t):
 	c.draw_set_transform(Vector2.ZERO)
 	var flip=b.x<a.x
 	var alt=c.career.outfit==1
-	var enemy=u.kind if u.red else -1
+	var enemy=u.get("skin",u.kind) if u.red else -1
 	var rise=c.elevation(c.landing)-c.elevation(u.p)
 	if rise!=0 and t>0.12 and t<0.88:
 		feet.y-=sin((t-0.12)*PI/0.76)*minf(27,12+absf(rise)*0.30)*z
@@ -169,16 +175,19 @@ static func walk(c,u,a,b,t):
 	walk_sprite(c,feet,t,flip,alt,enemy,z)
 
 static func walk_sprite(c,feet,t,flip,alt,enemy,z):
+	var skin=enemy
+	if enemy>=6:enemy=preload("res://career.gd").REGION_ROLE[enemy-6]
 	var actor=enemy+2 if enemy>=0 else int(alt)
 	var sheet=int(actor/4)
 	var frame=walk_frame(t)
+	var texture=WALK[sheet]
 	var rect=WALK_RECTS[sheet][actor%4*4+frame]
 	var size=rect.size*(HEIGHT*0.98*z/rect.size.y)
 	var pivot=0.55 if frame%2==0 else 0.63
 	if actor>=4:pivot=0.50 if frame%2==0 else 0.55
 	feet.y-=1.6*z*pow(cos(t*TAU),2)
 	c.draw_set_transform(feet.round(),0,Vector2(-1 if flip else 1,1))
-	c.draw_texture_rect_region(WALK[sheet],Rect2(-size*Vector2(pivot,0.96),size),rect)
+	c.draw_texture_rect_region(texture,Rect2(-size*Vector2(pivot,0.96),size),rect,tint(skin))
 	c.draw_set_transform(Vector2.ZERO)
 
 static func action(c,u,a,b,t,id,basic,change,moving,preview):

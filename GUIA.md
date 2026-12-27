@@ -8,21 +8,25 @@ Abra **Meu herói** para mudar o nome e escolher entre Faixa escarlate e Manto d
 
 ## Campanha
 
-[Exploração](art/campanha-0.28.0.png) · [Mapa das regiões](art/mapa-0.28.0.png)
+[Exploração](art/campanha-0.29.0.png) · [Loja](art/loja-0.29.0.png)
 
-Toque no destino ou segure o direcional ou o analógico esquerdo para caminhar. Toque em **Mapa** ou pressione X para ver as cinco regiões. Escolha uma região e confirme com A para caminhar até o acampamento. A estrada central passa pelos cinco acampamentos. B interrompe a rota após a casa atual. Parado, B volta ao menu.
+Na estrada central, entre na cidade com **A** ou toque em **Cidade**. A loja vende bálsamo (+12 PV), chá (+10 MP) e um prato regional (+16 PV e +12 MP). A campanha começa com 20 moedas. Venda itens no mercado ou derrote grupos para ganhar mais.
 
-Toque no rival ou pressione A para se aproximar do mais próximo em até nove casas. Ao entrar no contorno vermelho, você tem 1,25 segundo para sair antes da emboscada. Chegar à casa do grupo inicia o encontro imediatamente. Na preparação, toque numa casa azul ou arraste o herói. Use Start ou **Iniciar** para lutar.
+Após vencer, o herói mantém o desgaste de PV e MP. Parado fora de perigo, abra **Mochila** com Y ou I e confirme com A para consumir um item. O dormitório recupera tudo gratuitamente. Após derrota, você retorna à cidade com metade dos PV e MP. O Duelo Solo começa com os recursos completos.
+
+Toque no destino ou segure o direcional ou o analógico esquerdo para caminhar. Toque em **Mapa** ou pressione X para ver as cinco regiões. Escolha uma região e confirme com A para caminhar até a cidade. A estrada central passa pelas cinco cidades. B interrompe a rota após a casa atual. Parado, B volta ao menu.
+
+Toque no rival ou, fora da cidade, pressione A para se aproximar do mais próximo em até nove casas. Ao entrar no contorno vermelho, você tem 1,25 segundo para sair antes da emboscada. Chegar à casa do grupo inicia o encontro imediatamente. Na preparação, toque numa casa azul ou arraste o herói. Use Start ou **Iniciar** para lutar.
 
 | Região | Nível mínimo do grupo | Material |
 |---|---|---|
-| Vale do Sol | 1 | Âmbar |
-| Bosque da Névoa | 3 | Jade |
-| Passo de Pedra | 5 | Obsidiana |
-| Mata Rubra | 7 | Bordo |
-| Serra do Trono | 9 | Cristal |
+| Vale do Sol · Vila do Trigo | 1 | Âmbar |
+| Bosque da Névoa · Porto da Bruma | 3 | Jade |
+| Passo de Pedra · Forte do Cobre | 5 | Obsidiana |
+| Mata Rubra · Vila das Lanternas | 7 | Bordo |
+| Serra do Trono · Refúgio da Neve | 9 | Cristal |
 
-Os rivais acompanham o nível do herói. Nas duas últimas regiões, ficam pelo menos um nível acima dele. A composição varia de um a três inimigos. A vitória rende um material por oponente e o grupo desaparece. Os materiais são colecionáveis. O mapa mostra as quantidades. Após vencer os 50 grupos, eles reaparecem numa nova expedição. Derrota ou recuo leva ao acampamento da região.
+Os rivais acompanham o nível do herói. Nas duas últimas regiões, ficam pelo menos um nível acima dele. A composição varia de um a três inimigos. A vitória rende um material por oponente e o grupo desaparece. O mercado compra materiais e paga três moedas extras pelo produto da região. O mapa mostra as quantidades. Após vencer os 65 grupos, eles reaparecem numa nova expedição. Derrota ou recuo leva à cidade da região.
 
 Cada vitória concede um nível até o limite de 10. Os atributos iniciais dependem do clã. Veja os desbloqueios em **Clãs e técnicas**.
 

@@ -54,6 +54,10 @@ func ground(q,height,drop):
 			var shadow=Vector2(0,8*zoom())
 			canvas.draw_polygon([bottom[i],bottom[j],bottom[j]+shadow,bottom[i]+shadow],[Color("24150b77"),Color("24150b77"),Color.TRANSPARENT,Color.TRANSPARENT])
 			canvas.draw_polygon([bottom[i],bottom[j],top[j],top[i]],[foot,foot,shade,shade],coords,canvas.BANKS)
+	if canvas.expedition.encounter!=null:
+		for i in 4:uv[i].y=(m+0.5+CORNERS[i].y*mirror(q).y*0.43)*0.2
+		canvas.draw_polygon(top,[Color.WHITE],uv,canvas.expedition.GROUND)
+		return
 	canvas.draw_polygon(top,[LIGHT[m].lerp(Color("fff5cf"),clampf(height/400.0,0,0.3))],uv,TILES)
 
 const TILES=preload("res://tiles.png")
@@ -103,7 +107,7 @@ func bake(m):
 						vertices.append(Vector3(p.x,0.38*(sin(p.x*1.7)-cos(p.y*1.3)),p.y))
 						normals.append(Vector3(-slope.x,1,-slope.y).normalized())
 						coords.append(Vector2(p.x-p.y,p.x+p.y)*Vector2(0.098,0.25)+Vector2(0.012*sin(p.y*2),0.023*cos(p.x*2)))
-						bands.append(Vector2(row,0))
+						bands.append(Vector2(row,layer))
 						var opacity=1.0
 						if layer==2:opacity=path_weight(p,m)
 						colors.append(Color(LIGHT[m],opacity))
@@ -142,13 +146,21 @@ func setup_ground():
 	material=ShaderMaterial.new()
 	material.shader=preload("res://terrace.gdshader")
 	material.set_shader_parameter("field",TILES)
+	material.set_shader_parameter("biomes",preload("res://biomes.png"))
 	surface_mesh.material_override=material
 	pass_view.add_child(surface_mesh)
+
+var last_biome=-1
 
 func landscape():
 	if not pass_view:setup_ground()
 	var o=project(Vector2.ZERO)
 	var projection=Transform2D(project(Vector2.RIGHT)-o,project(Vector2.DOWN)-o,o)
+	var biome=canvas.stage if canvas.expedition.encounter!=null else -1
+	if biome!=last_biome:
+		last_biome=biome
+		material.set_shader_parameter("region",float(biome))
+		pass_view.render_target_update_mode=SubViewport.UPDATE_ONCE
 	if surface_mesh.mesh!=floor_mesh or projection!=last_projection:
 		surface_mesh.mesh=floor_mesh
 		last_projection=projection
@@ -205,6 +217,10 @@ func scenery(item):
 	canvas.draw_circle(Vector2.ZERO,51,Color("21142372"))
 	var breeze=sin(canvas.clock*1.6+q.x*3+q.y)*0.014
 	canvas.draw_set_transform(p,breeze,Vector2.ONE*s)
+	if canvas.expedition.encounter!=null:
+		canvas.draw_set_transform(Vector2.ZERO)
+		canvas.expedition.plant(canvas,canvas.expedition.CAMPS[canvas.stage],p,0,162*s,1.0)
+		return
 	var rect=preload("res://frames.gd").RECTS[12][int(id==7)]
 	var size=rect.size*(162.0/rect.size.y)
 	canvas.draw_texture_rect_region(preload("res://grove.png"),Rect2(-size*Vector2(0.5,0.96),size),rect)

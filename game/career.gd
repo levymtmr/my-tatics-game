@@ -79,11 +79,24 @@ var trail=Vector2i(8,32)
 var vanquished={}
 var inventory=[0,0,0,0,0]
 var expeditions=0
+var coins=20
+var bag=[0,0,0,0,0,0,0]
+var wounds=0
+var drain=0
+
+func traveler():
+	var unit=fighter(6)
+	unit.hp=maxi(1,unit.max-wounds)
+	unit.mp=maxi(0,unit.maxmp-drain)
+	return unit
+
+const REGION_ROLE=[0,1,3,4,5]
+const REGIONAL=["Ronin do Trigo","Vigia do Brejo","Colosso de Arenito","Dançarina Oni","Lobo da Geada"]
 
 func load_data():
 	var cfg=ConfigFile.new()
 	if cfg.load(path)!=OK:return
-	for key in ["focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions"]:set(key,cfg.get_value("jade",key,get(key)))
+	for key in ["focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions","coins","bag","wounds","drain"]:set(key,cfg.get_value("jade",key,get(key)))
 	# Old profession indices describe a different system. Keep progress and ask for a clan.
 	if not cfg.has_section_key("jade","starter") or profession not in range(4):profession=-1
 	if starter not in SHARED:starter=20
@@ -100,7 +113,7 @@ func load_data():
 
 func save():
 	var cfg=ConfigFile.new()
-	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions"]:
+	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions","coins","bag","wounds","drain"]:
 		if key!="party" or party.size()==3 or elemental:cfg.set_value("jade",key,get(key))
 	return cfg.save(path)==OK
 
@@ -137,6 +150,9 @@ func learn(index):
 	return save()
 
 func fighter(k,red=false,rank_enemy=1):
+	# Visual identity is independent from the six existing tactical roles.
+	var skin=k
+	if red and k>=6:k=REGION_ROLE[skin-6]
 	var bonus=rank_enemy-1 if red else level(k)-1
 	var hp=([14,9,10,13,12,10,12][k]+bonus)
 	if red:hp=[11,8,9,15,8,19][k]+bonus
@@ -158,4 +174,21 @@ func fighter(k,red=false,rank_enemy=1):
 			defense=row[3]
 			magic=row[4]
 			movement=row[5]
-	return {"decoy":0,"lv":bonus+1,"look":Vector2i.LEFT if red else Vector2i.RIGHT,"guard":false,"root":0,"mark":0,"tired":0,"exposed":0,"mind":-1,"stun":false,"mp":mp,"maxmp":mp,"hp":hp,"max":hp,"kind":k,"title":FOES[k] if red else title(k),"reach":[1,3,2,1,3,3,2][k],"power":power,"defense":defense,"magic":magic,"movement":movement,"clan":clan,"red":red,"p":Vector2i.ZERO}
+	var reach=[1,3,2,1,3,3,2][k]
+	var name=FOES[k] if red else title(k)
+	if red and skin>=6:
+		name=REGIONAL[skin-6]
+		match skin:
+			6:power+=1
+			7:reach=4
+			8:
+				hp+=4
+				defense=1
+				movement=1
+			9:
+				hp+=2
+				power+=1
+			10:
+				reach=4
+				mp+=4
+	return {"skin":skin,"decoy":0,"lv":bonus+1,"look":Vector2i.LEFT if red else Vector2i.RIGHT,"guard":false,"root":0,"mark":0,"tired":0,"exposed":0,"mind":-1,"stun":false,"mp":mp,"maxmp":mp,"hp":hp,"max":hp,"kind":k,"title":name,"reach":reach,"power":power,"defense":defense,"magic":magic,"movement":movement,"clan":clan,"red":red,"p":Vector2i.ZERO}

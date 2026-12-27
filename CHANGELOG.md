@@ -1,5 +1,13 @@
 # Histórico de Tatical Ninjas
 
+## 0.29.0
+
+- A campanha ganhou pradaria, bambuzal, deserto, floresta de bordos e tundra. Novos terrenos e plantas aparecem na exploração e nas batalhas. No mapa, o vento balança a vegetação e traz pólen, névoa, areia, folhas ou neve.
+- Cinco cidades substituem os acampamentos na estrada central. Abra o mapa com X para escolher o destino e use A ao chegar.
+- Os 65 grupos incluem 15 encontros novos e cinco variantes regionais com atributos próprios. Vitórias rendem moedas e materiais.
+- Compre bálsamo, chá ou a especialidade de cada cidade. Venda consumíveis e materiais no mercado. O material local vale três moedas a mais.
+- Os PV e MP gastos persistem após as vitórias na campanha. Use a mochila com Y enquanto estiver parado e fora de perigo ou descanse grátis no dormitório para recuperar tudo. Duelo Solo continua independente.
+
 ## 0.28.0
 
 - Campanha abre um mundo de 80 × 64 casas com cinco regiões, rios, travessias, acampamentos e 50 grupos de inimigos. Duelo Solo continua disponível para entrar direto em combate.

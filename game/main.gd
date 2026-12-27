@@ -131,7 +131,7 @@ func reset_battle():
 	var team=career.party if solo<0 else [solo]
 	enemy_level=battle_rank(team)
 	for k in team:
-		var ally=career.fighter(k)
+		var ally=career.traveler() if expedition.encounter!=null else career.fighter(k)
 		var saved_team=career.formations.get(stage,{})
 		ally.p=saved_team[k] if solo<0 and saved_team.keys()==career.party else zones[army.size()]
 		if custom:ally.p=maker.data.hero
@@ -494,7 +494,7 @@ func defeat(item,p):
 	var pivot=p+Vector2(sign_x*14*fall,-sin(t*PI)*10)
 	if fade>0 and not item[0].get("clone",false):
 		var unit_data=item[0]
-		Hero.sprite(self,pivot,14 if t<0.32 else 15,Hero.HEIGHT*world.zoom(),sign_x>0,career.outfit==1,unit_data.kind if unit_data.red else -1,fade)
+		Hero.sprite(self,pivot,14 if t<0.32 else 15,Hero.HEIGHT*world.zoom(),sign_x>0,career.outfit==1,unit_data.get("skin",unit_data.kind) if unit_data.red else -1,fade)
 	if t>0.31:
 		var f=(t-0.31)/0.69
 		Hero.fx(self,2,p-Vector2(0,19),f,119*world.zoom())
@@ -1128,7 +1128,7 @@ func _process(dt):
 	clock+=dt
 	if mode=="explore":
 		expedition.tick(self,dt)
-		if not expedition.chart:queue_redraw()
+		if not expedition.chart and expedition.town.page=="":queue_redraw()
 		return
 	while fallen and clock-fallen[0][1]>=0.8:fallen.pop_front()
 	if mode=="book" and not demo_pause:
@@ -1170,8 +1170,8 @@ func open(page):
 func options():
 	if mode in PAGES:return page_options()
 	if expedition.encounter!=null:
-		if mode=="end":return ["Continuar explorando" if result=="Vitória" else "Voltar ao acampamento","Menu inicial"]
-		if mode=="pause":return ["Continuar","Opções","Recuar ao acampamento"]
+		if mode=="end":return ["Continuar explorando" if result=="Vitória" else "Voltar à cidade","Menu inicial"]
+		if mode=="pause":return ["Continuar","Opções","Recuar à cidade"]
 	if custom and solo<0:
 		if mode=="pause":return ["Continuar","Opções","Voltar ao editor"]
 		if mode=="end":return ["Voltar ao editor","Menu inicial"]
@@ -1505,7 +1505,11 @@ func tap(p):
 		confirm()
 
 func _input(e):
-	if mode=="explore":expedition.release(e)
+	if mode=="explore":
+		expedition.release(e)
+		if (e is InputEventJoypadButton and e.pressed and e.button_index==JOY_BUTTON_Y) or (e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_I):
+			expedition.command(self,8)
+			return
 	if mode=="end" and fallen:return
 	if entry:
 		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
@@ -1894,7 +1898,9 @@ func surface(q,p):
 		patch(1,q,p,132,97)
 	if q in grass and q not in fire:
 		var scale=0.65 if q in wet else 1.0
-		patch(0,q,p,119*scale,(77+sin(clock*2.3+q.x)*4)*scale,-13*scale)
+		if expedition.encounter!=null:
+			expedition.plant(self,expedition.CAMPS[stage],p,1,58*scale*world.zoom(),1.0)
+		else:patch(0,q,p,119*scale,(77+sin(clock*2.3+q.x)*4)*scale,-13*scale)
 	if q in springs:
 		patch(3,q,p,116,75,-4)
 	if q in fire:
@@ -2443,7 +2449,7 @@ func render_action(u,a,b,t,technique,basic_attack,change,moving,preview):
 		var frame_id=9 if t<0.34 else (10 if t<0.8 else 2)
 		if basic_attack and t<0.34:frame_id=2
 		var size=Hero.HEIGHT*(1.0 if preview else world.zoom())
-		Hero.sprite(self,pos,frame_id,size,b.x<pos.x,false,u.kind)
+		Hero.sprite(self,pos,frame_id,size,b.x<pos.x,false,u.get("skin",u.kind))
 	else:
 		draw_set_transform(pos,0,Vector2(-1 if reverse else 1,1))
 		ninja(u,Rect2(-49,-88,98,98),pose)
@@ -2846,12 +2852,12 @@ func refresh_preview():
 	var enemies=[]
 	for old in army:
 		if old.red:
-			var enemy=career.fighter(old.kind,true,enemy_level)
+			var enemy=career.fighter(old.get("skin",old.kind),true,enemy_level)
 			enemy.p=old.p
 			enemies.append(enemy)
 	army.clear()
 	for k in lineup:
-		var ally=career.fighter(k)
+		var ally=career.traveler() if expedition.encounter!=null else career.fighter(k)
 		ally.p=lineup[k]
 		army.append(ally)
 	army.append_array(enemies)
