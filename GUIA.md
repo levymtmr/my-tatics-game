@@ -79,6 +79,6 @@ Cada vitória concede um nível até o limite de 10. Os atributos iniciais depen
 
 Abra **Meu herói → Equipamentos** ou **Mochila** na campanha. Use X ou espaço para filtrar, o direcional para navegar, A ou Enter para confirmar e B ou Esc para voltar. No toque, selecione o item e depois o botão da ficha. Toque num espaço do herói para localizar a peça.
 
-A coluna **Peça** mostra o bônus do item. **Variação** mostra a diferença em relação ao que você usa. Selecione a peça equipada para retirá-la. O traje determina a aparência. Trocas preservam os PV e MP gastos e podem exigir descanso.
+A coluna **Peça** mostra o bônus do item. **Variação** mostra a diferença em relação ao que você usa. Selecione a peça equipada para retirá-la. O traje serve de base para as seis peças visíveis do conjunto. Trocas preservam os PV e MP gastos e podem exigir descanso.
 
 As seis peças básicas começam na mochila. Vença 1, 3, 6, 10, 15 e 20 grupos na campanha para desbloquear, respectivamente, arma, faixa, armadura, botas, amuleto e anel raros.

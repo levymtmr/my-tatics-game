@@ -28,7 +28,8 @@ const STEPS=["Comprima o chakra|Avance com a esfera|Empurre o alvo","Carregue a 
 static func region(i,sheet=0):
 	return RECTS[sheet][i]
 
-static func sprite(c,feet,i,height,flip=false,second=false,enemy=-1,opacity=1.0,rest_time=null):
+const Worn=preload("res://worn.gd")
+static func sprite(c,feet,i,height,flip=false,second=false,enemy=-1,opacity=1.0,rest_time=null,strike=false):
 	var skin=enemy
 	if enemy>=6:enemy=preload("res://career.gd").REGION_ROLE[enemy-6]
 	var sheet=enemy+2 if enemy>=0 else int(second)
@@ -44,6 +45,9 @@ static func sprite(c,feet,i,height,flip=false,second=false,enemy=-1,opacity=1.0,
 		rest_mesh(c,texture,rect,size,anchor,rest_time,skin)
 	else:
 		c.draw_texture_rect_region(texture,Rect2(-size*anchor,size),rect,Color(tint(skin),opacity))
+	if skin<0:
+		var breath=sin(rest_time*TAU/4.5)*0.005 if rest_time!=null and height>=85 else 0.0
+		Worn.new().draw(c,feet,rect,size,anchor,flip,sheet,i,opacity,breath,strike)
 	c.draw_set_transform(Vector2.ZERO)
 
 # The bottom two rows remain fixed. Only the outer edge of Ren's scarf
@@ -216,6 +220,7 @@ static func walk_sprite(c,feet,t,flip,alt,enemy,z):
 	feet.y-=1.6*z*pow(cos(t*TAU),2)
 	c.draw_set_transform(feet.round(),0,Vector2(-1 if flip else 1,1))
 	c.draw_texture_rect_region(texture,Rect2(-size*Vector2(pivot,0.96),size),rect,tint(skin))
+	if skin<0:Worn.new().draw(c,feet,rect,size,Vector2(pivot,0.96),flip,actor,4+frame,1.0)
 	c.draw_set_transform(Vector2.ZERO)
 
 static func action(c,u,a,b,t,id,basic,change,moving,preview):
@@ -249,7 +254,7 @@ static func action(c,u,a,b,t,id,basic,change,moving,preview):
 	if close and t>=0.79 and t<0.94:pose=13
 	elif t>=0.79:pose=2
 	if t>=0.94:pose=0
-	sprite(c,p,pose,h,flip,alt)
+	sprite(c,p,pose,h,flip,alt,-1,1.0,null,basic)
 	var target=b-Vector2(0,38)
 	var hand=p+(Vector2(45,-77) if pose in [10,11] else Vector2(20,-66))*Vector2(-1 if flip else 1,1)
 	if not basic and idx>=0:

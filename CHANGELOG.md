@@ -1,5 +1,10 @@
 # Histórico de Tatical Ninjas
 
+## 0.34.0
+
+- Armas, faixas, armaduras, botas, amuletos e anéis aparecem no herói ao equipar. Cada peça básica e rara tem um visual próprio nos dois trajes.
+- O conjunto acompanha o personagem no inventário, durante a exploração e no combate, inclusive na caminhada e nos ataques. Para fazer selos, o herói prende a arma à cintura.
+
 ## 0.33.0
 
 - Abra o inventário em Meu herói ou pela mochila da campanha. Veja o traje, os atributos e seis espaços de equipamento junto à grade de itens.
