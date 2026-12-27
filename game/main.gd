@@ -940,6 +940,16 @@ func timeline():
 		var center=Vector2(x,54)
 		if j>0:lozenge(center-Vector2(29,0),3,BRONZE)
 		var radius=23 if j==0 else 19
+		if career.elemental:
+			var r=Rect2(center-Vector2.ONE*radius,Vector2.ONE*radius*2)
+			draw_rect(r,LACQUER)
+			draw_rect(r,Color(tint,0.20))
+			Hero.portrait(self,v,center,radius*2-2)
+			draw_rect(r,GOLD if j==0 else BRONZE,false,2)
+			draw_rect(Rect2(r.position.x+2,r.end.y-6,r.size.x-4,4),LACQUER)
+			draw_rect(Rect2(r.position.x+2,r.end.y-6,(r.size.x-4)*v.hp/v.max,4),tint)
+			if v.stun:draw_line(r.position,r.end,RED,3)
+			continue
 		draw_circle(center,radius,LACQUER)
 		draw_circle(center,radius-2,Color(tint,0.18))
 		draw_arc(center,radius,0,TAU,48,GOLD if j==0 else BRONZE,2 if j==0 else 1,true)
@@ -1859,12 +1869,13 @@ func panel():
 		return
 	for i in options().size():button(menu_rect(i),options()[i],choice==i)
 
+const Wood=preload("res://woodland.gd")
 const BANKS=preload("res://banks.png")
 const MEADOW=preload("res://meadow.png")
 
 func patch(row,q,p,w,h,offset=0.0):
 	var col=posmod(q.x+q.y*2+stage,3)
-	var source=Hero.RECTS[11][row*3+col]
+	var source=Hero.RECTS[14][row*3+col]
 	var size=source.size*minf(w/source.size.x,h/source.size.y)*world.zoom()
 	if row==0:size.x*=1.0+0.025*sin(clock*2.2+q.y)
 	var origin=p+Vector2(0,offset)*world.zoom()
@@ -1897,6 +1908,9 @@ func water_tile(q,p,poly):
 		for n in shore.size():shore[n]=shore[n].lerp(p,0.074)
 		draw_polyline(shore,Color("91d6c68b"),1.1*world.zoom(),true)
 
+	if posmod(hash(q),3)==0:
+		Wood.sprite(self,Wood.RIPPLE,p,65*world.zoom(),q.x+q.y*1.3,0.74)
+
 func surface(q,p):
 	if q in ROCK:return
 	if q in ice:
@@ -1917,13 +1931,13 @@ func surface(q,p):
 		patch(1,q,p,132,97)
 	if q in grass and q not in fire:
 		var scale=0.65 if q in wet else 1.0
-		if expedition.encounter!=null:
-			expedition.plant(self,expedition.CAMPS[stage],p,1,58*scale*world.zoom(),1.0)
-		else:patch(0,q,p,119*scale,(77+sin(clock*2.3+q.x)*4)*scale,-13*scale)
+		Wood.sprite(self,Wood.GRASS,p+Vector2(0,10),87*scale*world.zoom(),q.x*0.4+q.y*0.3)
 	if q in springs:
 		patch(3,q,p,116,75,-4)
+		Wood.sprite(self,Wood.RIPPLE,p,56*world.zoom(),q.x*0.4)
 	if q in fire:
 		patch(2,q,p,143,96)
+		Wood.sprite(self,Wood.FLAME,p,57*world.zoom(),q.y*0.7)
 		for i in 6:
 			var t=fmod(clock*0.63+i*0.37,1.0)
 			var ember=Vector2(sin(i*39+q.y)*35+4*sin(t*6),cos(i*11)*6-t*20)
@@ -2204,6 +2218,10 @@ func _draw():
 	while edge>=0:
 		world.scenery(world.outskirts[edge])
 		edge-=1
+	if stage in [0,1,3] and not world.compact:
+		for side in [0,1]:
+			Wood.sprite(self,Wood.BRANCH,Vector2(1360*side,32),255,side,1.0,0,side==1)
+			Wood.lantern(self,Vector2(146+side*1068,123),side)
 	collect_fx=false
 	for effect in front_fx:
 		Hero.fx(self,effect[0],effect[1],effect[2],effect[3],effect[4],effect[5])
@@ -2368,6 +2386,7 @@ func camera_hud():
 		label(p.x-13,p.y+25,["L1","R1"][i],19)
 
 func weather():
+	Wood.motes(self,stage)
 	for i in 34:
 		var p=world.project(Vector2((i*7)%13-3,(i*11)%17-5),22)
 		p+=Vector2(sin(clock+i)*16,cos(clock*0.7+i)*12)
@@ -2480,8 +2499,8 @@ func render_action(u,a,b,t,technique,basic_attack,change,moving,preview):
 	var reverse=(b.x<a.x)!=u.red and a!=b
 	if not moving and technique==16 and t>=0.49:reverse=(b.x<pos.x)!=u.red
 	if career.elemental:
-		var frame_id=9 if t<0.34 else (10 if t<0.8 else 2)
-		if basic_attack and t<0.34:frame_id=2
+		var frame_id=8 if t<0.17 else (9 if t<0.35 else (10 if t<0.62 else (11 if t<0.81 else 2)))
+		if basic_attack:frame_id=2 if t<0.31 or t>0.78 else 10
 		var size=Hero.HEIGHT*(1.0 if preview else world.zoom())
 		Hero.sprite(self,pos,frame_id,size,b.x<pos.x,false,u.get("skin",u.kind))
 	else:
@@ -2629,13 +2648,13 @@ func terrain(q,p,v,cells):
 	var pulse=sin(clock*5)
 	if not locked:
 		if q in cells:
-			tint=Color("346953a8")
-			if near_object(q,false):tint=Color("3b766cce")
-			elif near_object(q,true):tint=Color("63763aca")
+			tint=Color("329acd64")
+			if near_object(q,false):tint=Color("34c5c78c")
+			elif near_object(q,true):tint=Color("5499b77c")
 		if mode in AIM and q not in ROCK:
 			var ally=mode=="heal"
 			if in_reach(q) and (ally or field_cast() or q!=army[turn].p):
-				tint=Color("177d698a") if ally else Color("be371775")
+				tint=Color("177d698a") if ally else Color("ed492f6e")
 			if allowed(v):tint=Color("15ae86c8") if ally else Color("ab321ecc")
 			if aim_target(cursor) and affected(cursor,q):
 				tint=BLUE if ally else Color("dc772b")
@@ -2650,7 +2669,7 @@ func terrain(q,p,v,cells):
 		label(p.x-7,p.y+7,str(stair_cells(cursor).find(q)+1),21,PAPER)
 	if grid or tint.a>0:
 		for i in 4:
-			draw_line(poly[i],poly[(i+1)%4],Color("442d2650") if not tint.a else Color("ffe6a4ce"),1.6,true)
+			draw_line(poly[i],poly[(i+1)%4],Color("fff2c151") if not tint.a else (Color("93efffdf") if mode=="move" else Color("ff9274da") if mode in AIM and mode!="heal" else Color("ffe6a4ce")),1.6,true)
 	if not locked and not v and q==cursor and (mode!="deploy" or focus_map):
 		seal(p,43*world.zoom(),GOLD,true)
 	if mode=="move" and not locked and q in cells and not v:

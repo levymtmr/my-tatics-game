@@ -419,7 +419,9 @@ func draw(c):
 		if q in waters:
 			stream(c,q,p)
 		elif q not in roads and q not in forest and posmod(hash(q),7)==0:
-			plant(c,q,p,1+posmod(hash(q+Vector2i.ONE),2),41,1.0)
+			if zone(q) in [0,1,3] and posmod(hash(q),3)==0:
+				c.Wood.sprite(c,c.Wood.GRASS,p,56,q.x*0.34+q.y*0.24)
+			else:plant(c,q,p,1+posmod(hash(q+Vector2i.ONE),2),41,1.0)
 		var local=Room.index(q)==current.address
 		if q in forest or (local and (active(c,q) or q in CAMPS)) or (not AREA.has_point(q) and posmod(hash(q),5)==0):
 			visible.append([p.y,q,p])
@@ -459,7 +461,7 @@ func draw(c):
 				c.label(p.x-77,p.y-169,town.NAMES[zone(q)],16,c.GOLD)
 		elif active(c,q):
 			c.seal(p,30,c.CINNABAR)
-			c.Hero.sprite(c,p,0,90,p.x>player.x,false,groups[q][0])
+			c.Hero.sprite(c,p,0,90,p.x>player.x,false,groups[q][0],1.0,c.clock+q.x*0.41)
 			var y=p.y-114 if p.y>205 else p.y+8
 			if absf(p.x-787)<76 and y<150:y=p.y+8
 			tags.append([p.x,y,q])
@@ -470,7 +472,9 @@ func draw(c):
 				if absf(rival.x-p.x)<86 and p.y-rival.y<173:fade=minf(fade,0.22)
 			var n=posmod(hash(q+Vector2i(17,2)),11)
 			var height=134+n*7 if n>2 else 80+n*9
-			plant(c,q,p,0 if n>2 else 1,height,fade)
+			if n==0:c.Wood.sprite(c,c.Wood.STONE,p,103,q.x*0.7,fade)
+			elif n==1 and zone(q) in [0,1,3]:c.Wood.sprite(c,c.Wood.MUSHROOMS,p,74,q.y*0.7,fade)
+			else:plant(c,q,p,0 if n>2 else 1,height,fade)
 	foreground(c,zone(pos))
 	for tag in tags:
 		var q=tag[2]
@@ -527,6 +531,7 @@ func weather(c,i):
 			4:c.draw_circle(p,1+j%3*0.5,Color("ffffffcc"))
 
 func foreground(c,i):
+	c.Wood.motes(c,i)
 	for j in 3:
 		var x=282+j*64+sin(c.clock*0.26+j)*21
 		var shaft=[Vector2(x,0),Vector2(x+41,0),Vector2(x+353,540),Vector2(x+264,540)]
@@ -535,6 +540,11 @@ func foreground(c,i):
 	for j in 7:
 		var shade=Color(0.06,0.08,0.15,0.035)
 		c.draw_rect(Rect2(0,0,1360,720).grow(-j*12),shade,false,13)
+	if i in [0,1,3]:
+		for side in [0,1]:
+			var at=Vector2(1360*side,15)
+			c.Wood.sprite(c,c.Wood.BRANCH,at,251,side,1.0,0,side==1)
+			c.Wood.lantern(c,Vector2(89+side*1182,116),side)
 	for edge in [0,1360]:
 		plant(c,CAMPS[i],Vector2(edge,824),0,303,0.93)
 
@@ -555,6 +565,7 @@ func stream(c,q,p):
 		c.draw_polyline([a,mid,b],Color("715735"),7,true)
 		c.draw_polyline([a.lerp(p,0.1),mid.lerp(p,0.12),b.lerp(p,0.1)],Color("c9f0bd"),2.4,true)
 		if posmod(hash(q)+i,4)==0:plant(c,q,mid,2,28,1)
+	if posmod(hash(q),3)==0:c.Wood.sprite(c,c.Wood.RIPPLE,p,59,q.y*0.4,0.86)
 	for i in 3:
 		var at=p+Vector2(12*sin(c.clock+q.y+i*11),i*9-9)
 		c.draw_line(at-Vector2(6,0),at+Vector2(6+sin(c.clock*2+i)*4,0),Color("bde5e381"),1.6,true)

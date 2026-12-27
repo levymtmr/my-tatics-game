@@ -1,5 +1,12 @@
 # Histórico de Tatical Ninjas
 
+## 0.32.0
+
+- Ren ganhou novas animações para os dois trajes. Os seis tipos de inimigos também receberam poses de caminhada, defesa, ataque, impacto e queda. As variantes regionais mantêm as próprias cores.
+- Rasengan, Chidori, Kage Bunshin, Hiraishin, Muralha de Terra e Cura Elemental usam novos efeitos no combate e no compêndio. A energia acompanha a mão durante as investidas.
+- As cenas ganharam capim ao vento, ondulações na água, chamas, vaga-lumes, lanternas suspensas, pedras rúnicas, cogumelos e galhos animados.
+- A ordem dos turnos mostra retratos e barras de vida. Casas de movimento aparecem em azul e a área de ataque em tons quentes.
+
 ## 0.31.0
 
 - A campanha agora tem 47 telas fixas. Atravesse as bordas a pé ou toque nas setas para seguir até uma passagem. O painel indica as coordenadas da sala entre colchetes.

@@ -221,7 +221,7 @@ func scenery(item):
 		canvas.draw_set_transform(Vector2.ZERO)
 		canvas.expedition.plant(canvas,canvas.expedition.CAMPS[canvas.stage],p,0,162*s,1.0)
 		return
-	var rect=preload("res://frames.gd").RECTS[12][int(id==7)]
+	var rect=preload("res://frames.gd").RECTS[15][int(id==7)]
 	var size=rect.size*(162.0/rect.size.y)
 	canvas.draw_texture_rect_region(preload("res://grove.png"),Rect2(-size*Vector2(0.5,0.96),size),rect)
 	canvas.draw_set_transform(Vector2.ZERO)

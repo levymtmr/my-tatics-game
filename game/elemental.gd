@@ -4,7 +4,7 @@ const HEIGHT=116.0
 const ENEMY_ROWS={0:5,1:1,2:9,13:6,14:12,15:14}
 const AREA_ROWS={5:8,6:0,11:6,12:13,13:6,15:14,25:7,26:14,28:15}
 const SUITS=[preload("res://scarlet.png"),preload("res://copper.png")]
-const MAGIC=[preload("res://arcane.png"),preload("res://nature.png"),preload("res://essence.png")]
+const MAGIC=[preload("res://arcane.png"),preload("res://nature.png"),preload("res://essence.png"),preload("res://veil.png")]
 const FOES=[preload("res://enemy.png"),preload("res://foe1.png"),preload("res://foe2.png"),preload("res://foe3.png"),preload("res://foe4.png"),preload("res://foe5.png")]
 const PALETTE=[Color(1.45,1.18,0.55),Color(0.52,1.42,1.12),Color(1.4,1.05,0.66),Color(1.65,0.6,0.58),Color(0.79,1.32,1.8)]
 static func tint(enemy):
@@ -37,9 +37,7 @@ static func sprite(c,feet,i,height,flip=false,second=false,enemy=-1,opacity=1.0,
 	var scale=height*STANCE[i]/rect.size.y
 	if i==15:scale=height/rect.size.x
 	var size=rect.size*scale
-	var anchor=Vector2(0.5,0.96)
-	if enemy<0 and i in [0,1,9,12]:anchor.x=0.63
-	if enemy==0 and i in [0,1,3]:flip=not flip
+	var anchor=Vector2(preload("res://frames.gd").PIVOTS[sheet][i],0.96)
 	if i==15:anchor.y=0.69
 	c.draw_set_transform(feet.round(),0,Vector2(-1 if flip else 1,1))
 	if rest_time!=null and height>=85:
@@ -82,15 +80,52 @@ static func rest_mesh(c,texture,rect,size,anchor,t,enemy):
 			coords.append((rect.position+uv*rect.size)/texture.get_size())
 	RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(),triangles,points,PackedColorArray([tint(enemy)]),coords,PackedInt32Array(),PackedFloat32Array(),soft[texture].get_rid())
 
+# Technique IDs are independent from the art order in the four particle atlases.
+const STRIPS=[0,1,2,3,8,4,5,9,10,11,12,6,13,14,7,15]
+
+static func portrait(c,v,center,side):
+	var skin=v.get("skin",v.kind) if v.red else -1
+	var actor=skin if skin<6 else preload("res://career.gd").REGION_ROLE[skin-6]
+	var sheet=actor+2 if actor>=0 else c.career.outfit
+	var frame=region(0,sheet)
+	var width=minf(frame.size.x,frame.size.y*0.4)
+	var left=clampf(frame.size.x*0.54-width*0.5,0,frame.size.x-width)
+	var source=Rect2(frame.position+Vector2(left,0),Vector2.ONE*width)
+	c.draw_texture_rect_region(WALK[sheet],Rect2(center-Vector2.ONE*side/2,Vector2.ONE*side),source,tint(skin))
+
+# Fade the outermost texels of the luminous sprites into the battlefield.
+const EDGE=[0.0,0.09,0.91,1.0]
+static var fx_indices=PackedInt32Array()
+static func particle(c,row,i,size,alpha,ground):
+	var rect=effect_region(row,i)
+	var texture=MAGIC[int(STRIPS[row]/4)]
+	if fx_indices.is_empty():
+		for y in 3:
+			for x in 3:
+				var k=y*4+x
+				fx_indices.append_array([k,k+1,k+4,k+1,k+5,k+4])
+	var points=PackedVector2Array()
+	var colors=PackedColorArray()
+	var coords=PackedVector2Array()
+	var anchor=Vector2(0.5,0.92 if ground else 0.5)
+	for y in 4:
+		for x in 4:
+			var uv=Vector2(EDGE[x],EDGE[y])
+			points.append((uv-anchor)*rect.size*size)
+			colors.append(Color(Color.WHITE,alpha if x in [1,2] and y in [1,2] else 0))
+			coords.append((rect.position+uv*rect.size)/texture.get_size())
+	RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(),fx_indices,points,colors,coords,PackedInt32Array(),PackedFloat32Array(),texture.get_rid())
+
 static func effect_region(row,i):
-	return RECTS[8+int(row/6)][row%6*4+i]
+	var strip=STRIPS[row]
+	return RECTS[8+int(strip/4)][strip%4*4+i]
 
 static func fx(c,row,p,f,width,angle=0.0,mirror=false):
 	if f<0 or f>=1:return
 	if c.collect_fx:
 		c.front_fx.append([row,p,f,width,angle,mirror])
 		return
-	var stage=clampf((f-0.08)*3.65,0,3)
+	var stage=clampf((f-0.05)*3.44,0,3)
 	var fade=smoothstep(0,0.08,f)*(1-smoothstep(0.78,1,f))
 	var ground=row in [3,6,8,9,10,11,13,14]
 	var origin=p+Vector2(0,37) if ground else p
@@ -99,7 +134,7 @@ static func fx(c,row,p,f,width,angle=0.0,mirror=false):
 		var bounds=effect_region(row,frame).size
 		span=maxf(span,maxf(bounds.x,bounds.y))
 	var size=width*(0.87+0.15*sin(PI*f))/span
-	if row>=12:size*=0.70
+	if row>=12:size*=0.88
 	if row==12:angle-=f*TAU*1.2
 	if row==0:angle+=f*TAU*1.6
 	if row==1:angle+=floor(f*19)*0.53
@@ -117,12 +152,8 @@ static func fx(c,row,p,f,width,angle=0.0,mirror=false):
 	for i in range(int(stage),mini(int(stage)+2,4)):
 		var alpha=(1-smoothstep(0.25,0.75,absf(stage-i)))*fade
 		if alpha<=0:continue
-		var reverse=not mirror if row==7 and i==3 else mirror
-		c.draw_set_transform(origin,angle,Vector2(-1 if reverse else 1,1))
-		var rect=effect_region(row,i)
-		var center=rect.position+rect.size*Vector2(0.5,0.92 if ground else 0.5)
-		var offset=(rect.position-center)*size
-		c.draw_texture_rect_region(MAGIC[int(row/6)],Rect2(offset,rect.size*size),rect,Color(Color.WHITE,alpha))
+		c.draw_set_transform(origin,angle,Vector2(-1 if mirror else 1,1))
+		particle(c,row,i,size,alpha,ground)
 	c.draw_set_transform(Vector2.ZERO)
 
 static func idle(c,v,r):
@@ -144,15 +175,14 @@ static func enemy(c,id,a,b,t,change):
 	var target=b-Vector2(0,52)
 	var start=a-Vector2(0,45)+d*25
 	var f=smoothstep(0.28,0.60,t)
-	if id==2:
-		fx(c,9,b-Vector2(0,37),(t-0.18)/0.82,133)
+	if row in [6,9,14]:
+		fx(c,row,b-Vector2(0,37),(t-0.18)/0.82,141)
 	else:
 		fx(c,row,start.lerp(target,f),(t-0.12)/0.84,116,d.angle())
 	if t>=0.6:
 		c.front_text.append([b.x-16,maxf(110,b.y-122-60*(t-0.6)),"%+d"%change,c.RED])
 
-const WALK=[preload("res://walk0.png"),preload("res://walk1.png")]
-const WALK_RECTS=preload("res://walk_frames.gd").RECTS
+const WALK=SUITS+FOES
 
 # Start and finish in the passing pose. Each contact lasts a quarter tile.
 static func walk_frame(t):
@@ -178,13 +208,11 @@ static func walk_sprite(c,feet,t,flip,alt,enemy,z):
 	var skin=enemy
 	if enemy>=6:enemy=preload("res://career.gd").REGION_ROLE[enemy-6]
 	var actor=enemy+2 if enemy>=0 else int(alt)
-	var sheet=int(actor/4)
 	var frame=walk_frame(t)
-	var texture=WALK[sheet]
-	var rect=WALK_RECTS[sheet][actor%4*4+frame]
+	var texture=WALK[actor]
+	var rect=region(4+frame,actor)
 	var size=rect.size*(HEIGHT*0.98*z/rect.size.y)
-	var pivot=0.55 if frame%2==0 else 0.63
-	if actor>=4:pivot=0.50 if frame%2==0 else 0.55
+	var pivot=preload("res://frames.gd").PIVOTS[actor][4+frame]
 	feet.y-=1.6*z*pow(cos(t*TAU),2)
 	c.draw_set_transform(feet.round(),0,Vector2(-1 if flip else 1,1))
 	c.draw_texture_rect_region(texture,Rect2(-size*Vector2(pivot,0.96),size),rect,tint(skin))
@@ -211,12 +239,11 @@ static func action(c,u,a,b,t,id,basic,change,moving,preview):
 		if t>=0.47:
 			p=dest
 			flip=b.x<p.x
-	var pose=8 if t<0.14 and id==6 else (9 if t<0.32 else 11)
-	if alt and id!=3 and pose==11:pose=10
+	var pose=8 if t<0.16 else (9 if t<0.35 else 11)
 	if basic:pose=2 if t<0.48 else 10
 	if close and t>0.29 and t<0.52:pose=4+int(t*22)%4
 	elif close and t>=0.52 and t<0.76:pose=10
-	if id==4:pose=9
+	if id==4:pose=9 if t<0.56 else 11
 	if id==16:pose=9 if t<0.47 else 10
 	if id==28 and t>0.55:pose=3
 	if close and t>=0.79 and t<0.94:pose=13
@@ -239,7 +266,10 @@ static func action(c,u,a,b,t,id,basic,change,moving,preview):
 						c.box(pos.x-36,pos.y-rise,72,rise,Color("976342"))
 						pos.y-=rise
 					fx(c,6,pos-Vector2(0,37),(t-0.19-0.08*j)/0.62,96)
-			6,20:fx(c,idx,hand.lerp(target,smoothstep(0.53,0.60,t)),t/0.91,WIDTH[idx],d.angle())
+			6,20:
+				var core=hand.lerp(target,smoothstep(0.53,0.60,t))
+				fx(c,idx,core,t/0.94,WIDTH[idx]*(1.0+0.27*hit),d.angle())
+				if t>=0.55:fx(c,4,target,(t-0.55)/0.39,101,d.angle(),flip)
 			16:pass
 			27:
 				var spot=b-d*68

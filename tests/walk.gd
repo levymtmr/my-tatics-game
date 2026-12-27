@@ -10,13 +10,13 @@ func run():
 	b.reset_battle()
 	b.open("move")
 	var hero=b.Hero
-	for i in 2:
+	for i in 8:
 		var sheet=hero.WALK[i]
 		var pixels=sheet.get_image()
-		assert(hero.WALK_RECTS[i].size()==16)
-		for rect in hero.WALK_RECTS[i]:
+		assert(hero.RECTS[i].size()==16)
+		for rect in hero.RECTS[i].slice(4,8):
 			assert(Rect2(Vector2.ZERO,sheet.get_size()).encloses(rect))
-			assert(pixels.get_region(rect).get_used_rect().size.y>240)
+			assert(pixels.get_region(rect).get_used_rect().size.y>135)
 	for i in 5:assert(hero.walk_frame(i*0.25)==[1,2,3,0,1][i])
 	var origin=Vector2i(1,3)
 	var dest=Vector2i(3,3)

@@ -1,5 +1,9 @@
 # Tatical Ninjas · Guia de campanha e combate
 
+[Personagens e efeitos](art/atores-0.32.0.png) · [Combate](art/combate-0.32.0.png) · [Galeria de animações](art/galeria-0.32.0.html)
+
+Para examinar as animações localmente, abra a galeria em um navegador após baixar o repositório. Para gerar uma cópia independente com as 14 folhas PNG e os recortes em JSON, execute `python3 tools/gallery.py` e extraia o ZIP da pasta `art`. Abra `index.html` para escolher uma sequência, pausar ou avançar quadro a quadro.
+
 ## Guerreiro Elemental
 
 Abra **Meu herói** para mudar o nome e escolher entre Faixa escarlate e Manto de cobre. Confirme em **Salvar**. Ao atualizar, o jogo usa o progresso do espaço personalizado. As vitórias dos outros ninjas permanecem no arquivo de carreira, mas eles não participam desta versão.

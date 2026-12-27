@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tatical Ninjas · Caderno de animação</title>
+<style>
+*{box-sizing:border-box}
+body{background:#111b1b;color:#f7e7cb;font:16px system-ui;margin:auto;padding:4vw;max-width:1120px}
+h1{font:normal clamp(28px,5vw,54px) Georgia;margin:10px 0 24px}
+small{color:#edbf77;letter-spacing:.18em}
+nav,footer{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0;align-items:center}
+button,select,a{border:1px solid #8a7553;color:#fff0d1;background:#273330;padding:11px;border-radius:5px;font:inherit;cursor:pointer}
+button:hover,a:hover{background:#79402a}
+main{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+canvas{width:100%;border:1px solid #786547;border-radius:6px;background:radial-gradient(ellipse at 48% 57%,#516045,#1e3129 62%,#152322)}
+#atlas{background:#2c3832;cursor:crosshair}
+#caption{color:#eac07e}
+@media(max-width:650px){main{grid-template-columns:1fr}body{padding:16px}}
+</style>
+<small>TATICAL NINJAS</small>
+<h1>Caderno de animação</h1>
+<nav><select id="sheet" aria-label="Folha"></select><select id="clip" aria-label="Animação"></select><button id="play">Pausar</button><button id="next">Avançar quadro</button></nav>
+<main>
+<canvas width="650" height="650" id="stage"></canvas>
+<canvas width="650" height="650" id="atlas"></canvas>
+</main>
+<footer><span id="caption"></span><a id="file" download>Baixar PNG</a></footer>
+<p>Selecione um quadro na folha para inspecioná-lo. A prévia mostra os desenhos em sequência. O jogo também aplica movimentos de câmera, luz, transições e efeitos de impacto.</p>
+<script>
+const data=/*RECTS*/{}, names=Object.keys(data),src="./";
+const titles=['Ren · Faixa escarlate','Ren · Manto de cobre','Oni','Atiradora','Raposa','Touro','Corvo','Imperatriz','Energia','Elementos','Vento e água','Selos','Campo','Bosque'];
+const rows=[['Rasengan','Chidori','Kage Bunshin','Hiraishin'],['Fogo','Muralha de Terra','Cura Elemental','Gelo'],['Corte de vento','Onda','Descarga','Redemoinho'],['Invocação','Shuriken','Raízes','Escudo'],['Capim','Ondulações','Fogo','Vaga-lume'],['Lanterna','Pedra rúnica','Cogumelos','Galho']];
+const el=id=>document.getElementById(id);
+const select=el('sheet'), clip=el('clip'), a=el('atlas'), s=el('stage');
+let img=new Image(), frame=0, running=true, last=0, path=[];
+function options(box, labels){box.replaceChildren(...labels.map(label=>new Option(label)))}
+function sequence(){
+ const i=select.selectedIndex,j=clip.selectedIndex;
+ path=i<8?[[0,1,2,3,2,1],[5,6,7,4],[0,8,9,10,11,2],[12,13,14,15]][j]:[0,1,2,3].map(k=>j*4+k);
+ if(i>=12 && ![1,2,3].includes((i-12)*4+j))path.push(path[2],path[1]);
+ frame=0;last=performance.now();paint()
+}
+function load(){
+ const i=select.selectedIndex;
+ options(clip,i<8?['Postura e defesa','Caminhada','Técnica','Costas, salto e queda']:rows[i-8]);
+ img=new Image();img.onload=sequence;img.src=src+names[i]+'.png';el('file').href=img.src
+}
+function paint(){
+ if(!img.naturalWidth)return;
+ const i=select.selectedIndex,r=data[names[i]],k=path[frame],cell=r[k];
+ if(!cell)return;
+ const g=s.getContext('2d'),h=a.getContext('2d');
+ g.clearRect(0,0,650,650);h.clearRect(0,0,650,650);h.drawImage(img,0,0,650,650);
+ const [x,y,w,b]=cell,u=650/img.width,v=650/img.height;
+ h.strokeStyle='#ffd57d';h.lineWidth=3;h.strokeRect(x*u,y*v,w*u,b*v);
+ const z=460/Math.max(...path.map(j=>Math.max(r[j][2],r[j][3])));
+ g.drawImage(img,...cell,325-w*z/2,(i<8?550-b*z:325-b*z/2),w*z,b*z);
+ el('caption').textContent='Quadro '+(k+1)+' de 16 · '+w+' × '+b+' px'
+}
+function pause(flag){running=!flag;el('play').textContent=running?'Pausar':'Reproduzir'}
+function advance(){frame=(frame+1)%path.length;paint()}
+function loop(t){if(running && path.length && t-last>175){advance();last=t}requestAnimationFrame(loop)}
+a.onclick=e=>{
+ const i=select.selectedIndex,r=a.getBoundingClientRect();
+ const x=(e.clientX-r.left)*img.width/r.width,y=(e.clientY-r.top)*img.height/r.height;
+ const j=data[names[i]].findIndex(([l,t,w,h])=>x>=l&&x<=l+w&&y>=t&&y<=t+h);
+ if(j<0)return;pause(true);clip.selectedIndex=Math.floor(j/4);sequence();frame=path.indexOf(j);paint()
+};
+select.onchange=load;clip.onchange=sequence;
+el('play').onclick=()=>pause(running);el('next').onclick=()=>{pause(true);advance()};
+options(select,titles);load();requestAnimationFrame(loop)
+</script>
+</html>

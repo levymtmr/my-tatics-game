@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tatical Ninjas · Caderno de animação</title>
+<style>
+*{box-sizing:border-box}
+body{background:#111b1b;color:#f7e7cb;font:16px system-ui;margin:auto;padding:4vw;max-width:1120px}
+h1{font:normal clamp(28px,5vw,54px) Georgia;margin:10px 0 24px}
+small{color:#edbf77;letter-spacing:.18em}
+nav,footer{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0;align-items:center}
+button,select,a{border:1px solid #8a7553;color:#fff0d1;background:#273330;padding:11px;border-radius:5px;font:inherit;cursor:pointer}
+button:hover,a:hover{background:#79402a}
+main{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+canvas{width:100%;border:1px solid #786547;border-radius:6px;background:radial-gradient(ellipse at 48% 57%,#516045,#1e3129 62%,#152322)}
+#atlas{background:#2c3832;cursor:crosshair}
+#caption{color:#eac07e}
+@media(max-width:650px){main{grid-template-columns:1fr}body{padding:16px}}
+</style>
+<small>TATICAL NINJAS</small>
+<h1>Caderno de animação</h1>
+<nav><select id="sheet" aria-label="Folha"></select><select id="clip" aria-label="Animação"></select><button id="play">Pausar</button><button id="next">Avançar quadro</button></nav>
+<main>
+<canvas width="650" height="650" id="stage"></canvas>
+<canvas width="650" height="650" id="atlas"></canvas>
+</main>
+<footer><span id="caption"></span><a id="file" download>Baixar PNG</a></footer>
+<p>Selecione um quadro na folha para inspecioná-lo. A prévia mostra os desenhos em sequência. O jogo também aplica movimentos de câmera, luz, transições e efeitos de impacto.</p>
+<script>
+const data={"scarlet": [[83, 12, 141, 283], [385, 20, 156, 273], [689, 45, 182, 243], [1012, 43, 183, 248], [69, 329, 194, 265], [402, 327, 129, 267], [710, 331, 181, 264], [1031, 329, 124, 265], [56, 646, 207, 263], [385, 644, 150, 267], [672, 653, 221, 252], [989, 646, 239, 266], [89, 949, 133, 280], [385, 934, 185, 269], [678, 970, 200, 246], [961, 1050, 287, 103]], "copper": [[89, 9, 130, 287], [394, 14, 144, 282], [686, 41, 185, 251], [1013, 42, 183, 252], [87, 327, 171, 268], [408, 325, 118, 273], [710, 330, 182, 270], [1040, 328, 115, 272], [59, 646, 202, 269], [395, 644, 141, 271], [673, 652, 218, 257], [1000, 647, 230, 267], [85, 948, 131, 283], [390, 932, 174, 274], [673, 972, 204, 248], [960, 1053, 290, 104]], "enemy": [[101, 10, 132, 280], [405, 16, 144, 273], [685, 36, 198, 253], [1004, 41, 197, 248], [87, 321, 169, 276], [413, 319, 111, 273], [711, 324, 176, 272], [1042, 325, 110, 272], [58, 630, 214, 269], [404, 625, 146, 277], [674, 640, 234, 259], [1006, 626, 236, 279], [102, 928, 135, 305], [372, 926, 200, 265], [668, 938, 222, 282], [935, 1038, 323, 107]], "foe1": [[68, 14, 163, 288], [349, 17, 184, 285], [657, 35, 208, 265], [976, 40, 206, 259], [62, 333, 199, 284], [389, 328, 140, 286], [681, 334, 193, 281], [1006, 331, 134, 286], [33, 649, 226, 291], [367, 648, 178, 293], [650, 659, 229, 284], [946, 658, 260, 282], [69, 964, 171, 299], [333, 958, 211, 257], [654, 992, 177, 270], [914, 1089, 304, 109]], "foe2": [[69, 10, 164, 291], [372, 11, 185, 289], [669, 48, 228, 246], [984, 48, 226, 246], [68, 323, 203, 292], [391, 324, 144, 292], [697, 322, 203, 290], [1013, 320, 149, 291], [50, 642, 229, 282], [371, 640, 169, 288], [655, 651, 242, 270], [974, 650, 250, 268], [71, 948, 165, 297], [352, 947, 205, 269], [662, 975, 209, 251], [943, 1072, 295, 100]], "foe3": [[67, 8, 175, 301], [363, 9, 178, 300], [639, 31, 215, 273], [936, 40, 211, 264], [69, 340, 191, 286], [378, 340, 148, 287], [662, 343, 188, 281], [985, 345, 131, 280], [43, 669, 216, 270], [367, 664, 157, 275], [611, 680, 276, 251], [930, 666, 243, 273], [60, 978, 194, 305], [342, 970, 211, 268], [613, 997, 225, 275], [881, 1077, 305, 112]], "foe4": [[84, 16, 143, 283], [378, 20, 166, 278], [668, 38, 209, 259], [988, 37, 199, 260], [72, 338, 190, 274], [388, 335, 143, 276], [687, 340, 193, 270], [1007, 341, 139, 271], [52, 657, 206, 274], [367, 650, 170, 282], [655, 667, 235, 265], [952, 661, 264, 275], [75, 963, 145, 285], [363, 967, 203, 232], [645, 1004, 199, 242], [929, 1091, 295, 94]], "foe5": [[80, 7, 153, 278], [375, 7, 177, 278], [641, 37, 241, 248], [963, 24, 219, 261], [63, 315, 194, 274], [381, 313, 138, 272], [667, 309, 198, 279], [986, 309, 144, 274], [54, 615, 207, 285], [365, 611, 162, 283], [637, 622, 246, 267], [959, 614, 242, 280], [70, 930, 159, 297], [333, 926, 218, 272], [641, 955, 208, 266], [918, 1068, 306, 115]], "arcane": [[109, 107, 115, 110], [372, 80, 193, 170], [636, 28, 271, 261], [968, 62, 235, 198], [110, 405, 103, 114], [355, 365, 213, 193], [618, 324, 309, 271], [958, 354, 246, 200], [109, 719, 118, 84], [346, 665, 225, 171], [613, 617, 303, 282], [970, 656, 244, 181], [72, 1049, 172, 130], [360, 955, 207, 236], [643, 899, 252, 302], [987, 969, 198, 211]], "nature": [[77, 136, 151, 57], [345, 107, 257, 102], [645, 58, 277, 184], [977, 87, 250, 137], [40, 458, 243, 107], [341, 398, 260, 168], [645, 345, 275, 228], [966, 353, 265, 217], [74, 749, 177, 130], [361, 702, 210, 187], [662, 624, 241, 270], [986, 670, 207, 201], [80, 1081, 142, 85], [360, 1023, 218, 147], [635, 941, 287, 256], [990, 981, 244, 187]], "essence": [[58, 124, 201, 115], [334, 88, 261, 172], [631, 47, 284, 235], [962, 65, 249, 199], [58, 459, 179, 109], [340, 395, 248, 183], [624, 336, 294, 263], [962, 377, 250, 211], [104, 748, 116, 76], [335, 701, 254, 136], [630, 648, 286, 239], [962, 696, 241, 170], [97, 1022, 136, 142], [363, 970, 207, 216], [624, 926, 289, 295], [962, 938, 242, 258]], "veil": [[66, 94, 226, 199], [356, 62, 247, 240], [655, 16, 268, 291], [998, 46, 189, 228], [98, 385, 161, 160], [356, 359, 240, 212], [656, 338, 261, 237], [975, 346, 245, 228], [95, 736, 162, 132], [363, 645, 216, 231], [646, 607, 282, 277], [1000, 642, 211, 227], [69, 964, 213, 200], [349, 944, 262, 234], [645, 924, 285, 265], [972, 926, 248, 244]], "field": [[60, 66, 207, 200], [372, 86, 214, 179], [680, 93, 230, 172], [994, 96, 244, 166], [104, 451, 122, 60], [385, 435, 177, 80], [675, 416, 236, 113], [948, 395, 302, 155], [83, 711, 155, 160], [399, 676, 154, 195], [711, 636, 158, 235], [1026, 675, 157, 196], [86, 972, 145, 173], [368, 1024, 211, 114], [713, 1028, 150, 115], [997, 1024, 212, 112]], "ruins": [[113, 46, 143, 246], [411, 46, 143, 245], [710, 46, 144, 246], [1010, 45, 143, 246], [80, 358, 198, 232], [382, 357, 199, 232], [680, 357, 200, 231], [980, 357, 202, 231], [87, 706, 195, 158], [390, 693, 190, 172], [685, 669, 188, 195], [978, 640, 205, 227], [38, 929, 279, 224], [337, 935, 282, 231], [637, 932, 282, 235], [938, 922, 284, 236]]}, names=Object.keys(data),src="../game/";
+const titles=['Ren · Faixa escarlate','Ren · Manto de cobre','Oni','Atiradora','Raposa','Touro','Corvo','Imperatriz','Energia','Elementos','Vento e água','Selos','Campo','Bosque'];
+const rows=[['Rasengan','Chidori','Kage Bunshin','Hiraishin'],['Fogo','Muralha de Terra','Cura Elemental','Gelo'],['Corte de vento','Onda','Descarga','Redemoinho'],['Invocação','Shuriken','Raízes','Escudo'],['Capim','Ondulações','Fogo','Vaga-lume'],['Lanterna','Pedra rúnica','Cogumelos','Galho']];
+const el=id=>document.getElementById(id);
+const select=el('sheet'), clip=el('clip'), a=el('atlas'), s=el('stage');
+let img=new Image(), frame=0, running=true, last=0, path=[];
+function options(box, labels){box.replaceChildren(...labels.map(label=>new Option(label)))}
+function sequence(){
+ const i=select.selectedIndex,j=clip.selectedIndex;
+ path=i<8?[[0,1,2,3,2,1],[5,6,7,4],[0,8,9,10,11,2],[12,13,14,15]][j]:[0,1,2,3].map(k=>j*4+k);
+ if(i>=12 && ![1,2,3].includes((i-12)*4+j))path.push(path[2],path[1]);
+ frame=0;last=performance.now();paint()
+}
+function load(){
+ const i=select.selectedIndex;
+ options(clip,i<8?['Postura e defesa','Caminhada','Técnica','Costas, salto e queda']:rows[i-8]);
+ img=new Image();img.onload=sequence;img.src=src+names[i]+'.png';el('file').href=img.src
+}
+function paint(){
+ if(!img.naturalWidth)return;
+ const i=select.selectedIndex,r=data[names[i]],k=path[frame],cell=r[k];
+ if(!cell)return;
+ const g=s.getContext('2d'),h=a.getContext('2d');
+ g.clearRect(0,0,650,650);h.clearRect(0,0,650,650);h.drawImage(img,0,0,650,650);
+ const [x,y,w,b]=cell,u=650/img.width,v=650/img.height;
+ h.strokeStyle='#ffd57d';h.lineWidth=3;h.strokeRect(x*u,y*v,w*u,b*v);
+ const z=460/Math.max(...path.map(j=>Math.max(r[j][2],r[j][3])));
+ g.drawImage(img,...cell,325-w*z/2,(i<8?550-b*z:325-b*z/2),w*z,b*z);
+ el('caption').textContent='Quadro '+(k+1)+' de 16 · '+w+' × '+b+' px'
+}
+function pause(flag){running=!flag;el('play').textContent=running?'Pausar':'Reproduzir'}
+function advance(){frame=(frame+1)%path.length;paint()}
+function loop(t){if(running && path.length && t-last>175){advance();last=t}requestAnimationFrame(loop)}
+a.onclick=e=>{
+ const i=select.selectedIndex,r=a.getBoundingClientRect();
+ const x=(e.clientX-r.left)*img.width/r.width,y=(e.clientY-r.top)*img.height/r.height;
+ const j=data[names[i]].findIndex(([l,t,w,h])=>x>=l&&x<=l+w&&y>=t&&y<=t+h);
+ if(j<0)return;pause(true);clip.selectedIndex=Math.floor(j/4);sequence();frame=path.indexOf(j);paint()
+};
+select.onchange=load;clip.onchange=sequence;
+el('play').onclick=()=>pause(running);el('next').onclick=()=>{pause(true);advance()};
+options(select,titles);load();requestAnimationFrame(loop)
+</script>
+</html>
