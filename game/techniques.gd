@@ -220,10 +220,7 @@ static func exhibition(c):
 		b=swap
 	if c.career.elemental and id==3:a=Vector2(861,350);b=a
 	for p in ([a] if a==b else [a,b]):
-		c.draw_set_transform(p,0,Vector2(1,0.32))
-		c.draw_circle(Vector2.ZERO,73,Color("0c1321"))
-		c.draw_arc(Vector2.ZERO,72,0,TAU,48,color,3,true)
-		c.draw_set_transform(Vector2.ZERO)
+		c.seal(p,64,c.GOLD if p==a else c.CINNABAR,p==a,0.32)
 	var kick=sin((t-0.6)*PI/0.4) if t>0.6 and id!=3 else 0.0
 	if a!=b and not (c.career.elemental and id==4):
 		var push=139*smoothstep(0.6,0.91,t) if id==6 and c.career.elemental else 0
@@ -231,10 +228,16 @@ static func exhibition(c):
 		var feet=b+Vector2(push+kick*(54 if id in [7,10] else 8),0)
 		c.ninja(target,Rect2(feet-Vector2(0.5,0.91)*size,Vector2.ONE*size))
 	c.render_action(caster,a,b,t,id,false,0 if id==4 and c.career.elemental else (c.power(caster,id) if c.career.elemental else c.STRENGTH[id])*(1 if id==3 else -1),false,true)
-	c.box(485,390,768,4,Color("434760"))
-	c.box(485,390,768*t,4,color)
-	for cut in [0.32,0.6]:c.box(485+768*cut,386,2,12,Color.WHITE)
-	c.draw_circle(Vector2(485+768*t,392),7,color)
+	var track=Vector2(485,392)
+	c.inlay([track,track+Vector2(768,0)],false)
+	if t>0:c.inlay([track,track+Vector2(768*t,0)])
+	for cut in [0.0,0.32,0.6,1.0]:
+		var knot=track+Vector2(768*cut,0)
+		c.lozenge(knot,7,c.LACQUER)
+		c.lozenge(knot,4,c.GOLD if t>=cut else c.BRONZE)
+	var marker=track+Vector2(768*t,0)
+	c.lozenge(marker,8,c.GOLD)
+	c.lozenge(marker,5,c.CINNABAR)
 	c.label(486,428,["01  PREPARO","02  EXECUÇÃO","03  IMPACTO"][stage],17,c.GOLD)
 	if c.career.elemental:
 		c.label(667,428,c.Hero.STEPS[c.choice].split("|")[stage],22)

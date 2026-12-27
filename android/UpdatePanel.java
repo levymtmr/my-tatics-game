@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -84,12 +86,35 @@ final class UpdatePanel extends Dialog {
         message.setPadding(0,dp(12),0,dp(12));
         scroll.addView(message);
         card.addView(scroll,new LinearLayout.LayoutParams(-1,-2,1));
-        progress = new ProgressBar(getContext(),null,android.R.attr.progressBarStyleHorizontal);
+        progress = new ProgressBar(getContext(),null,android.R.attr.progressBarStyleHorizontal) {
+            private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+            @Override protected void onDraw(Canvas canvas) {
+                if (isIndeterminate()) {
+                    super.onDraw(canvas);
+                    return;
+                }
+                float left = dp(8), right = getWidth()-left, y = getHeight()/2f;
+                float x = left+(right-left)*getProgress()/getMax();
+                brush.setColor(0xff76492d);
+                brush.setStrokeWidth(dp(4));
+                canvas.drawLine(left,y,right,y,brush);
+                brush.setColor(GOLD);
+                brush.setStrokeWidth(dp(2));
+                canvas.drawLine(left,y,x,y,brush);
+                canvas.save();
+                canvas.rotate(45,x,y);
+                int r = dp(5);
+                canvas.drawRect(x-r,y-r,x+r,y+r,brush);
+                brush.setColor(RUBY);
+                r = dp(3);
+                canvas.drawRect(x-r,y-r,x+r,y+r,brush);
+                canvas.restore();
+            }
+        };
         progress.setMax(100);
-        progress.setProgressTintList(ColorStateList.valueOf(RUBY));
-        progress.setProgressBackgroundTintList(ColorStateList.valueOf(0xff573331));
         progress.setIndeterminateTintList(ColorStateList.valueOf(GOLD));
-        card.addView(progress,-1,dp(12));
+        card.addView(progress,-1,dp(18));
         LinearLayout buttons = new LinearLayout(getContext());
         buttons.setGravity(Gravity.END);
         buttons.setPadding(0,dp(10),0,0);
@@ -112,7 +137,7 @@ final class UpdatePanel extends Dialog {
         message.setText(text);
         progress.setVisibility(percent == -2 ? View.GONE : View.VISIBLE);
         progress.setIndeterminate(percent == -1);
-        if (percent >= 0) progress.setProgress(percent,true);
+        if (percent >= 0) progress.setProgress(percent);
         close.setText(percent == -2 ? "Fechar" : "Cancelar");
         accept.setVisibility(action == null ? View.GONE : View.VISIBLE);
         accept.setText(actionLabel);

@@ -868,21 +868,65 @@ func turn_order(count):
 		number+=1
 	return order.slice(0,count)
 
+const BRONZE=Color("b68350")
+const CINNABAR=Color("ce5339")
+const JADE=Color("80ad8b")
+const LACQUER=Color("1d110fee")
+
+func lozenge(p,r,color):
+	var dx=Vector2.RIGHT*r
+	var dy=Vector2.DOWN*r
+	draw_colored_polygon([p-dx,p-dy,p+dx,p+dy],color)
+
+# Broken ink strokes leave the front edge clear for the health gauge.
+func seal(p,r,accent,active=false,ratio=0.40):
+	var ink=Color("241512dc")
+	draw_set_transform(p,0,Vector2(1,ratio))
+	draw_circle(Vector2.ZERO,r-1,Color("21130f70"))
+	draw_set_transform(Vector2.ZERO)
+	for j in 4:
+		var arc=PackedVector2Array()
+		for k in 13:
+			var theta=PI*0.5*(j+0.08+k*0.07)
+			arc.append(p+Vector2.from_angle(theta)*Vector2(r,r*ratio))
+		draw_polyline(arc,ink,5 if active else 3,true)
+		draw_polyline(arc,accent,2.4 if active else 1.35,true)
+	if active:
+		var shine=Color(GOLD,0.78+0.18*sin(clock*2.5))
+		for side in [-1,1]:
+			var point=p+Vector2(side*r,0)
+			lozenge(point,7,ink)
+			lozenge(point,4.5,shine)
+			lozenge(point,2,CINNABAR)
+			var a=point+Vector2(side*7,0)
+			draw_line(a,a+Vector2(side*6,0),shine,1.6,true)
+
+func inlay(path,active=true,accent=GOLD):
+	draw_polyline(path,LACQUER,6,true)
+	draw_polyline(path,BRONZE if active else Color("6b4934"),3,true)
+	if active:draw_polyline(path,accent,1.3,true)
+
 func timeline():
 	var order=turn_order(6)
 	box(880,25,435,58,INK)
-	label(891,49,"Agora",16,GOLD)
-	label(891,70,"A seguir",15,Color.WHITE)
+	label(895,49,"Agora",16,GOLD)
+	label(895,69,"A seguir",14,PAPER)
+	inlay([Vector2(970,54),Vector2(1292,54)])
 	for j in order.size():
 		var v=army[order[j]]
-		var x=961+57*j
-		var tint=RED if v.red else BLUE
-		var r=Rect2(x,29,49,49)
-		draw_rect(r,Color(tint,0.19))
-		ninja(v,Rect2(x+3,32,43,43))
-		draw_rect(r,GOLD if j==0 else tint,false,2)
-		if v.stun:draw_line(r.position,r.end,RED,3)
-		if j==0:label(x+48,61,"›",20,GOLD)
+		var x=984+58*j
+		var tint=CINNABAR if v.red else JADE
+		var center=Vector2(x,54)
+		if j>0:lozenge(center-Vector2(29,0),3,BRONZE)
+		var radius=23 if j==0 else 19
+		draw_circle(center,radius,LACQUER)
+		draw_circle(center,radius-2,Color(tint,0.18))
+		draw_arc(center,radius,0,TAU,48,GOLD if j==0 else BRONZE,2 if j==0 else 1,true)
+		var side=radius*2
+		ninja(v,Rect2(center-Vector2.ONE*radius,Vector2.ONE*side))
+		draw_arc(center,radius-2,PI*0.27,PI*0.73,20,tint,3,true)
+		if v.stun:draw_line(center-Vector2(11,-11),center+Vector2(11,-11),RED,3)
+		if j==0:lozenge(center-Vector2(radius,0),4,GOLD)
 	var elapsed=clock-banner_start
 	if mode=="select" and elapsed<1.45 and not army[turn].red:
 		var fade=1-smoothstep(1.04,1.45,elapsed)
@@ -1378,7 +1422,7 @@ func tap(p):
 		maker.tap(self,p)
 		return
 	if mode=="select" and Rect2(956,25,358,58).has_point(p):
-		var slot=clampi(int((p.x-956)/57),0,5)
+		var slot=clampi(int((p.x-955)/58),0,5)
 		var v=army[turn_order(6)[slot]]
 		cursor=v.p
 		threat.clear()
@@ -1600,12 +1644,12 @@ func tree_move(cmd):
 	hint=""
 
 func tree_link(path,active):
-	draw_polyline(path,Color("100b09"),8,true)
-	draw_polyline(path,GOLD if active else Color("785a43"),3,true)
-	if active:
-		var t=fmod(clock*0.72,1.0)*(path.size()-1)
-		var i=int(t)
-		draw_circle(path[i].lerp(path[i+1],t-i),4,PAPER)
+	inlay(path,active)
+	var midpoint=path[0].lerp(path[1],0.5)
+	if path.size()>2:midpoint=path[1].lerp(path[2],0.5)
+	lozenge(midpoint,7,LACQUER)
+	lozenge(midpoint,5,GOLD if active else BRONZE)
+	lozenge(midpoint,3,CINNABAR if active else INK)
 
 func technique_node(i,id):
 	var r=clan_rect(9+i)
@@ -1614,8 +1658,7 @@ func technique_node(i,id):
 	var color=GOLD if learned else Color("a99076")
 	var center=p+Vector2(51,55)
 	plate(r,choice==9+i)
-	draw_circle(center,42,Color("120f10"))
-	draw_arc(center,40,0,TAU,48,color,2,true)
+	seal(center,40,color,choice==9+i,1.0)
 	var row={6:0,20:1,4:2,16:3,11:6,3:11}[id]
 	var icon=Hero.effect_region(row,2)
 	draw_texture_rect_region(Hero.MAGIC[int(row/6)],Rect2(center-Vector2(37,37),Vector2(74,74)),icon,Color.WHITE if learned else Color("998b80"))
@@ -1650,8 +1693,8 @@ func classes_panel():
 		if j!=1:tree_link(PackedVector2Array([root_pos,Vector2(x+signf(863-x)*35,202),Vector2(x,237),Vector2(x,268)]),true)
 		else:tree_link(PackedVector2Array([root_pos,Vector2(x,268)]),true)
 		tree_link(PackedVector2Array([Vector2(x,380),Vector2(x,419)]),career.level(6)>=Career.UNLOCK[j+3])
-	draw_circle(root_pos,45,Color("160e0c"))
-	draw_arc(root_pos,44,0,TAU,64,CLAN_COLORS[clan_pick],3,true)
+	draw_circle(root_pos,45,LACQUER)
+	seal(root_pos,44,CLAN_COLORS[clan_pick],true,1.0)
 	Hero.sprite(self,root_pos+Vector2(0,36),0,76,false,career.outfit==1)
 	for i in 6:technique_node(i,ids[i])
 	button(clan_rect(7),"Confirmar clã",choice==7)
@@ -1846,8 +1889,9 @@ func surface(q,p):
 
 func status_icon(v,p):
 	var dir=(world.project(v.p+v.look)-world.project(v.p)).normalized()
-	var arrow=p+dir*39
-	var tint=GOLD if v.guard else (RED if v.red else BLUE)
+	var arrow=p+dir*49
+	var tint=GOLD if v.guard else (CINNABAR if v.red else JADE)
+	draw_colored_polygon([arrow+dir*11,arrow-dir.orthogonal()*8-dir*2,arrow+dir.orthogonal()*8-dir*2],LACQUER)
 	draw_colored_polygon([arrow+dir*9,arrow-dir.orthogonal()*6,arrow+dir.orthogonal()*6],tint)
 	var state=""
 	if v.guard:state="Guarda"
@@ -2058,12 +2102,12 @@ func _draw():
 			if career.elemental:Hero.sprite(self,guard+Vector2(0,37),3,Hero.HEIGHT*world.zoom(),false,career.outfit==1)
 			else:Motion.twin(self,v,guard,1,1.0,world.zoom())
 		if v and not (locked and v==u):
-			var tint=RED if v.red else (Color.GRAY if army.find(v) in spent else BLUE)
-			draw_set_transform(p,0,Vector2(1,0.38))
+			var tint=CINNABAR if v.red else (BRONZE if army.find(v) in spent else JADE)
+			var active=not locked and (q==cursor or (v==u and mode not in ["select","deploy"]))
+			draw_set_transform(p,0,Vector2(1,0.38)*world.zoom())
 			draw_circle(Vector2(18,3),39,Color("19193363"))
-			draw_circle(Vector2.ZERO,36,Color("16131a80"))
-			draw_arc(Vector2.ZERO,35,0,TAU,48,tint,4)
 			draw_set_transform(Vector2.ZERO)
+			seal(p,(43 if active else 34)*world.zoom(),GOLD if active else tint,active)
 			var kick=0.0
 			if foe and army.find(v) in hits and art!=3 and phase>=0.6:
 				kick=sin((phase-0.6)*TAU*6)*12*(1-phase)/0.4
@@ -2079,7 +2123,9 @@ func _draw():
 				draw_set_transform(Vector2.ZERO)
 			if mode=="select" and not v.red and army.find(v) not in spent:
 				var tip=p+Vector2(0,-side*0.84-10+arrow_bob)*world.zoom()
-				draw_colored_polygon([tip,tip+Vector2(-8,-10),tip+Vector2(8,-10)],BLUE)
+				lozenge(tip,8,LACQUER)
+				lozenge(tip,5,GOLD)
+				lozenge(tip,2,CINNABAR)
 			if mode!="deploy":status_icon(v,p)
 			meters.append([v,p,tint])
 	while edge>=0:
@@ -2091,9 +2137,11 @@ func _draw():
 	for meter in meters:
 		var v=meter[0]
 		var p=meter[1]
-		box(p.x-30,p.y+11,60,14,Color("100e16"))
-		box(p.x-28,p.y+13,56.0*v.hp/v.max,5,meter[2])
-		box(p.x-28,p.y+20,56.0*v.mp/v.maxmp,3,Color("88babc"))
+		box(p.x-31,p.y+13,62,13,LACQUER)
+		box(p.x-28,p.y+15,56,4,Color("57352b"))
+		box(p.x-28,p.y+15,56.0*v.hp/v.max,4,meter[2])
+		box(p.x-28,p.y+21,56.0*v.mp/v.maxmp,2,Color("87b8bf"))
+		for edge_x in [-31,31]:lozenge(p+Vector2(edge_x,19),2.5,BRONZE)
 	for info in front_text:
 		label(info[0]+2,info[1]+2,info[2],30,Color.BLACK)
 		label(info[0],info[1],info[2],30,info[3])
@@ -2264,9 +2312,24 @@ func frame(t):
 
 func animate(a,b,seconds):
 	frame(a)
-	if fast and (not foe or (normal and foe.hp+delta_hp>0)):seconds*=0.4
+	if fast and foe and normal and foe.hp+delta_hp>0:seconds*=0.4
 	var tween=create_tween()
 	tween.tween_method(frame,a,b,seconds)
+	await tween.finished
+
+func walk_seconds(origin,dest):
+	var height_steps=absf(elevation(origin)-elevation(dest))/22.0
+	return (0.52 if fast else 0.70)+0.08*height_steps
+
+func walk_cell(origin,dest):
+	var seconds=walk_seconds(origin,dest)
+	var tween=create_tween()
+	frame(0.0)
+	tween.tween_method(frame,0.0,1.0,seconds)
+	var climb=elevation(origin)!=elevation(dest)
+	if not climb:
+		tween.parallel().tween_callback(sound.play.bind("passo",0.97)).set_delay(seconds*0.22)
+	tween.parallel().tween_callback(sound.play.bind("passo",0.90)).set_delay(seconds*(0.88 if climb else 0.72))
 	await tween.finished
 
 func jump(dest):
@@ -2282,8 +2345,7 @@ func jump(dest):
 				break
 	for cell in path:
 		landing=cell
-		sound.play("passo",1.0 if cell.x%2==0 else 0.91)
-		await animate(0.0,1.0,0.32)
+		await walk_cell(u.p,cell)
 		if career.elemental and not u.red:u.look=heading(cell-u.p)
 		u.p=cell
 	locked=false
@@ -2309,7 +2371,7 @@ func draw_action(u):
 			else:Motion.puff(self,point,(phase-0.6)/0.33)
 
 func render_action(u,a,b,t,technique,basic_attack,change,moving,preview):
-	if career.elemental and not u.red:
+	if career.elemental and (moving or not u.red):
 		Hero.action(self,u,a,b,t,technique,basic_attack,change,moving,preview)
 		return
 	var d=a.direction_to(b)
@@ -2346,8 +2408,6 @@ func render_action(u,a,b,t,technique,basic_attack,change,moving,preview):
 	if career.elemental:
 		var frame_id=9 if t<0.34 else (10 if t<0.8 else 2)
 		if basic_attack and t<0.34:frame_id=2
-		if moving:
-			frame_id=13 if elevation(u.p)!=elevation(landing) else 4+int(t*8)%4
 		var size=Hero.HEIGHT*(1.0 if preview else world.zoom())
 		Hero.sprite(self,pos,frame_id,size,b.x<pos.x,false,u.kind)
 	else:
@@ -2514,11 +2574,8 @@ func terrain(q,p,v,cells):
 	if grid or tint.a>0:
 		for i in 4:
 			draw_line(poly[i],poly[(i+1)%4],Color("442d2650") if not tint.a else Color("ffe6a4ce"),1.6,true)
-	if not locked and ((q==cursor and (mode!="deploy" or focus_map)) or (q==army[turn].p and mode not in ["select","deploy"])):
-		draw_set_transform(p,0,Vector2(1,0.46))
-		draw_arc(Vector2.ZERO,46,0,TAU,44,Color("39221dc0"),8,true)
-		draw_arc(Vector2.ZERO,46,0,TAU,44,GOLD if q==cursor else Color.WHITE,5+pulse,true)
-		draw_set_transform(Vector2.ZERO)
+	if not locked and not v and q==cursor and (mode!="deploy" or focus_map):
+		seal(p,43*world.zoom(),GOLD,true)
 	if mode=="move" and not locked and q in cells and not v:
 		if q in high:label(p.x-28,p.y+7,"Nv. %d"%levels(q),17,GOLD)
 		elif submerged(q):label(p.x-28,p.y+7,"ALC −1",17,BLUE)
@@ -2545,21 +2602,18 @@ func trajectory():
 	var b=screen(cursor)-Vector2(0,0 if v.has("ground") else 36)
 	var c=BLUE if mode=="heal" else GOLD
 	if a!=b:
-		draw_line(a,b,Color("35232baa"),5,true)
-		for i in 12:
-			var f=fmod(clock*0.85+i/12.0,1.0)
-			draw_circle(a.lerp(b,f),3,c)
+		inlay([a,b],true,c)
+		lozenge(a.lerp(b,fmod(clock*0.56,1.0)),4.5,PAPER)
 	var blink=attack_id()==16 and not delayed()
 	var dest=v.p if v.has("ground") else (blink_cell(army[turn],v) if blink else push_target(army[turn],v))
 	var projection=calculate(v)
 	if dest!=v.p and (blink or v.hp+projection[army.find(v)]>0):
-		draw_dashed_line(screen(v.p),screen(dest),GOLD,5,8)
-		draw_arc(screen(dest),22,0,TAU,32,GOLD,3,true)
-	var theta=clock*2
-	for i in 4:
-		var angle=theta+i*PI/2
-		draw_arc(b,48,angle,angle+0.81,14,Color("421e26"),7,true)
-		draw_arc(b,48,angle,angle+0.81,14,c,4,true)
+		inlay([screen(v.p),screen(dest)])
+		seal(screen(dest),25,GOLD,true)
+	if not v.has("ground"):
+		for side in [-1,1]:
+			var edge=b+Vector2(side*47,0)
+			inlay([edge+Vector2(side*6,-8),edge,edge+Vector2(side*6,8)],true,c)
 	for id in projection:
 		var w=army[id]
 		var p=screen(w.p)

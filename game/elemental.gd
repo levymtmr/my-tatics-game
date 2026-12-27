@@ -145,6 +145,39 @@ static func enemy(c,id,a,b,t,change):
 	if t>=0.6:
 		c.front_text.append([b.x-16,maxf(110,b.y-122-60*(t-0.6)),"%+d"%change,c.RED])
 
+const WALK=[preload("res://walk0.png"),preload("res://walk1.png")]
+const WALK_RECTS=preload("res://walk_frames.gd").RECTS
+
+# Start and finish in the passing pose. Each contact lasts a quarter tile.
+static func walk_frame(t):
+	return (1+floori(t*4.0+0.5))%4
+
+static func walk(c,u,a,b,t):
+	var z=c.world.zoom()
+	var feet=a.lerp(b,t)
+	c.draw_set_transform(feet,0,Vector2(1,0.38)*z)
+	c.draw_circle(Vector2.ZERO,30,Color("21161272"))
+	c.draw_set_transform(Vector2.ZERO)
+	var flip=b.x<a.x
+	var alt=c.career.outfit==1
+	var enemy=u.kind if u.red else -1
+	var rise=c.elevation(c.landing)-c.elevation(u.p)
+	if rise!=0 and t>0.12 and t<0.88:
+		feet.y-=sin((t-0.12)*PI/0.76)*minf(27,12+absf(rise)*0.30)*z
+		sprite(c,feet,13,HEIGHT*z,flip,alt,enemy)
+		return
+	var actor=enemy+2 if u.red else int(alt)
+	var sheet=int(actor/4)
+	var frame=walk_frame(t)
+	var rect=WALK_RECTS[sheet][actor%4*4+frame]
+	var size=rect.size*(HEIGHT*0.98*z/rect.size.y)
+	var pivot=0.55 if frame%2==0 else 0.63
+	if actor>=4:pivot=0.50 if frame%2==0 else 0.55
+	feet.y-=1.6*z*pow(cos(t*TAU),2)
+	c.draw_set_transform(feet.round(),0,Vector2(-1 if flip else 1,1))
+	c.draw_texture_rect_region(WALK[sheet],Rect2(-size*Vector2(pivot,0.96),size),rect)
+	c.draw_set_transform(Vector2.ZERO)
+
 static func action(c,u,a,b,t,id,basic,change,moving,preview):
 	var alt=c.career.outfit==1
 	var d=a.direction_to(b)
@@ -154,12 +187,7 @@ static func action(c,u,a,b,t,id,basic,change,moving,preview):
 	var p=a
 	var h=HEIGHT*(1.0 if preview else c.world.zoom())
 	if moving:
-		var jump=c.elevation(u.p)!=c.elevation(c.landing)
-		p=a.lerp(b,t)-Vector2(0,sin(t*PI)*(37 if jump else 5))
-		var stride=4+int(t*8)%4
-		if jump:stride=13 if t<0.84 else 2
-		elif t>0.93:stride=2
-		sprite(c,p,stride,h,flip,alt)
+		walk(c,u,a,b,t)
 		return
 	var idx=IDS.find(id)
 	var close=basic or id in [6,20]

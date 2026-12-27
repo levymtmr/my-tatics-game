@@ -1,5 +1,11 @@
 # Histórico de Tatical Ninjas
 
+## 0.27.2
+
+- Um selo dourado destaca a seleção no campo. Os aliados e inimigos têm marcas em jade e vermelho, com barras de PV e MP mais finas. A fila de turnos ganhou medalhões.
+- A árvore de técnicas, a prévia de ataque, o compêndio e a barra de download usam linhas em bronze e dourado com marcadores em losango.
+- Ren, clones e os seis adversários caminham com duas passadas por casa. Em terreno plano, cada casa leva 0,70 s no ritmo normal e 0,52 s no rápido. O som acompanha os passos e os desníveis levam um pouco mais de tempo.
+
 ## 0.27.1
 
 - Ren, clones e inimigos respiram suavemente em repouso, com os pés fixos. A ponta do cachecol de Ren acompanha a brisa. A pose de guarda só aparece quando faz parte da ação.
