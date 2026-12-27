@@ -181,7 +181,7 @@ func page_options():
 	if mode=="classes":return Career.CLASSES+["Chidori","Rasengan","Kage Bunshin","Confirmar","Voltar"]+Hero.NAMES
 	if mode=="arenas":return Career.MAPS+["Campo 1","Campo 2","Campo 3","Voltar"]
 	if career.elemental:
-		if mode=="studio":return ["Nome    /    "+(draft_name if draft_name!="" else "Ren"),"Traje    /    "+["Faixa escarlate","Manto de cobre"][draft_outfit],"Salvar","Voltar"]
+		if mode=="studio":return ["Nome    /    "+(draft_name if draft_name!="" else "Ren"),"Traje    /    "+["Faixa escarlate","Manto de cobre"][draft_outfit],"Salvar","Equipamentos","Voltar"]
 		if mode=="book":return Hero.NAMES+["Voltar"]
 		if mode=="train":return ["Chidori","Rasengan","Domínio dos elementos","Estilo avançado","Voltar"]
 	if mode=="studio":return Book.FIELDS+["Salvar ninja","Duelo","Campanha","Voltar"]
@@ -196,7 +196,7 @@ func page_rect(i):
 	if mode=="history":return Rect2(99+i*404,591,348,65)
 	if mode=="classes":return clan_rect(i)
 	if mode=="arenas":return maker.arena_rect(i)
-	if career.elemental and mode=="studio":return Rect2(630,151+i*117,592,92)
+	if career.elemental and mode=="studio":return Rect2(630,133+i*96,592,80)
 	if mode in ["studio","book"]:return Book.rect(mode,i)
 	if mode=="missions":
 		if i==5:return Rect2(72,599,245,72)
@@ -247,7 +247,8 @@ func page_choose():
 				career.outfit=draft_outfit
 				saved=career.save()
 				hint="Herói salvo" if saved else "Falha ao salvar"
-			3:open("home")
+			3:expedition.town.open(self,"bag")
+			4:open("home")
 		return
 	if mode=="book":
 		if choice==ARTS.size():open("home")
@@ -1267,6 +1268,7 @@ func allowed(v):
 	return v.red
 
 func back():
+	if mode=="studio" and expedition.town.page=="bag":return expedition.town.back(self)
 	if mode=="explore":
 		expedition.command(self,5)
 		return
@@ -1462,6 +1464,7 @@ func confirm():
 			marked=cursor
 
 func tap(p):
+	if mode=="studio" and expedition.town.page=="bag":return expedition.town.tap(self,p)
 	if mode=="explore":
 		expedition.tap(self,p)
 		return
@@ -1574,6 +1577,7 @@ func _input(e):
 	elif e is InputEventKey and e.pressed and not e.echo:
 		cmd=[KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_ENTER,KEY_ESCAPE,KEY_SPACE,KEY_P].find(e.keycode)
 	if cmd<0:return
+	if mode=="studio" and expedition.town.page=="bag":return expedition.town.command(self,cmd)
 	if mode=="explore":
 		expedition.command(self,cmd)
 		return
@@ -2125,6 +2129,7 @@ var normal=false
 const MOTION=preload("res://motion.png")
 
 func _draw():
+	if mode=="studio" and expedition.town.page=="bag":return expedition.town.draw(self)
 	if mode=="explore":
 		expedition.draw(self)
 		return

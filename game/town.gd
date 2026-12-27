@@ -9,6 +9,7 @@ const BUY=[6,5,12]
 const SELL=[3,2,6]
 const HOME=Rect2(1080,624,238,66)
 const BAG=Rect2(865,624,198,66)
+var pack=preload("res://inventory.gd").new()
 var page=""
 var choice=0
 var region=0
@@ -25,7 +26,10 @@ func open(c,name):
 	note=""
 	region=c.expedition.zone(c.expedition.pos)
 	c.expedition.held=-1
-	c.expedition.flush(c)
+	if page=="bag":
+		pack.reset()
+		c.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+	if c.mode=="explore":c.expedition.flush(c)
 	c.queue_redraw()
 
 func item(i):
@@ -64,6 +68,7 @@ func ids(k):
 	return values
 
 func back(c):
+	if page=="bag":c.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	page=""
 	c.queue_redraw()
 
@@ -121,6 +126,7 @@ func act(c):
 	choice=mini(choice,rows(c).size()-1)
 
 func command(c,cmd):
+	if page=="bag":return pack.command(c,self,cmd)
 	if cmd in [5,7]:back(c)
 	elif cmd==4:act(c)
 	elif cmd<4:
@@ -134,6 +140,7 @@ func rect(index,total):
 	return Rect2(557,145+index*72,701,62)
 
 func tap(c,p):
+	if page=="bag":return pack.tap(c,self,p)
 	var total=rows(c).size()
 	for i in total:
 		if rect(i,total).has_point(p):
@@ -143,6 +150,7 @@ func tap(c,p):
 	c.queue_redraw()
 
 func draw(c):
+	if page=="bag":return pack.draw(c,self)
 	var k=c.career
 	var hero=k.traveler()
 	c.draw_rect(Rect2(0,0,1360,720),Color("140e11bf"))

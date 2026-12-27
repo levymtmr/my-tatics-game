@@ -1,5 +1,11 @@
 # Histórico de Tatical Ninjas
 
+## 0.33.0
+
+- Abra o inventário em Meu herói ou pela mochila da campanha. Veja o traje, os atributos e seis espaços de equipamento junto à grade de itens.
+- Filtre consumíveis, peças e materiais. Compare os bônus antes de trocar e confira o preço de venda dos materiais.
+- Seis peças básicas ficam disponíveis desde o início. Mais seis são liberadas ao vencer grupos na campanha, incluindo vitórias já salvas. Os bônus valem também no Duelo Solo.
+
 ## 0.32.0
 
 - Ren ganhou novas animações para os dois trajes. Os seis tipos de inimigos também receberam poses de caminhada, defesa, ataque, impacto e queda. As variantes regionais mantêm as próprias cores.

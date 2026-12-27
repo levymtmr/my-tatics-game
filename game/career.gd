@@ -84,6 +84,8 @@ var gifts=[-1,-1,-1,-1,-1]
 var coins=20
 var bag=[0,0,0,0,0,0,0]
 var wounds=0
+const Gear=preload("res://equipment.gd")
+var equipped=[-1,-1,-1,-1,-1,-1]
 var drain=0
 
 func traveler():
@@ -98,7 +100,11 @@ const REGIONAL=["Ronin do Trigo","Vigia do Brejo","Colosso de Arenito","Dançari
 func load_data():
 	var cfg=ConfigFile.new()
 	if cfg.load(path)!=OK:return
-	for key in ["focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions","coins","bag","wounds","drain","address","gifts"]:set(key,cfg.get_value("jade",key,get(key)))
+	for key in ["focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions","coins","bag","wounds","drain","address","gifts","equipped"]:set(key,cfg.get_value("jade",key,get(key)))
+	if equipped.size()!=6:equipped=[-1,-1,-1,-1,-1,-1]
+	for slot in 6:
+		var id=equipped[slot]
+		if id not in [slot,slot+6] or not Gear.unlocked(self,id):equipped[slot]=-1
 	# Old profession indices describe a different system. Keep progress and ask for a clan.
 	if not cfg.has_section_key("jade","starter") or profession not in range(4):profession=-1
 	if starter not in SHARED:starter=20
@@ -115,7 +121,7 @@ func load_data():
 
 func save():
 	var cfg=ConfigFile.new()
-	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions","coins","bag","wounds","drain","address","gifts"]:
+	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions","coins","bag","wounds","drain","address","gifts","equipped"]:
 		if key!="party" or party.size()==3 or elemental:cfg.set_value("jade",key,get(key))
 	return cfg.save(path)==OK
 
@@ -176,6 +182,14 @@ func fighter(k,red=false,rank_enemy=1):
 			defense=row[3]
 			magic=row[4]
 			movement=row[5]
+		for id in equipped:
+			if id<0:continue
+			var bonus_stats=Gear.BONUS[id]
+			power+=bonus_stats[0]
+			defense+=bonus_stats[1]
+			magic+=bonus_stats[2]
+			hp+=bonus_stats[3]
+			mp+=bonus_stats[4]
 	var reach=[1,3,2,1,3,3,2][k]
 	var name=FOES[k] if red else title(k)
 	if red and skin>=6:
