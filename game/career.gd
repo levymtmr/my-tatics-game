@@ -75,11 +75,15 @@ var formations={}
 var mission=0
 var student=0
 var path=SAVE
+var trail=Vector2i(8,32)
+var vanquished={}
+var inventory=[0,0,0,0,0]
+var expeditions=0
 
 func load_data():
 	var cfg=ConfigFile.new()
 	if cfg.load(path)!=OK:return
-	for key in ["focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter"]:set(key,cfg.get_value("jade",key,get(key)))
+	for key in ["focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions"]:set(key,cfg.get_value("jade",key,get(key)))
 	# Old profession indices describe a different system. Keep progress and ask for a clan.
 	if not cfg.has_section_key("jade","starter") or profession not in range(4):profession=-1
 	if starter not in SHARED:starter=20
@@ -96,7 +100,7 @@ func load_data():
 
 func save():
 	var cfg=ConfigFile.new()
-	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter"]:
+	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions"]:
 		if key!="party" or party.size()==3 or elemental:cfg.set_value("jade",key,get(key))
 	return cfg.save(path)==OK
 

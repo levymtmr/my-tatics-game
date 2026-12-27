@@ -1,12 +1,30 @@
-# Tatical Ninjas · Guia de combate 0.15.0
+# Tatical Ninjas · Guia de campanha e combate
 
 ## Guerreiro Elemental
 
 Abra **Meu herói** para mudar o nome e escolher entre Faixa escarlate e Manto de cobre. Confirme em **Salvar**. Ao atualizar, o jogo usa o progresso do espaço personalizado. As vitórias dos outros ninjas permanecem no arquivo de carreira, mas eles não participam desta versão.
 
-**Duelo solo** inicia um confronto. Cada vitória alterna o rival entre Oni, Atiradora, Raposa, Corvo, Touro e Imperatriz. Em **Campanha**, toque numa casa azul ou arraste o herói. Inicie com Start ou pelo botão Iniciar. Na segunda missão, sobreviva por quatro rodadas. Na quarta, ocupe o selo por dois finais de rodada seguidos. Eliminar os inimigos também garante vitória.
+**Duelo solo** inicia um confronto. Cada vitória alterna o rival entre Oni, Atiradora, Raposa, Corvo, Touro e Imperatriz.
 
-Os rivais acompanham seu nível. O herói começa com 34 PV e 24 MP. Cada vitória concede um nível até o limite de 10. Cada nível acrescenta 4 PV e 2 MP. As três primeiras vitórias dão um ponto de domínio cada. Use o **Dojo** para fortalecer Chidori, Rasengan ou os demais ataques elementais.
+## Campanha
+
+[Exploração](art/campanha-0.28.0.png) · [Mapa das regiões](art/mapa-0.28.0.png)
+
+Toque no destino ou segure o direcional ou o analógico esquerdo para caminhar. Toque em **Mapa** ou pressione X para ver as cinco regiões. Escolha uma região e confirme com A para caminhar até o acampamento. A estrada central passa pelos cinco acampamentos. B interrompe a rota após a casa atual. Parado, B volta ao menu.
+
+Toque no rival ou pressione A para se aproximar do mais próximo em até nove casas. Ao entrar no contorno vermelho, você tem 1,25 segundo para sair antes da emboscada. Chegar à casa do grupo inicia o encontro imediatamente. Na preparação, toque numa casa azul ou arraste o herói. Use Start ou **Iniciar** para lutar.
+
+| Região | Nível mínimo do grupo | Material |
+|---|---|---|
+| Vale do Sol | 1 | Âmbar |
+| Bosque da Névoa | 3 | Jade |
+| Passo de Pedra | 5 | Obsidiana |
+| Mata Rubra | 7 | Bordo |
+| Serra do Trono | 9 | Cristal |
+
+Os rivais acompanham o nível do herói. Nas duas últimas regiões, ficam pelo menos um nível acima dele. A composição varia de um a três inimigos. A vitória rende um material por oponente e o grupo desaparece. Os materiais são colecionáveis. O mapa mostra as quantidades. Após vencer os 50 grupos, eles reaparecem numa nova expedição. Derrota ou recuo leva ao acampamento da região.
+
+Cada vitória concede um nível até o limite de 10. Os atributos iniciais dependem do clã. Veja os desbloqueios em **Clãs e técnicas**.
 
 ## Comandos e recursos
 

@@ -89,6 +89,7 @@ var demo_time=0.0
 var demo_pause=false
 var demo_slow=false
 const PAGES=["studio","book","missions","dojo","train","duels","arenas","classes","history"]
+var expedition=preload("res://expedition.gd").new()
 var solo=-1
 var enemy_level=1
 var career=Career.new()
@@ -104,7 +105,12 @@ func _ready():
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	reset_battle()
 
+func battle_rank(team):
+	if expedition.encounter!=null:return expedition.rank(self,expedition.encounter)
+	return career.opposition(team)
+
 func mission_wave(m):
+	if expedition.encounter!=null:return expedition.groups[expedition.encounter]
 	return [[0,1],[4,1,0],[3,2,4],[3,4,0],[5,3,4]][m] if career.elemental else Career.WAVES[m]
 
 func reset_battle():
@@ -123,7 +129,7 @@ func reset_battle():
 	setup_rules()
 	if custom:maker.terrain(self)
 	var team=career.party if solo<0 else [solo]
-	enemy_level=career.opposition(team)
+	enemy_level=battle_rank(team)
 	for k in team:
 		var ally=career.fighter(k)
 		var saved_team=career.formations.get(stage,{})
@@ -800,6 +806,9 @@ func check_result(extra=false):
 	result="Vitória" if alive else "Derrota"
 	if not alive:fell_at=clock-(0.4 if turn>0 else 0.0)
 	sound.play("vitoria" if alive else "derrota")
+	if expedition.encounter!=null:
+		expedition.finish(self,alive)
+		if not alive:saved=career.save()
 	if alive and not (custom and solo<0):
 		if practiced:career.practice=mini(3,career.practice+1)
 		if observed>=0 and career.copied!=observed:
@@ -960,10 +969,10 @@ func advance_turn():
 	for w in army:
 		if w.hp>0 and w.p in fire:
 			health(w,-2)
-	if not custom and solo<0 and stage==3:
+	if expedition.encounter==null and not custom and solo<0 and stage==3:
 		var holder=unit(ALTAR)
 		control=control+1 if holder and not holder.red else 0
-	if check_result(not custom and solo<0 and ((stage==1 and round_no>=4) or control>=2)):return
+	if check_result(expedition.encounter==null and not custom and solo<0 and ((stage==1 and round_no>=4) or control>=2)):return
 	spent.clear()
 	round_no+=1
 	if career.elemental:
@@ -1117,6 +1126,10 @@ const BACK=Rect2(1110,628,194,71)
 
 func _process(dt):
 	clock+=dt
+	if mode=="explore":
+		expedition.tick(self,dt)
+		if not expedition.chart:queue_redraw()
+		return
 	while fallen and clock-fallen[0][1]>=0.8:fallen.pop_front()
 	if mode=="book" and not demo_pause:
 		var before=demo_time
@@ -1131,7 +1144,9 @@ func open(page):
 	if page=="classes":
 		clan_pick=maxi(0,career.profession)
 		art_pick=career.starter
-	if page=="home":custom=false
+	if page=="home":
+		custom=false
+		expedition.encounter=null
 	if page=="select" and not army[turn].red and announced!=turn_number:
 		announced=turn_number
 		banner_start=clock
@@ -1154,6 +1169,9 @@ func open(page):
 
 func options():
 	if mode in PAGES:return page_options()
+	if expedition.encounter!=null:
+		if mode=="end":return ["Continuar explorando" if result=="Vitória" else "Voltar ao acampamento","Menu inicial"]
+		if mode=="pause":return ["Continuar","Opções","Recuar ao acampamento"]
 	if custom and solo<0:
 		if mode=="pause":return ["Continuar","Opções","Voltar ao editor"]
 		if mode=="end":return ["Voltar ao editor","Menu inicial"]
@@ -1227,6 +1245,9 @@ func allowed(v):
 	return v.red
 
 func back():
+	if mode=="explore":
+		expedition.command(self,5)
+		return
 	if mode=="maker":
 		maker.act(self,16)
 		return
@@ -1279,8 +1300,7 @@ func choose():
 	match mode:
 		"home":
 			if choice==0:
-				open("missions")
-				choice=mini(4,career.clears)
+				expedition.enter(self)
 			elif choice==1:open("dojo")
 			elif choice==3 and career.elemental:duel()
 			elif choice==3:open("duels")
@@ -1288,7 +1308,9 @@ func choose():
 			elif choice==5:open("book")
 			elif choice==6:maker.load_slot(self,maker.slot)
 		"pause","end":
-			if custom and solo<0 and ((mode=="pause" and choice==2) or (mode=="end" and choice==0)):
+			if expedition.encounter!=null and ((mode=="end" and choice==0) or (mode=="pause" and choice==2)):
+				expedition.leave_battle(self)
+			elif custom and solo<0 and ((mode=="pause" and choice==2) or (mode=="end" and choice==0)):
 				maker.enter(self)
 			elif choice==options().size()-1:get_tree().reload_current_scene()
 			elif mode=="pause":open("select")
@@ -1418,6 +1440,9 @@ func confirm():
 			marked=cursor
 
 func tap(p):
+	if mode=="explore":
+		expedition.tap(self,p)
+		return
 	if mode=="maker":
 		maker.tap(self,p)
 		return
@@ -1480,6 +1505,7 @@ func tap(p):
 		confirm()
 
 func _input(e):
+	if mode=="explore":expedition.release(e)
 	if mode=="end" and fallen:return
 	if entry:
 		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
@@ -1515,6 +1541,9 @@ func _input(e):
 	elif e is InputEventKey and e.pressed and not e.echo:
 		cmd=[KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_ENTER,KEY_ESCAPE,KEY_SPACE,KEY_P].find(e.keycode)
 	if cmd<0:return
+	if mode=="explore":
+		expedition.command(self,cmd)
+		return
 	if mode=="maker":
 		maker.command(self,cmd)
 		return
@@ -1794,6 +1823,7 @@ func panel():
 		box(455,197,450,343,INK)
 		if mode=="end" and result=="Vitória":
 			var outcome="Vitória · Confira seu clã" if solo<0 else "%s · Nível %d · %d vitórias solo"%[career.title(solo),career.level(solo),career.duels[solo]]
+			if expedition.encounter!=null:outcome=expedition.reward
 			if custom and solo<0:outcome="Teste concluído · sem alterar a carreira"
 			label(488,309,outcome if saved else "Falha ao salvar progresso",19,BLUE)
 			if observed>=0:label(488,228,"Cópia · "+ARTS[observed],18,GOLD)
@@ -1879,7 +1909,7 @@ func surface(q,p):
 		Hero.fx(self,2,p,0.68+0.11*sin(clock*3+q.y),72)
 	elif q in mist:
 		for i in 5:draw_circle(p+Vector2(i*13-26,sin(i+clock)*7),20,Color("cde2f681"))
-	if not custom and solo<0 and stage==3 and q==ALTAR:
+	if expedition.encounter==null and not custom and solo<0 and stage==3 and q==ALTAR:
 		draw_arc(p,27,0,TAU,32,GOLD,4,true)
 		label(p.x-17,p.y+6,"%d/2"%control,18,GOLD)
 	if danger(q):
@@ -1914,6 +1944,7 @@ func status_icon(v,p):
 
 func tactical_hud():
 	var goal="Duelo · %s contra %s"%[army[0].title,army[1].title] if solo>=0 else ("Teste · Elimine os rubros" if custom else PURPOSE[stage])
+	if expedition.encounter!=null:goal="Elimine o grupo · "+expedition.NAMES[stage]
 	if not locked and (mode in AIM or mode in ["actions","skills"]):
 		box(327,25,310,58,INK)
 		label(340,62,"Mire no terreno ou inimigo" if field_cast() else "Escolha sua ação",18,GOLD)
@@ -2049,6 +2080,9 @@ var normal=false
 const MOTION=preload("res://motion.png")
 
 func _draw():
+	if mode=="explore":
+		expedition.draw(self)
+		return
 	var menu=mode in PAGES or mode in ["home"] or (mode=="settings" and previous=="home")
 	if mode=="home" or (mode=="settings" and previous=="home"):
 		var height=1360.0*PORTRAIT.get_height()/PORTRAIT.get_width()
@@ -2478,6 +2512,9 @@ func render_action(u,a,b,t,technique,basic_attack,change,moving,preview):
 		label(b.x-19,y,"%+d"%change,32,c)
 
 func _notification(what):
+	if what==NOTIFICATION_APPLICATION_PAUSED and mode=="explore":
+		expedition.held=-1
+		expedition.flush(self)
 	if what==NOTIFICATION_WM_GO_BACK_REQUEST and not locked and mode!="enemy":
 		if entry:close_name(false)
 		elif mode=="home":get_tree().quit()
@@ -2805,7 +2842,7 @@ func auto_team():
 	for k in career.party:lineup[k]=zones[lineup.size()]
 
 func refresh_preview():
-	enemy_level=career.opposition(lineup.keys())
+	enemy_level=battle_rank(lineup.keys())
 	var enemies=[]
 	for old in army:
 		if old.red:
@@ -2880,6 +2917,9 @@ func deploy_option(i):
 	elif i==9:leave_setup()
 
 func leave_setup():
+	if expedition.encounter!=null:
+		expedition.leave_battle(self)
+		return
 	reset_battle()
 	open("missions")
 	choice=stage
@@ -2993,13 +3033,13 @@ func deploy_command(cmd):
 func deploy_hud():
 	if career.elemental:
 		box(24,18,538,62,INK)
-		label(46,57,Career.MAPS[stage]+"    ·    Rival Nv. %d"%enemy_level,22,GOLD)
+		label(46,57,(expedition.NAMES[stage] if expedition.encounter!=null else Career.MAPS[stage])+"    ·    Rival Nv. %d"%enemy_level,22,GOLD)
 		box(0,559,1360,161,INK)
 		var r=deploy_rect(10)
 		draw_rect(r,GOLD if choice==10 else BLUE,false,3)
 		ninja(career.fighter(6),r)
 		label(197,615,"%s    ·    Nível %d"%[career.title(6),career.level(6)],26,GOLD)
-		label(197,664,hint if hint!="" else "Escolha uma casa azul. Start inicia a missão.",20)
+		label(197,664,hint if hint!="" else "Escolha uma casa azul. Start inicia a batalha.",20)
 		button(deploy_rect(8),"Iniciar",choice==8)
 		button(deploy_rect(9),"Voltar",choice==9)
 		if dragging:ninja(career.fighter(6),Rect2(drag_pos-Vector2(52,89),Vector2(104,104)))

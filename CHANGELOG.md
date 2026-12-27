@@ -1,5 +1,13 @@
 # Histórico de Tatical Ninjas
 
+## 0.28.0
+
+- Campanha abre um mundo de 80 × 64 casas com cinco regiões, rios, travessias, acampamentos e 50 grupos de inimigos. Duelo Solo continua disponível para entrar direto em combate.
+- Toque no chão para caminhar ou em um rival para se aproximar. No controle, use o direcional ou analógico para andar, A para buscar o rival mais próximo e X para abrir o mapa. Escolha um acampamento para traçar uma rota até ele.
+- Entrar na área vermelha inicia um aviso de emboscada. Afaste-se para evitar o encontro ou toque no inimigo e alcance a casa dele para iniciar o posicionamento tático.
+- Cada vitória mantém o progresso do herói e rende materiais da região. O mapa mostra a coleção e os grupos vencidos. Ao concluir os 50 encontros, começa uma nova expedição.
+- A campanha salva a posição. Depois de uma vitória você continua explorando. Derrota ou recuo devolvem o ninja ao acampamento da região.
+
 ## 0.27.2
 
 - Um selo dourado destaca a seleção no campo. Os aliados e inimigos têm marcas em jade e vermelho, com barras de PV e MP mais finas. A fila de turnos ganhou medalhões.

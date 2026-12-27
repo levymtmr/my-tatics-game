@@ -18,7 +18,8 @@ func run():
 	b.choose()
 	b.choice=7
 	b.choose()
-	b.choose()
+	assert(b.mode=="explore")
+	b.expedition.engage(b,Vector2i(11,23))
 	assert(b.mode=="deploy" and b.lineup.keys()==[6])
 	b.inspect_at(b.zones[1])
 	b.deploy_option(8)

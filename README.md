@@ -4,13 +4,13 @@
 Em **Meu herói**, personalize o nome e escolha um dos dois trajes do Guerreiro Elemental. Os trajes compartilham o progresso no duelo e na campanha. Consulte o [guia de combate](GUIA.md) e o Compêndio animado no jogo.
 Em Opções, no início ou durante a pausa, ajuste a grade, a música e os efeitos. Os mapas preservam os destaques de movimento e ataque com a grade desligada.
 
-Em **Campanha**, escolha uma missão e uma posição azul. Inicie com Start ou pelo botão Iniciar. Cada missão salva a última posição. As vitórias liberam missões e rendem pontos para gastar no Dojo de jutsus. O progresso é salvo localmente.
+Em **Campanha**, explore cinco regiões e encontre 50 grupos de rivais. Abra o mapa com X, escolha um acampamento ou toque em um destino. A estrada central permite viajar entre regiões sem enfrentar inimigos. Para entrar direto em uma batalha, escolha **Duelo solo**.
 
 Selecione o herói pelo toque ou direcional e A. Escolha Mover, Ataque normal, Jutsus ou Respirar e guardar. B volta. Ataque normal recupera 3 MP e Respirar recupera 3 ou 6 MP. A cada nova rodada, o herói recupera mais 3 MP.
 
 ## Atualizações no Android
 
-Instale a 0.8.0 ou mais recente sobre a versão anterior. No menu inicial, toque em **Atualizações** e depois em **Baixar** quando uma versão nova estiver disponível. O jogo baixa e verifica o arquivo. Toque em **Instalar** e confirme a atualização no Android. Se o sistema solicitar autorização para essa fonte, volte ao jogo após autorizar e toque em **Instalar**. Não desinstale o jogo para manter a carreira.
+Instale a 0.8.0 ou mais recente sobre a versão anterior. No menu inicial, toque em **Opções → Atualizações** e depois em **Baixar** quando uma versão nova estiver disponível. O jogo baixa e verifica o arquivo. Toque em **Instalar** e confirme a atualização no Android. Se o sistema solicitar autorização para essa fonte, volte ao jogo após autorizar e toque em **Instalar**. Não desinstale o jogo para manter a carreira.
 
 ## Compilação
 

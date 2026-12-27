@@ -166,7 +166,10 @@ static func walk(c,u,a,b,t):
 		feet.y-=sin((t-0.12)*PI/0.76)*minf(27,12+absf(rise)*0.30)*z
 		sprite(c,feet,13,HEIGHT*z,flip,alt,enemy)
 		return
-	var actor=enemy+2 if u.red else int(alt)
+	walk_sprite(c,feet,t,flip,alt,enemy,z)
+
+static func walk_sprite(c,feet,t,flip,alt,enemy,z):
+	var actor=enemy+2 if enemy>=0 else int(alt)
 	var sheet=int(actor/4)
 	var frame=walk_frame(t)
 	var rect=WALK_RECTS[sheet][actor%4*4+frame]
