@@ -73,9 +73,16 @@ func stud(x,y,r,col):
 	canvas.draw_circle(Vector2(x,y),r,Color(col,alpha),true,-1,true)
 	canvas.draw_circle(Vector2(x-r*0.28,y-r*0.35),r*0.32,Color(Color.WHITE,alpha*0.8))
 
+const HIDE=[Color("34583f"),Color("2d507d"),Color("98211f"),Color("452958")]
+const TRIM=[BRONZE,SILVER,GOLD,Color("ce96f8")]
+var style=-1
+
 func plates(width,rows,rare,boots=false):
 	var edge=GOLD if rare else BRONZE
 	var base=(RUBY if boots else Color("9a5a27")) if rare else LEATHER
+	if style>=0:
+		base=HIDE[style]
+		edge=TRIM[style]
 	for j in rows:
 		var w=width-j*0.8
 		var y=j*9
@@ -84,6 +91,32 @@ func plates(width,rows,rare,boots=false):
 		poly([-w+1,y+1,0,y+5,w-1,y,w-1,y+3,0,y+8,-w+1,y+4],edge,0)
 		if zoom>0.48:
 			for s in [-1,1]:stud(s*(w-4),y-2,1.35,edge)
+
+func special(id,sheathed):
+	var tone=HIDE[id-12]
+	var edge=TRIM[id-12]
+	var start=-16 if sheathed else 5
+	poly([-4,start,4,start,4,20,-4,20],tone)
+	stud(0,-14,4,edge)
+	if id==13:
+		poly([-4,18,4,18,4,64,-4,64],tone)
+		poly([-4,54,10,49,28,49,43,56,51,68,32,61,12,61,-4,66],SILVER)
+		poly([4,55,28,50,43,57,29,54],Color("548bb0"),0)
+		stud(0,59,5,GOLD)
+	elif id==14:
+		poly([-5,17,5,17,13,70,10,78,-10,78,-13,70],Color("382330"))
+		poly([-4,22,0,21,0,75,-6,75],RUBY,0)
+		for j in 3:
+			var y=34+j*16
+			var w=8+j*2
+			poly([-w-5,y,0,y-5,w+5,y,0,y+4],RUBY)
+			stud(0,y,3,GOLD)
+	else:
+		var length=95 if id==15 else 77
+		poly([-5,18,5,18,6,54,12,length,2,length-9,-5,55],tone)
+		poly([2,19,5,19,5,54,11,length-2,1,55],SILVER if id==12 else edge,0)
+		poly([-12,15,12,15,14,20,-14,20],GOLD)
+		stud(0,18,4,edge)
 
 func blade(rare,sheathed):
 	var metal=GOLD if rare else SILVER
@@ -121,6 +154,7 @@ func draw(c,feet,rect,size,anchor,flip,suit,i,opacity,breath=0.0,strike=false):
 			place(p[j]+Vector2(0,-8).rotated(deg_to_rad(row[JOINT[j]+2])),row[JOINT[j]+2])
 			plates(12,3,gear[3]==9,true)
 	if gear[2]>=0:
+		style=gear[2]-16
 		var rare=gear[2]==8
 		var angle=rad_to_deg((p[3]-p[2]).angle())-90
 		var rows=[4,4,2,2,4,3,2,3,1,1,4,1,4,4,3,3][i]
@@ -129,9 +163,9 @@ func draw(c,feet,rect,size,anchor,flip,suit,i,opacity,breath=0.0,strike=false):
 		plates(width,rows,rare)
 		place(p[1],row[5])
 		plates(16,2,rare)
-		poly([-19,1,-15,-12,-5,-19,7,-18,15,-12,18,0,1,5],Color("b47534") if rare else LEATHER)
-		poly([-18,0,-14,-11,-4,-17,7,-16,-2,-13,-9,-7,-11,1],GOLD if rare else BRONZE,0)
-		stud(2,-6,4,GOLD if rare else BRONZE)
+		poly([-19,1,-15,-12,-5,-19,7,-18,15,-12,18,0,1,5],HIDE[style] if style>=0 else Color("b47534") if rare else LEATHER)
+		poly([-18,0,-14,-11,-4,-17,7,-16,-2,-13,-9,-7,-11,1],TRIM[style] if style>=0 else GOLD if rare else BRONZE,0)
+		stud(2,-6,4,TRIM[style] if style>=0 else GOLD if rare else BRONZE)
 	if gear[4]>=0 and i!=12:
 		place(p[2],row[2])
 		stud(0,1,9,GOLD if gear[4]==10 else BRONZE)
@@ -152,7 +186,8 @@ func draw(c,feet,rect,size,anchor,flip,suit,i,opacity,breath=0.0,strike=false):
 			sheathed=false
 		if sheathed:hand=p[3]+(Vector2(1,14) if i==15 else Vector2(-24,1))
 		place(hand,angle)
-		blade(gear[0]==6,sheathed)
+		if gear[0]>=12:special(gear[0],sheathed)
+		else:blade(gear[0]==6,sheathed)
 	if gear[5]>=0:
 		place(p[4])
 		stud(0,0,3.6,GOLD if gear[5]==11 else SILVER)

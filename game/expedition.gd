@@ -48,7 +48,14 @@ var timer=0.0
 var encounter=null
 var chart=false
 var selected=0
+const G=preload("res://equipment.gd")
+var drops=[]
 var reward=""
+func grade(q):
+	var best=0
+	for skin in groups[q]:best=maxi(best,G.rarity(skin))
+	return best
+
 var dirty=false
 var delay=0.0
 var held=-1
@@ -174,11 +181,18 @@ func engage(c,q):
 	c.prepare()
 
 func finish(c,won):
+	drops.clear()
 	if won:
 		var k=zone(encounter)
 		var count=groups[encounter].size()
 		c.career.inventory[k]+=count
 		c.career.vanquished[encounter]=true
+		for foe in c.army:
+			if not foe.red or foe.hp>0 or foe.get("clone",false):continue
+			var id=G.drop(foe.skin,foe.lv,randi_range(0,99),randi_range(0,99),randi_range(0,1)==1)
+			if id>=0:
+				c.career.stock[id]+=1
+				drops.append(id)
 		var hero=c.army[0]
 		c.career.wounds=maxi(0,hero.max-hero.hp)
 		c.career.drain=maxi(0,hero.maxmp-hero.mp)
@@ -478,8 +492,10 @@ func draw(c):
 	foreground(c,zone(pos))
 	for tag in tags:
 		var q=tag[2]
-		c.box(tag[0]-45,tag[1],90,24,c.INK)
-		c.label(tag[0]-38,tag[1]+18,"Nv. %d  × %d"%[rank(c,q),groups[q].size()],16,c.RED)
+		var rarity=grade(q)
+		var w=146 if rarity else 94
+		c.box(tag[0]-w/2,tag[1],w,24,c.INK)
+		c.label(tag[0]-w/2+7,tag[1]+18,"Nv. %d  × %d"%[rank(c,q),groups[q].size()]+("   "+G.FOE[rarity] if rarity else ""),16,[c.RED,G.COLORS[2],c.GOLD][rarity])
 	current.signs(c)
 	if transition>0:c.draw_rect(Rect2(0,0,1360,720),Color(0.08,0.08,0.11,transition*2.8))
 	var hero=c.career.traveler()

@@ -1,5 +1,11 @@
 # Histórico de Tatical Ninjas
 
+## 0.35.0
+
+- Quatro armas e quatro armaduras novas aparecem no herói. Compare os atributos da Lâmina do bosque, Foice da maré, Clava rubra e Katana do vazio com os do seu conjunto.
+- Grupos com inimigos raros e de elite recebem indicação no mapa. Cada inimigo derrotado na campanha pode deixar equipamento após a vitória. Nível e raridade influenciam o saque.
+- Nas cinco cidades, use X ou toque em Equipamentos na loja ou no mercado para comprar e vender. A última cópia equipada fica protegida.
+
 ## 0.34.0
 
 - Armas, faixas, armaduras, botas, amuletos e anéis aparecem no herói ao equipar. Cada peça básica e rara tem um visual próprio nos dois trajes.

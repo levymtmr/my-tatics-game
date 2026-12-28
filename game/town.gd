@@ -9,6 +9,7 @@ const BUY=[6,5,12]
 const SELL=[3,2,6]
 const HOME=Rect2(1080,624,238,66)
 const BAG=Rect2(865,624,198,66)
+const TRADE=Rect2(954,58,309,65)
 var pack=preload("res://inventory.gd").new()
 var page=""
 var choice=0
@@ -26,8 +27,8 @@ func open(c,name):
 	note=""
 	region=c.expedition.zone(c.expedition.pos)
 	c.expedition.held=-1
-	if page=="bag":
-		pack.reset()
+	pack.reset()
+	if page in ["bag","shop","sell"]:
 		c.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	if c.mode=="explore":c.expedition.flush(c)
 	c.queue_redraw()
@@ -68,7 +69,7 @@ func ids(k):
 	return values
 
 func back(c):
-	if page=="bag":c.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	if page in ["bag","shop","sell"]:c.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	page=""
 	c.queue_redraw()
 
@@ -126,8 +127,13 @@ func act(c):
 	choice=mini(choice,rows(c).size()-1)
 
 func command(c,cmd):
-	if page=="bag":return pack.command(c,self,cmd)
-	if cmd in [5,7]:back(c)
+	if page=="bag" or pack.market:return pack.command(c,self,cmd)
+	if cmd==6 and page in ["shop","sell"]:
+		pack.reset()
+		pack.market=true
+		pack.tab=int(page=="sell")
+		note=""
+	elif cmd in [5,7]:back(c)
 	elif cmd==4:act(c)
 	elif cmd<4:
 		choice=posmod(choice+(-1 if cmd in [0,2] else 1),rows(c).size())
@@ -140,7 +146,8 @@ func rect(index,total):
 	return Rect2(557,145+index*72,701,62)
 
 func tap(c,p):
-	if page=="bag":return pack.tap(c,self,p)
+	if page=="bag" or pack.market:return pack.tap(c,self,p)
+	if page in ["shop","sell"] and TRADE.has_point(p):return command(c,6)
 	var total=rows(c).size()
 	for i in total:
 		if rect(i,total).has_point(p):
@@ -150,7 +157,7 @@ func tap(c,p):
 	c.queue_redraw()
 
 func draw(c):
-	if page=="bag":return pack.draw(c,self)
+	if page=="bag" or pack.market:return pack.draw(c,self)
 	var k=c.career
 	var hero=k.traveler()
 	c.draw_rect(Rect2(0,0,1360,720),Color("140e11bf"))
@@ -168,6 +175,7 @@ func draw(c):
 		c.box(236,y-14,241.0*current/maximum,12,c.JADE if j==0 else Color("79aeca"))
 	c.label(100,632,"%d moedas"%k.coins,25,c.GOLD)
 	c.label(557,105,{"shop":"Loja","sell":"Vender uma unidade","rest":"Dormitório","bag":"Mochila"}[page],30,c.GOLD)
+	if page in ["shop","sell"]:c.button(TRADE,"X   Equipamentos",false)
 	var list=rows(c)
 	for i in list.size():
 		var r=rect(i,list.size())

@@ -86,6 +86,7 @@ var bag=[0,0,0,0,0,0,0]
 var wounds=0
 const Gear=preload("res://equipment.gd")
 var equipped=[-1,-1,-1,-1,-1,-1]
+var stock=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 var drain=0
 
 func traveler():
@@ -100,11 +101,14 @@ const REGIONAL=["Ronin do Trigo","Vigia do Brejo","Colosso de Arenito","Dançari
 func load_data():
 	var cfg=ConfigFile.new()
 	if cfg.load(path)!=OK:return
-	for key in ["focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions","coins","bag","wounds","drain","address","gifts","equipped"]:set(key,cfg.get_value("jade",key,get(key)))
+	for key in ["focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions","coins","bag","wounds","drain","address","gifts","equipped","stock"]:set(key,cfg.get_value("jade",key,get(key)))
+	if stock.size()!=Gear.NAME.size():
+		stock.resize(Gear.NAME.size())
+		stock.fill(0)
 	if equipped.size()!=6:equipped=[-1,-1,-1,-1,-1,-1]
 	for slot in 6:
 		var id=equipped[slot]
-		if id not in [slot,slot+6] or not Gear.unlocked(self,id):equipped[slot]=-1
+		if id not in range(Gear.NAME.size()) or Gear.slot(id)!=slot or not Gear.unlocked(self,id):equipped[slot]=-1
 	# Old profession indices describe a different system. Keep progress and ask for a clan.
 	if not cfg.has_section_key("jade","starter") or profession not in range(4):profession=-1
 	if starter not in SHARED:starter=20
@@ -121,7 +125,7 @@ func load_data():
 
 func save():
 	var cfg=ConfigFile.new()
-	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions","coins","bag","wounds","drain","address","gifts","equipped"]:
+	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions","coins","bag","wounds","drain","address","gifts","equipped","stock"]:
 		if key!="party" or party.size()==3 or elemental:cfg.set_value("jade",key,get(key))
 	return cfg.save(path)==OK
 

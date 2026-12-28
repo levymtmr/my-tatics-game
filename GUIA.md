@@ -82,3 +82,9 @@ Abra **Meu herói → Equipamentos** ou **Mochila** na campanha. Use X ou espaç
 A coluna **Peça** mostra o bônus do item. **Variação** mostra a diferença em relação ao que você usa. Selecione a peça equipada para retirá-la. O traje serve de base para as seis peças visíveis do conjunto. Trocas preservam os PV e MP gastos e podem exigir descanso.
 
 As seis peças básicas começam na mochila. Vença 1, 3, 6, 10, 15 e 20 grupos na campanha para desbloquear, respectivamente, arma, faixa, armadura, botas, amuleto e anel raros.
+
+## Saque e comércio
+
+A cada vitória na campanha, cada inimigo derrotado tem uma chance de deixar uma das oito novas peças. A marca do grupo no mapa indica a maior raridade presente. Inimigos comuns começam com 16% de chance, raros com 42% e elites com 72%. Some 2 pontos percentuais por nível, até 95%. O nível somado ao bônus de raridade (0, 1 ou 2) libera a possibilidade de peças raras a partir de 3, épicas a partir de 6 e lendárias a partir de 9.
+
+Na loja ou no mercado, toque em **Equipamentos** ou pressione X. Alterne entre Comprar e Vender com X. Selecione a peça e confirme duas vezes com A ou pelo botão da ficha. B cancela a confirmação. O preço de venda é metade do preço de compra. O total inclui a unidade em uso. Retire a peça para vender a última cópia.

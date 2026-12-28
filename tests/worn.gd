@@ -28,7 +28,8 @@ func run():
 		var bare=await capture()
 		for slot in 6:
 			var last=bare
-			for id in [slot,slot+6]:
+			for id in range(sample.career.Gear.NAME.size()):
+				if sample.career.Gear.slot(id)!=slot:continue
 				gear[slot]=id
 				var dressed=await capture()
 				assert(dressed[0]!=bare[0] and dressed[0]!=last[0])
@@ -37,5 +38,5 @@ func run():
 				last=dressed
 			gear[slot]=-1
 			assert(await capture()==bare)
-	print("12 peças, dois trajes, caminhada, inimigo e remoção OK")
+	print("20 peças, dois trajes, caminhada, inimigo e remoção OK")
 	quit()

@@ -1860,7 +1860,18 @@ func panel():
 		box(455,197,450,343,INK)
 		if mode=="end" and result=="Vitória":
 			var outcome="Vitória · Confira seu clã" if solo<0 else "%s · Nível %d · %d vitórias solo"%[career.title(solo),career.level(solo),career.duels[solo]]
-			if expedition.encounter!=null:outcome=expedition.reward
+			if expedition.encounter!=null:
+				outcome=expedition.reward
+				if saved and expedition.drops:
+					var gear=career.Gear
+					var top=141-expedition.drops.size()*33
+					box(455,top,450,50+expedition.drops.size()*33,INK)
+					label(483,top+31,"Equipamentos encontrados",20,GOLD)
+					for j in expedition.drops.size():
+						var id=expedition.drops[j]
+						var y=top+54+j*33
+						expedition.town.pack.icon(self,id+12,Vector2(500,y),31)
+						label(528,y+7,gear.NAME[id]+"   ·   "+gear.QUALITY[gear.tier(id)],18,gear.COLORS[gear.tier(id)])
 			if custom and solo<0:outcome="Teste concluído · sem alterar a carreira"
 			label(488,309,outcome if saved else "Falha ao salvar progresso",19,BLUE)
 			if observed>=0:label(488,228,"Cópia · "+ARTS[observed],18,GOLD)
