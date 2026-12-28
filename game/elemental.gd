@@ -52,7 +52,7 @@ static func sprite(c,feet,i,height,flip=false,second=false,enemy=-1,opacity=1.0,
 	if rest_time!=null and height>=85:
 		rest_mesh(c,texture,rect,size,anchor,rest_time,skin)
 	else:
-		c.draw_texture_rect_region(texture,Rect2(-size*anchor,size),rect,Color(tint(skin),opacity))
+		c.draw_texture_rect_region(crisp(texture),Rect2(-size*anchor,size),rect,Color(tint(skin),opacity))
 	if skin<0:
 		var breath=sin(rest_time*TAU/4.5)*0.005 if rest_time!=null and height>=85 else 0.0
 		Worn.new().draw(c,feet,rect,size,anchor,flip,sheet,i,opacity,breath,strike)
@@ -62,7 +62,17 @@ static func sprite(c,feet,i,height,flip=false,second=false,enemy=-1,opacity=1.0,
 # receives the extra breeze, keeping the head and hands together.
 const ROWS=[0.0,0.24,0.42,0.66,1.0]
 const COLS=[0.0,0.34,1.0]
-static var soft={}
+# Isolate pixel sprites from the smooth filter used by shop and inventory UI.
+static var pixel_textures={}
+static func crisp(texture):
+	if texture not in pixel_textures:
+		var pixel=CanvasTexture.new()
+		pixel.diffuse_texture=texture
+		pixel.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		pixel.texture_repeat=CanvasItem.TEXTURE_REPEAT_DISABLED
+		pixel_textures[texture]=pixel
+	return pixel_textures[texture]
+
 static var triangles=PackedInt32Array()
 
 static func rest_offset(uv,t,enemy):
@@ -73,11 +83,6 @@ static func rest_offset(uv,t,enemy):
 	return Vector2(cloth*0.4,cloth+breath*(1.0-smoothstep(0.24,0.66,uv.y)))
 
 static func rest_mesh(c,texture,rect,size,anchor,t,enemy):
-	if texture not in soft:
-		var filtered=CanvasTexture.new()
-		filtered.diffuse_texture=texture
-		filtered.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
-		soft[texture]=filtered
 	if triangles.is_empty():
 		for row in ROWS.size()-1:
 			for col in COLS.size()-1:
@@ -90,7 +95,7 @@ static func rest_mesh(c,texture,rect,size,anchor,t,enemy):
 			var uv=Vector2(x,y)
 			points.append((uv-anchor)*size+rest_offset(uv,t,enemy)*size.y)
 			coords.append((rect.position+uv*rect.size)/texture.get_size())
-	RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(),triangles,points,PackedColorArray([tint(enemy)]),coords,PackedInt32Array(),PackedFloat32Array(),soft[texture].get_rid())
+	RenderingServer.canvas_item_add_triangle_array(c.get_canvas_item(),triangles,points,PackedColorArray([tint(enemy)]),coords,PackedInt32Array(),PackedFloat32Array(),crisp(texture).get_rid())
 
 # Technique IDs are independent from the art order in the four particle atlases.
 const STRIPS=[0,1,2,3,8,4,5,9,10,11,12,6,13,14,7,15]
@@ -228,7 +233,7 @@ static func walk_sprite(c,feet,t,flip,alt,enemy,z):
 	if "atmosphere" in c:c.atmosphere.body(feet,HEIGHT*z)
 	feet.y-=1.6*z*pow(cos(t*TAU),2)
 	c.draw_set_transform(feet.round(),0,Vector2(-1 if flip else 1,1))
-	c.draw_texture_rect_region(texture,Rect2(-size*Vector2(pivot,0.96),size),rect,tint(skin))
+	c.draw_texture_rect_region(crisp(texture),Rect2(-size*Vector2(pivot,0.96),size),rect,tint(skin))
 	if skin<0:Worn.new().draw(c,feet,rect,size,Vector2(pivot,0.96),flip,actor,4+frame,1.0)
 	c.draw_set_transform(Vector2.ZERO)
 

@@ -1,6 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded, blend_disabled;
-uniform sampler2D scene : hint_screen_texture, filter_linear, repeat_disable;
+uniform sampler2D scene : hint_screen_texture, filter_nearest, repeat_disable;
 uniform sampler2D air : filter_linear, repeat_disable;
 uniform sampler2D relief : filter_linear, repeat_disable;
 uniform vec2 source;

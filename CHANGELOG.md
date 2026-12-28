@@ -1,5 +1,10 @@
 # Histórico de Tatical Ninjas
 
+## 0.38.0
+
+- Herói e inimigos mantêm os contornos dos pixels ao parar, caminhar e atacar. A ampliação preserva os detalhes do rosto, das roupas e das armas.
+- A mochila, as lojas e a forja mantêm os personagens nítidos mesmo com a suavização dos ícones. A névoa e a iluminação continuam suaves no campo.
+
 ## 0.37.0
 
 - Opções ganhou três modos gráficos. Equilibrado vem ativo. Alto aumenta a resolução e as amostras da luz. Original desliga os novos efeitos.
