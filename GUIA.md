@@ -42,7 +42,7 @@ Toque no rival ou, fora da cidade, pressione A para se aproximar do mais próxim
 | Mata Rubra · Vila das Lanternas | 7 | Bordo |
 | Serra do Trono · Refúgio da Neve | 9 | Cristal |
 
-Os rivais acompanham o nível do herói. Nas duas últimas regiões, ficam pelo menos um nível acima dele. A composição varia de um a três inimigos. A vitória rende um material por oponente e o grupo desaparece. O mercado compra materiais e paga três moedas extras pelo produto da região. O mapa mostra as quantidades. Após vencer os 65 grupos, eles reaparecem numa nova expedição. Derrota ou recuo leva à cidade da região.
+Os rivais acompanham o nível do herói. O nível varia com a região e a distância da cidade. A composição varia de um a três inimigos. A vitória rende um material por oponente e o grupo desaparece. O mercado compra materiais e paga três moedas extras pelo produto da região. O mapa mostra as quantidades. Após vencer os 70 grupos, eles reaparecem numa nova expedição. Derrota ou recuo leva à cidade da região.
 
 Cada vitória concede um nível até o limite de 10. Os atributos iniciais dependem do clã. Veja os desbloqueios em **Clãs e técnicas**.
 
@@ -87,4 +87,30 @@ As seis peças básicas começam na mochila. Vença 1, 3, 6, 10, 15 e 20 grupos 
 
 A cada vitória na campanha, cada inimigo derrotado tem uma chance de deixar uma das oito novas peças. A marca do grupo no mapa indica a maior raridade presente. Inimigos comuns começam com 16% de chance, raros com 42% e elites com 72%. Some 2 pontos percentuais por nível, até 95%. O nível somado ao bônus de raridade (0, 1 ou 2) libera a possibilidade de peças raras a partir de 3, épicas a partir de 6 e lendárias a partir de 9.
 
-Na loja ou no mercado, toque em **Equipamentos** ou pressione X. Alterne entre Comprar e Vender com X. Selecione a peça e confirme duas vezes com A ou pelo botão da ficha. B cancela a confirmação. O preço de venda é metade do preço de compra. O total inclui a unidade em uso. Retire a peça para vender a última cópia.
+Na loja ou no mercado, toque em **Equipamentos** ou pressione X. Alterne entre Comprar e Vender com X. Selecione a peça e confirme duas vezes com A ou pelo botão da ficha. B cancela a confirmação. O preço de venda é metade do preço de compra mais cinco moedas por nível de reforço. O total inclui a unidade em uso. Retire a peça para vender a última cópia.
+
+## Ferreiro e reforços
+
+Em cada praça, toque no ferreiro junto à bigorna ou escolha **Destinos → Ferreiro**. X alterna entre armas e armaduras. Confira os custos e confirme duas vezes com A. B cancela. Para cada etapa, some quatro moedas por grau de raridade acima do básico.
+
+| Reforço | Materiais | Moedas base | Ganho da arma | Ganho da armadura |
+|---|---|---:|---|---|
+| +1 | 2 âmbar | 12 | +1 ataque | +4 PV |
+| +2 | 2 jade e 1 obsidiana | 26 | +1 magia | +1 defesa |
+| +3 | 2 bordo e 2 cristal | 46 | +1 ataque | +4 PV |
+
+Os ganhos se acumulam. A forja separa as cópias por nível e reforça uma unidade por vez. O herói equipa a melhor cópia do modelo escolhido. A loja vende primeiro a de menor reforço.
+
+## Chefes de zona
+
+Abra o mapa com X, escolha a região e pressione Y para marcar o chefe ou toque na coroa. A confirma o trajeto. Outros grupos podem interceptar a viagem. Os círculos escuros nos extremos indicam encontros difíceis. O marcador turquesa indica sua posição.
+
+Cada chefe garante uma peça. Ao chegar à metade da vida, recupera MP, ganha um ponto de movimento e muda de técnica.
+
+| Região | Chefe | Primeira fase | Segunda fase |
+|---|---|---|---|
+| Vale do Sol | Goro do Vale | Corte da Fornalha | Abalo de Bronze |
+| Bosque da Névoa | Mika das Brumas | Flecha da Tempestade | Plumas da Noite |
+| Passo de Pedra | Daigo de Pedra | Abalo de Bronze | Corte da Fornalha |
+| Mata Rubra | Aya do Bordo | Plumas da Noite | Lua Escarlate |
+| Serra do Trono | Rainha da Geada | Lua Escarlate | Flecha da Tempestade |

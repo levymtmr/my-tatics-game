@@ -6,6 +6,7 @@ const SERVICE=4
 const GIFT=5
 const GUIDE=6
 const LOCAL=7
+const SMITH=8
 const FRONTS=[Vector2i(5,10),Vector2i(7,7),Vector2i(10,5)]
 const CLUES=["Procure a cesta no jardim à direita, perto da árvore.","A cesta está junto ao bambuzal, no lado esquerdo da praça.","O mercador deixou uma cesta na ponta leste da rua clara.","Siga para a esquerda e procure a cesta sob os bordos.","Procure a cesta na neve, à direita do portão."]
 const STREET=-1
@@ -81,6 +82,8 @@ func open(c,id,spawn):
 	nav.fill_solid_region(nav.region,false)
 	if room==STREET:
 		targets[EXIT]=GATE
+		targets[SMITH]=Vector2i(12,9)
+		prop(Vector2i(11,8),"smith",0,155)
 		for i in 3:
 			var place=ORDER[region][i]
 			var door=FRONTS[i]
@@ -143,6 +146,7 @@ func interact(c,id):
 		else:
 			var door=FRONTS[ORDER[region].find(room)]
 			open(c,STREET,door)
+	elif id==SMITH:e.town.open(c,"forge")
 	elif id==SERVICE:e.town.open(c,PAGES[room])
 	elif id==GUIDE:
 		message=CLUES[region] if targets.has(GIFT) else "Você já recolheu a cesta. Haverá outra na próxima expedição."
@@ -203,9 +207,10 @@ func tick(c,dt):
 			else:e.dirty=true
 
 func options():
-	return [0,1,2,EXIT] if room==STREET else [SERVICE,EXIT]
+	return [0,1,2,SMITH,EXIT] if room==STREET else [SERVICE,EXIT]
 
 func caption(id):
+	if id==SMITH:return "Ferreiro"
 	if id in [GUIDE,LOCAL]:return "Conversar"
 	if id==SERVICE:return ACTIONS[room]
 	if id==EXIT:return "Sair da cidade" if room==STREET else "Voltar à rua"
@@ -243,7 +248,7 @@ func command(c,cmd):
 		choice=0
 
 func row(i):
-	return Rect2(431,191+79*i,498,67)
+	return Rect2(431,177+69*i,498,61)
 
 func tap(c,p):
 	if menu:
@@ -340,6 +345,11 @@ func draw_prop(c,q,p,hero):
 	var kind=info[0]
 	var index=info[1]
 	var width=info[2]
+	if kind=="smith":
+		var area=Rect2(p-Vector2(78,114),Vector2(156,156))
+		c.draw_texture_rect(c.expedition.town.forge.SMITH,area,false)
+		hit[SMITH]=area
+		return
 	if kind=="tree":
 		c.expedition.plant(c,c.expedition.CAMPS[region],p,0,width,0.34 if p.distance_to(hero)<141 else 1.0)
 		return

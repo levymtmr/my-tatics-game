@@ -12,7 +12,7 @@ func run():
 	b.choose()
 	b.set_process(false)
 	var e=b.expedition
-	assert(b.mode=="explore" and e.pos==e.CAMPS[0] and e.groups.size()==65)
+	assert(b.mode=="explore" and e.pos==e.CAMPS[0] and e.groups.size()==70)
 	for q in e.groups:
 		assert(e.nav.get_id_path(e.pos,q).size()>1)
 		assert(e.point(e.camera()+e.project(q))==q)
@@ -87,5 +87,5 @@ func run():
 	assert(b.mode=="arenas")
 	b.choose()
 	assert(b.mode=="select" and b.solo==6 and b.army.size()==2 and e.encounter==null)
-	print("Campanha, 65 encontros, cinco cidades, emboscada, recuo, saque, persistência e duelo OK")
+	print("Campanha, 70 encontros, cinco cidades, emboscada, recuo, saque, persistência e duelo OK")
 	quit()

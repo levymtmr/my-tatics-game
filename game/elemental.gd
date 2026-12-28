@@ -6,7 +6,9 @@ const AREA_ROWS={5:8,6:0,11:6,12:13,13:6,15:14,25:7,26:14,28:15}
 const SUITS=[preload("res://scarlet.png"),preload("res://copper.png")]
 const MAGIC=[preload("res://arcane.png"),preload("res://nature.png"),preload("res://essence.png"),preload("res://veil.png")]
 const FOES=[preload("res://enemy.png"),preload("res://foe1.png"),preload("res://foe2.png"),preload("res://foe3.png"),preload("res://foe4.png"),preload("res://foe5.png")]
-const PALETTE=[Color(1.45,1.18,0.55),Color(0.52,1.42,1.12),Color(1.4,1.05,0.66),Color(1.65,0.6,0.58),Color(0.79,1.32,1.8)]
+const PALETTE=[Color(1.45,1.18,0.55),Color(0.52,1.42,1.12),Color(1.4,1.05,0.66),Color(1.65,0.6,0.58),Color(0.79,1.32,1.8),
+ Color(0.60,1.14,1.32),Color(1.21,0.95,0.66),Color(0.72,0.82,1.17),
+ Color(1.48,1.11,0.45),Color(0.41,1.21,1.15),Color(1.4,1.08,0.72),Color(1.4,0.48,0.55),Color(0.65,0.87,1.19)]
 static func tint(enemy):
 	return PALETTE[enemy-6] if enemy>=6 else Color.WHITE
 
@@ -31,6 +33,11 @@ static func region(i,sheet=0):
 const Worn=preload("res://worn.gd")
 static func sprite(c,feet,i,height,flip=false,second=false,enemy=-1,opacity=1.0,rest_time=null,strike=false):
 	var skin=enemy
+	if skin>=14:
+		height*=1.18
+		if i!=15:
+			var top=feet-Vector2(0,height*STANCE[i]+11)
+			c.draw_colored_polygon([top+Vector2(-11,-7),top+Vector2(-5,-2),top+Vector2(0,-11),top+Vector2(5,-2),top+Vector2(11,-7),top+Vector2(8,3),top+Vector2(-8,3)],Color(c.GOLD,opacity))
 	if enemy>=6:enemy=preload("res://career.gd").REGION_ROLE[enemy-6]
 	var sheet=enemy+2 if enemy>=0 else int(second)
 	var texture=(FOES[enemy] if enemy>=0 else SUITS[sheet])
@@ -215,7 +222,7 @@ static func walk_sprite(c,feet,t,flip,alt,enemy,z):
 	var frame=walk_frame(t)
 	var texture=WALK[actor]
 	var rect=region(4+frame,actor)
-	var size=rect.size*(HEIGHT*0.98*z/rect.size.y)
+	var size=rect.size*(HEIGHT*0.98*z*(1.18 if skin>=14 else 1.0)/rect.size.y)
 	var pivot=preload("res://frames.gd").PIVOTS[actor][4+frame]
 	feet.y-=1.6*z*pow(cos(t*TAU),2)
 	c.draw_set_transform(feet.round(),0,Vector2(-1 if flip else 1,1))

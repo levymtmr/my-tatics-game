@@ -7,12 +7,11 @@ var compact=false
 const CORNERS=[Vector2(-1,1),Vector2(-1,-1),Vector2(1,-1),Vector2(1,1)]
 
 func zoom():
-	if canvas and canvas.mode=="maker":return 0.68
 	return 0.76 if compact else 1.0
 
 func project(q,z=0.0):
 	var d=(Vector2(q)-Vector2(3,3)).rotated(yaw)
-	return Vector2(680,324 if canvas.mode=="maker" else (302 if compact else 382))+Vector2((d.x-d.y)*72,(d.x+d.y)*31-z)*zoom()
+	return Vector2(680,302 if compact else 382)+Vector2((d.x-d.y)*72,(d.x+d.y)*31-z)*zoom()
 
 func ring(center,r,z):
 	var points=PackedVector2Array()

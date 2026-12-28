@@ -9,7 +9,7 @@ const LEVEL=[1,3,5,7,9]
 const COLOR=[Color("b69748"),Color("598471"),Color("957d6c"),Color("ae5d3c"),Color("675475")]
 const MENU=Rect2(1145,24,173,61)
 const MAP=Rect2(941,24,185,61)
-const CHART=Rect2(76,105,640,512)
+var atlas=preload("res://atlas_map.gd").new()
 const Room=preload("res://room.gd")
 const TEMPLATE=preload("res://room.tscn")
 var current
@@ -109,8 +109,12 @@ func build():
 			if i>=2 or j in [3,7]:foes.append(wave[(j+1)%wave.size()])
 			if i==4 and j%2==1:foes.append(wave[(j+2)%wave.size()])
 			if j%3==1:foes[0]=6+i
+			if j==5:foes=[wave[0]]
+			if j in [2,7,9]:foes[0]=11+(i+j)%3
 			groups[q]=foes
 			waters.erase(q)
+		var boss=Vector2i(8+16*i,1)
+		groups[boss]=[14+i] if i<2 else [14+i,11+i%3]
 		for spot in [Vector2i(6,14),Vector2i(9,26),Vector2i(6,50)]:
 			var q=spot+Vector2i(16*i,0)
 			groups[q]=[6+i,WAVES[i][0]] if i>0 else [6]
@@ -157,11 +161,21 @@ func flush(c):
 func active(c,q):
 	return q in groups and not c.career.vanquished.has(q)
 
+func is_boss(q):
+	return q in groups and groups[q][0]>=14
+
+func risk(q):
+	if is_boss(q):return 3
+	if q.y>=50 or q.y<=6:return 2
+	if q.y in [29,36]:return 0
+	return 1
+
 func rank(c,q):
-	return maxi(c.career.level(6)+int(zone(q)>=3),LEVEL[zone(q)])
+	var base=maxi(c.career.level(6)+int(zone(q)>=3),LEVEL[zone(q)])
+	return maxi(LEVEL[zone(q)],base+[-2,0,1,2][risk(q)])
 
 func radius(q):
-	return 2 if zone(q)>=2 else 1
+	return 1 if q.y==36 else (2 if zone(q)>=2 or is_boss(q) else 1)
 
 func near(c):
 	for q in groups:
@@ -190,6 +204,7 @@ func finish(c,won):
 		for foe in c.army:
 			if not foe.red or foe.hp>0 or foe.get("clone",false):continue
 			var id=G.drop(foe.skin,foe.lv,randi_range(0,99),randi_range(0,99),randi_range(0,1)==1)
+			if foe.skin>=14 and id<0:id=G.drop(foe.skin,foe.lv,0,randi_range(0,99),randi_range(0,1)==1)
 			if id>=0:
 				c.career.stock[id]+=1
 				drops.append(id)
@@ -290,6 +305,7 @@ func pointer(p):
 
 func toggle():
 	held=-1
+	atlas.pin=null
 	chart=not chart
 	selected=zone(pos)
 
@@ -307,7 +323,11 @@ func command(c,cmd):
 	if town.page!="":return town.command(c,cmd)
 	if district.active:return district.command(c,cmd)
 	if cmd==8:
-		if not chart and not route and alert==null:town.open(c,"bag")
+		if chart:
+			var boss=Vector2i(8+selected*16,1)
+			c.hint="" if active(c,boss) else "Chefe já derrotado nesta expedição."
+			atlas.pin=boss if active(c,boss) and atlas.pin!=boss else null
+		elif not route and alert==null:town.open(c,"bag")
 		return
 	if cmd==5 or cmd==7:
 		if chart:chart=false
@@ -317,11 +337,15 @@ func command(c,cmd):
 			c.open("home")
 		return
 	if cmd==6:
+		c.hint=""
 		toggle()
 		return
 	if chart:
-		if cmd<4:selected=posmod(selected+(-1 if cmd in [0,2] else 1),5)
-		elif cmd==4:go(c,CAMPS[selected])
+		if cmd<4:
+			atlas.pin=null
+			c.hint=""
+			selected=posmod(selected+(-1 if cmd in [0,2] else 1),5)
+		elif cmd==4:go(c,atlas.target(self))
 	elif cmd==4:
 		if not route and pos in CAMPS:return district.enter(c)
 		var target=null
@@ -337,14 +361,7 @@ func command(c,cmd):
 func tap(c,p):
 	c.queue_redraw()
 	held=-1
-	if chart:
-		if CHART.has_point(p):go(c,Vector2i((p-CHART.position)/8))
-		elif Rect2(758,523,500,66).has_point(p):go(c,CAMPS[selected])
-		elif Rect2(758,604,500,62).has_point(p):chart=false
-		else:
-			for i in 5:
-				if Rect2(758,137+i*68,500,61).has_point(p):selected=i
-		return
+	if chart:return atlas.tap(c,self,p)
 	if town.page!="":return town.tap(c,p)
 	if district.active:return district.tap(c,p)
 	if not route and alert==null:
@@ -378,39 +395,6 @@ func tap(c,p):
 			return go(c,city)
 	go(c,point(p))
 
-func draw_chart(c):
-	c.box(36,24,1288,671,c.INK)
-	c.label(76,79,"Mapa da campanha",32,c.GOLD)
-	c.label(758,76,"Cidades   ·   Materiais",25,c.GOLD)
-	for i in 5:
-		c.draw_rect(Rect2(CHART.position+Vector2(i*128,0),Vector2(128,512)),COLOR[i].darkened(0.38))
-		var r=Rect2(758,137+i*68,500,61)
-		c.plate(r,i==selected)
-		c.label(774,r.position.y+37,town.NAMES[i],20,c.PAPER)
-		c.label(979,r.position.y+37,"Nv. %d+"%LEVEL[i],17,c.GOLD)
-		c.label(1071,r.position.y+37,"%s × %d"%[LOOT[i],c.career.inventory[i]],17,c.PAPER)
-	for q in roads:c.draw_rect(Rect2(CHART.position+Vector2(q)*8,Vector2(8,8)),Color("ccab76"))
-	for q in waters:c.draw_rect(Rect2(CHART.position+Vector2(q)*8,Vector2(8,8)),Color("387487"))
-	for q in forest:c.draw_rect(Rect2(CHART.position+Vector2(q)*8,Vector2(8,8)),Color("16191350"))
-	for q in groups:
-		if active(c,q):
-			c.lozenge(chart_point(q),6,c.LACQUER)
-			c.lozenge(chart_point(q),4.5,c.RED)
-	if route:
-		var path=PackedVector2Array([chart_point(pos)])
-		for q in route:path.append(chart_point(q))
-		c.draw_polyline(path,c.PAPER,2,true)
-	for i in 5:c.lozenge(chart_point(CAMPS[i]),9,c.GOLD if selected==i else c.PAPER)
-	c.draw_arc(chart_point(pos),10,0,TAU,24,Color.WHITE,3,true)
-	c.label(76,656,"○ Você      ◆ Rivais em vermelho      ◆ Cidades na estrada central",16,c.PAPER)
-	c.label(758,115,"Grupos vencidos  %d/65    ·    Expedição %d"%[c.career.vanquished.size(),c.career.expeditions+1],18,c.PAPER)
-	c.label(758,503,c.hint if c.hint!="" else "Toque no mapa para traçar uma rota.",17,c.GOLD)
-	c.button(Rect2(758,523,500,66),"A   Caminhar até "+town.NAMES[selected],true)
-	c.button(Rect2(758,604,500,62),"B   Voltar",false)
-
-func chart_point(q):
-	return CHART.position+Vector2(q)*8+Vector2(4,4)
-
 func draw(c):
 	if district.active:
 		district.draw(c)
@@ -418,7 +402,7 @@ func draw(c):
 		return
 	if chart:
 		c.draw_rect(Rect2(0,0,1360,720),Color("130d0d"))
-		draw_chart(c)
+		atlas.draw(c,self)
 		return
 	load_room(c)
 	var offset=camera()
@@ -476,7 +460,7 @@ func draw(c):
 		elif active(c,q):
 			c.seal(p,30,c.CINNABAR)
 			c.Hero.sprite(c,p,0,90,p.x>player.x,false,groups[q][0],1.0,c.clock+q.x*0.41)
-			var y=p.y-114 if p.y>205 else p.y+8
+			var y=p.y-(146 if is_boss(q) else 114) if p.y>235 else p.y+8
 			if absf(p.x-787)<76 and y<150:y=p.y+8
 			tags.append([p.x,y,q])
 		else:
@@ -493,9 +477,12 @@ func draw(c):
 	for tag in tags:
 		var q=tag[2]
 		var rarity=grade(q)
-		var w=146 if rarity else 94
+		var title=["Fácil","Comum","Difícil","Chefe"][risk(q)]
+		if is_boss(q):title=c.Career.REGIONAL[groups[q][0]-6]
+		elif rarity:title+=" · "+G.FOE[rarity]
+		var w=104+title.length()*9
 		c.box(tag[0]-w/2,tag[1],w,24,c.INK)
-		c.label(tag[0]-w/2+7,tag[1]+18,"Nv. %d  × %d"%[rank(c,q),groups[q].size()]+("   "+G.FOE[rarity] if rarity else ""),16,[c.RED,G.COLORS[2],c.GOLD][rarity])
+		c.label(tag[0]-w/2+7,tag[1]+18,"Nv. %d  × %d"%[rank(c,q),groups[q].size()]+"   "+title,16,[c.RED,G.COLORS[2],c.GOLD][rarity])
 	current.signs(c)
 	if transition>0:c.draw_rect(Rect2(0,0,1360,720),Color(0.08,0.08,0.11,transition*2.8))
 	var hero=c.career.traveler()
@@ -504,11 +491,11 @@ func draw(c):
 	c.label(565,77,"PV   %d / %d       MP   %d / %d"%[hero.hp,hero.max,hero.mp,hero.maxmp],18,c.PAPER)
 	c.box(40,24,490,65,c.INK)
 	c.label(58,51,NAMES[zone(pos)]+"   ·   Nv. %d+    [%d, %d]"%[LEVEL[zone(pos)],current.address.x,current.address.y],21,c.GOLD)
-	c.label(58,77,"%s  Nv. %d    ·    %d, %d    ·    %d/65 grupos"%[c.career.title(6),c.career.level(6),pos.x,pos.y,c.career.vanquished.size()],16,c.PAPER)
+	c.label(58,77,"%s  Nv. %d    ·    %d, %d    ·    %d/70 grupos"%[c.career.title(6),c.career.level(6),pos.x,pos.y,c.career.vanquished.size()],16,c.PAPER)
 	c.button(MAP,"X   Mapa",false)
 	c.button(MENU,"Menu",false)
 	var msg="Setas nas bordas mudam de tela   ·   A busca um rival"
-	if pos in CAMPS:msg=town.NAMES[zone(pos)]+"   ·   Loja, mercado e dormitório"
+	if pos in CAMPS:msg=town.NAMES[zone(pos)]+"   ·   Loja, mercado, ferreiro e dormitório"
 	if route:msg="Destino  %d, %d   ·   %d casas   ·   B para parar"%[route.back().x,route.back().y,route.size()]
 	if c.hint!="":msg=c.hint
 	if not c.saved:msg="Falha ao salvar a campanha"

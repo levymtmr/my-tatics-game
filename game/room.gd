@@ -65,7 +65,7 @@ func prepare(e,id):
 	floor_mesh=assemble(ground)
 	trails=assemble(track)
 
-func add_cell(data,e,q,color,road):
+func add_cell(data,e,q,color,road,overview=false):
 	var start=data[0].size()
 	var i=e.zone(q)
 	var center=float(q in e.roads)
@@ -75,7 +75,7 @@ func add_cell(data,e,q,color,road):
 		var u=absf(fposmod(corner.x-corner.y,14)-7)/7
 		var v=absf(fposmod(corner.x+corner.y,8)-4)/4
 		var tint=color*(0.95+0.05*sin(corner.x+corner.y*0.4))
-		var screen=e.project(corner)+origin(address)
+		var screen=CENTER if overview else e.project(corner)+origin(address)
 		var t=smoothstep(0.78,1.13,maxf(absf(screen.x-680)/598,absf(screen.y-377)/255))
 		tint*=Color.WHITE.lerp(Color("8392a1"),t)
 		var rim=minf(minf(corner.x,corner.y),minf(e.SIZE.x-1-corner.x,e.SIZE.y-1-corner.y))

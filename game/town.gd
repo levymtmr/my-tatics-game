@@ -10,6 +10,7 @@ const SELL=[3,2,6]
 const HOME=Rect2(1080,624,238,66)
 const BAG=Rect2(865,624,198,66)
 const TRADE=Rect2(954,58,309,65)
+var forge=preload("res://forge.gd").new()
 var pack=preload("res://inventory.gd").new()
 var page=""
 var choice=0
@@ -28,7 +29,8 @@ func open(c,name):
 	region=c.expedition.zone(c.expedition.pos)
 	c.expedition.held=-1
 	pack.reset()
-	if page in ["bag","shop","sell"]:
+	if page=="forge":forge.reset()
+	if page in ["bag","shop","sell","forge"]:
 		c.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
 	if c.mode=="explore":c.expedition.flush(c)
 	c.queue_redraw()
@@ -69,7 +71,7 @@ func ids(k):
 	return values
 
 func back(c):
-	if page in ["bag","shop","sell"]:c.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	if page in ["bag","shop","sell","forge"]:c.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	page=""
 	c.queue_redraw()
 
@@ -127,6 +129,7 @@ func act(c):
 	choice=mini(choice,rows(c).size()-1)
 
 func command(c,cmd):
+	if page=="forge":return forge.command(c,self,cmd)
 	if page=="bag" or pack.market:return pack.command(c,self,cmd)
 	if cmd==6 and page in ["shop","sell"]:
 		pack.reset()
@@ -146,6 +149,7 @@ func rect(index,total):
 	return Rect2(557,145+index*72,701,62)
 
 func tap(c,p):
+	if page=="forge":return forge.tap(c,self,p)
 	if page=="bag" or pack.market:return pack.tap(c,self,p)
 	if page in ["shop","sell"] and TRADE.has_point(p):return command(c,6)
 	var total=rows(c).size()
@@ -157,6 +161,7 @@ func tap(c,p):
 	c.queue_redraw()
 
 func draw(c):
+	if page=="forge":return forge.draw(c,self)
 	if page=="bag" or pack.market:return pack.draw(c,self)
 	var k=c.career
 	var hero=k.traveler()

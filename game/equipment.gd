@@ -27,14 +27,14 @@ static func price(i,sell=false):
 
 # Signed trades and drops are separate from the original progression grants.
 static func count(k,i):
-	var grant=i<6 or (i<12 and k.expeditions*65+k.vanquished.size()>=NEED[i-6])
+	var grant=i<6 or (i<12 and k.expeditions*70+k.vanquished.size()>=NEED[i-6])
 	return maxi(0,int(grant)+k.stock[i])
 
 static func unlocked(k,i):
 	return count(k,i)>0
 
 static func rarity(skin):
-	return 2 if skin==5 or skin==10 else int(skin>=6)
+	return 2 if skin==5 or skin==10 or skin>=14 else int(skin>=6)
 
 # A roll per defeated enemy. Higher quality requires both level and a good roll.
 static func drop(skin,level,roll,quality,armor):
@@ -45,3 +45,27 @@ static func drop(skin,level,roll,quality,armor):
 	for n in range(1,ceiling+1):
 		if quality<[0,48,21,6][n]+grade*10+level:rank=n
 	return (16 if armor else 12)+rank
+
+# Only improved copies need storage. Always wield the best, sell the weakest.
+const FINISH=[Color("fff6de"),Color("ffad58"),Color("59edd8"),Color("dfb0ff")]
+const RECIPES=[{0:2},{1:2,2:1},{3:2,4:2}]
+const EXTRA=[[0,0,0,0,0],[1,0,0,0,0],[1,0,1,0,0],[2,0,1,0,0]]
+const ARMOR=[[0,0,0,0,0],[0,0,0,4,0],[0,1,0,4,0],[0,1,0,8,0]]
+
+static func level(k,i,selling=false):
+	var copies=k.tempered.get(i,[])
+	if copies.is_empty() or (selling and copies.size()<count(k,i)):return 0
+	return copies.min() if selling else copies.max()
+
+static func stats(k,i,lv=-1):
+	if lv<0:lv=level(k,i)
+	var result=BONUS[i].duplicate()
+	var extra=EXTRA if slot(i)==0 else ARMOR
+	for j in 5:result[j]+=extra[lv][j]
+	return result
+
+static func suffix(lv):
+	return " +%d"%lv if lv else ""
+
+static func fee(i,lv):
+	return [12,26,46][lv]+tier(i)*4

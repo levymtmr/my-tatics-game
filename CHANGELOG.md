@@ -1,5 +1,13 @@
 # Histórico de Tatical Ninjas
 
+## 0.36.0
+
+- O mapa isométrico mostra o terreno da campanha, pontes, cidades numeradas, inimigos e chefes. Escolha o destino para conferir a rota antes de caminhar.
+- Visite o ferreiro na praça das cinco cidades. Materiais e moedas reforçam uma arma ou armadura até +3, com bônus e detalhes visuais em cada etapa.
+- Cinco chefes de zona mudam de técnica na metade dos PV e garantem equipamento na vitória. Três novos tipos de rivais patrulham o mapa. As áreas perto das cidades são mais fáceis que as extremidades.
+- Os rivais avaliam flancos, alcance, perigo no terreno, alvos feridos e proteção de aliados preparando selos.
+- O criador de campos saiu do jogo. Campos antigos continuam disponíveis no Duelo Solo.
+
 ## 0.35.0
 
 - Quatro armas e quatro armaduras novas aparecem no herói. Compare os atributos da Lâmina do bosque, Foice da maré, Clava rubra e Katana do vazio com os do seu conjunto.

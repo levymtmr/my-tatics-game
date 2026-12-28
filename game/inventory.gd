@@ -55,7 +55,8 @@ func filter_rect(i):
 func trade(c,t,i):
 	var k=c.career
 	var selling=tab==1
-	var value=G.price(i,selling)
+	var lv=G.level(k,i,true) if selling else 0
+	var value=G.price(i,selling)+lv*5
 	if selling and G.count(k,i)<=int(i in k.equipped):
 		t.note="Retire a peça antes de vender."
 		return
@@ -68,15 +69,17 @@ func trade(c,t,i):
 		return
 	pending=false
 	var delta=-1 if selling else 1
+	if lv:k.tempered[i].erase(lv)
 	k.stock[i]+=delta
 	k.coins-=value*delta
 	c.saved=k.save()
 	if not c.saved:
+		if lv:k.tempered[i].append(lv)
 		k.stock[i]-=delta
 		k.coins+=value*delta
 		t.note="Falha ao salvar. Negociação cancelada."
 		return
-	t.note=("Vendeu " if selling else "Comprou ")+G.NAME[i]+" por %d moedas."%value
+	t.note=("Vendeu " if selling else "Comprou ")+G.NAME[i]+G.suffix(lv)+" por %d moedas."%value
 	index=clampi(index,0,maxi(0,items(k).size()-1))
 	c.sound.play("ok")
 
@@ -194,7 +197,9 @@ func hero(c,k):
 		if id<0:
 			frame(c,r,Color("111516"),LINE)
 			icon(c,i+12,r.get_center(),56,0.23)
-		else:tile(c,r,id+12,false)
+		else:
+			tile(c,r,id+12,false)
+			badge(c,r,G.level(k,id))
 		center(c,r.get_center().x,r.end.y+17,G.SLOT[i],15,MUTED)
 	for j in 2:
 		var v=[u.hp,u.mp][j]
@@ -211,12 +216,13 @@ func hero(c,k):
 func detail(c,t,k,id):
 	var x=1125
 	var piece=id-12
+	var lv=(0 if market and tab==0 else G.level(k,piece,market)) if piece>=0 else 0
 	var name=t.item(id) if id<7 else c.expedition.LOOT[id-7] if id<12 else G.NAME[piece]
 	var color=G.COLORS[G.tier(piece)] if id>=12 else GOLD
 	center(c,x,145,G.QUALITY[G.tier(piece)]+"   /   "+G.SLOT[G.slot(piece)] if id>=12 else "Consumível" if id<7 else "Material",20,color)
 	for j in 12:c.draw_circle(Vector2(x,235),80-6*j,Color(color,0.024))
 	icon(c,id,Vector2(x,235),139)
-	center(c,x,342,name,26,IVORY)
+	center(c,x,342,name+G.suffix(lv),24,IVORY)
 	c.draw_line(Vector2(970,362),Vector2(1280,362),LINE,1)
 	c.lozenge(Vector2(x,362),6,GOLD)
 	if id<7:
@@ -229,14 +235,16 @@ func detail(c,t,k,id):
 		center(c,x,497,"%d a %d moedas por unidade"%[4+2*(id-7),7+2*(id-7)],18,GOLD)
 	else:
 		var old=k.equipped[G.slot(piece)]
-		var worn=old==piece
-		center(c,x,398,"Em uso" if worn else "Atual   ·   "+G.NAME[old] if old>=0 else "Espaço livre",18,MUTED)
+		var worn=old==piece and not market
+		center(c,x,398,"Em uso" if worn else "Atual   ·   "+G.NAME[old]+G.suffix(G.level(k,old)) if old>=0 else "Espaço livre",18,MUTED)
 		center(c,1153,422,"Peça",15,MUTED)
 		center(c,1240,422,"Variação",15,MUTED)
+		var bonus=G.stats(k,piece,lv)
+		var previous=G.stats(k,old) if old>=0 else [0,0,0,0,0]
 		var y=444
 		for j in 5:
-			var value=G.BONUS[piece][j]
-			var diff=value-(G.BONUS[old][j] if old>=0 else 0)
+			var value=bonus[j]
+			var diff=value-previous[j]
 			if not value and not diff:continue
 			c.label(970,y,G.STAT[j],18,IVORY)
 			center(c,1153,y,"+%d"%value,18,color)
@@ -246,7 +254,7 @@ func detail(c,t,k,id):
 			var title="Comprar" if tab==0 else "Vender"
 			if pending:title="Confirmar"
 			center(c,x,523,"Na mochila   × %d"%G.count(k,piece),16,MUTED)
-			c.button(ACTION,"A   %s   ·   %d"%[title,G.price(piece,tab==1)],true)
+			c.button(ACTION,"A   %s   ·   %d"%[title,G.price(piece,tab==1)+5*lv],true)
 		elif G.unlocked(k,piece):c.button(ACTION,"A   Retirar" if worn else "A   Equipar",true)
 		else:
 			center(c,x,555,"Compre ou vença grupos",19,MUTED)
@@ -277,9 +285,17 @@ func draw(c,t):
 		var qty=k.bag[id] if id<7 else k.inventory[id-7] if id<12 else 0
 		if id>=12 and G.count(k,id-12)>1:qty=G.count(k,id-12)
 		tile(c,r,id,index==i,id>=12 and id-12 in k.equipped,not market and id>=12 and not G.unlocked(k,id-12),qty)
+		if id>=12 and not (market and tab==0):
+			badge(c,r,G.level(k,id-12,market))
 	if ids:detail(c,t,k,ids[index])
 	else:
 		center(c,1125,313,"Categoria vazia",23,GOLD)
 		center(c,1125,359,"Sem peças para vender." if market else "Visite uma loja da cidade." if tab==1 else "Vença grupos na campanha.",18,MUTED)
 	c.label(52,679,"X   Comprar / Vender" if market else "X   Filtrar      ·      E   Equipado",19,MUTED)
 	c.label(465,679,t.note if t.note else "Selecione um item para ver os detalhes.",19,GOLD if t.note else MUTED)
+
+func badge(c,r,lv):
+	if lv==0:return
+	var at=r.position+Vector2(1,1)
+	frame(c,Rect2(at,Vector2(32,23)),Color("17181c"),G.FINISH[lv])
+	center(c,at.x+16,at.y+17,"+%d"%lv,16,G.FINISH[lv])

@@ -86,6 +86,7 @@ var bag=[0,0,0,0,0,0,0]
 var wounds=0
 const Gear=preload("res://equipment.gd")
 var equipped=[-1,-1,-1,-1,-1,-1]
+var tempered={}
 var stock=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
 var drain=0
 
@@ -95,13 +96,17 @@ func traveler():
 	unit.mp=maxi(0,unit.maxmp-drain)
 	return unit
 
-const REGION_ROLE=[0,1,3,4,5]
-const REGIONAL=["Ronin do Trigo","Vigia do Brejo","Colosso de Arenito","Dançarina Oni","Lobo da Geada"]
+const BOSS=14
+const PHASES=[[0,13],[1,14],[13,0],[14,15],[15,1]]
+const REGION_ROLE=[0,1,3,4,5,0,1,3,0,2,3,4,5]
+const REGIONAL=["Ronin do Trigo","Vigia do Brejo","Colosso de Arenito","Dançarina Oni","Lobo da Geada",
+ "Caçadora da Névoa","Arqueiro do Sal","Sentinela de Ferro",
+ "Goro do Vale","Mika das Brumas","Daigo de Pedra","Aya do Bordo","Rainha da Geada"]
 
 func load_data():
 	var cfg=ConfigFile.new()
 	if cfg.load(path)!=OK:return
-	for key in ["focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions","coins","bag","wounds","drain","address","gifts","equipped","stock"]:set(key,cfg.get_value("jade",key,get(key)))
+	for key in ["focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions","coins","bag","wounds","drain","address","gifts","equipped","stock","tempered"]:set(key,cfg.get_value("jade",key,get(key)))
 	if stock.size()!=Gear.NAME.size():
 		stock.resize(Gear.NAME.size())
 		stock.fill(0)
@@ -125,7 +130,7 @@ func load_data():
 
 func save():
 	var cfg=ConfigFile.new()
-	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions","coins","bag","wounds","drain","address","gifts","equipped","stock"]:
+	for key in ["party","wins","training","clears","formations","focus","scrolls","copied","practice","duels","style","custom_name","outfit","profession","starter","trail","vanquished","inventory","expeditions","coins","bag","wounds","drain","address","gifts","equipped","stock","tempered"]:
 		if key!="party" or party.size()==3 or elemental:cfg.set_value("jade",key,get(key))
 	return cfg.save(path)==OK
 
@@ -188,7 +193,7 @@ func fighter(k,red=false,rank_enemy=1):
 			movement=row[5]
 		for id in equipped:
 			if id<0:continue
-			var bonus_stats=Gear.BONUS[id]
+			var bonus_stats=Gear.stats(self,id)
 			power+=bonus_stats[0]
 			defense+=bonus_stats[1]
 			magic+=bonus_stats[2]
@@ -208,6 +213,21 @@ func fighter(k,red=false,rank_enemy=1):
 			9:
 				hp+=2
 				power+=1
+			11:
+				movement=3
+				hp+=2
+			12:
+				reach=4
+				hp+=1
+			13:
+				defense=2
+				hp+=4
+			14,15,16,17,18:
+				hp+=10+2*(skin-BOSS)
+				reach=[1,3,1,3,3][skin-BOSS]
+				power+=2
+				mp+=6
+				defense=int(skin==16)
 			10:
 				reach=4
 				mp+=4

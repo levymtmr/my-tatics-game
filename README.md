@@ -4,7 +4,7 @@
 Em **Meu herói**, personalize o nome e escolha um dos dois trajes do Guerreiro Elemental. Os trajes compartilham o progresso no duelo e na campanha. Consulte o [guia de combate](GUIA.md) e o Compêndio animado no jogo.
 Em Opções, no início ou durante a pausa, ajuste a grade, a música e os efeitos. Os mapas preservam os destaques de movimento e ataque com a grade desligada.
 
-Em **Campanha**, explore cinco regiões e encontre 65 grupos de rivais. Abra o mapa com X, escolha uma cidade ou toque em um destino. A estrada central permite viajar entre regiões sem enfrentar inimigos. Para entrar direto em uma batalha, escolha **Duelo solo**.
+Em **Campanha**, explore cinco regiões e encontre 70 grupos de rivais. Abra o mapa com X, escolha uma cidade ou toque em um destino. A estrada central permite viajar entre regiões sem enfrentar inimigos. Para entrar direto em uma batalha, escolha **Duelo solo**.
 
 Selecione o herói pelo toque ou direcional e A. Escolha Mover, Ataque normal, Jutsus ou Respirar e guardar. B volta. Ataque normal recupera 3 MP e Respirar recupera 3 ou 6 MP. A cada nova rodada, o herói recupera mais 3 MP.
 

@@ -75,6 +75,8 @@ func stud(x,y,r,col):
 
 const HIDE=[Color("34583f"),Color("2d507d"),Color("98211f"),Color("452958")]
 const TRIM=[BRONZE,SILVER,GOLD,Color("ce96f8")]
+const G=preload("res://equipment.gd")
+var finish=0
 var style=-1
 
 func plates(width,rows,rare,boots=false):
@@ -83,6 +85,9 @@ func plates(width,rows,rare,boots=false):
 	if style>=0:
 		base=HIDE[style]
 		edge=TRIM[style]
+	if finish:
+		edge=G.FINISH[finish]
+		base=base.lerp(edge,0.16)
 	for j in rows:
 		var w=width-j*0.8
 		var y=j*9
@@ -154,6 +159,7 @@ func draw(c,feet,rect,size,anchor,flip,suit,i,opacity,breath=0.0,strike=false):
 			place(p[j]+Vector2(0,-8).rotated(deg_to_rad(row[JOINT[j]+2])),row[JOINT[j]+2])
 			plates(12,3,gear[3]==9,true)
 	if gear[2]>=0:
+		finish=G.level(c.career,gear[2])
 		style=gear[2]-16
 		var rare=gear[2]==8
 		var angle=rad_to_deg((p[3]-p[2]).angle())-90
@@ -161,11 +167,17 @@ func draw(c,feet,rect,size,anchor,flip,suit,i,opacity,breath=0.0,strike=false):
 		var width=[21,20,19,19,16,10,9,9,17,16,19,15,22,17,16,17][i]
 		place(p[3]+Vector2(0,-10-(rows-1)*9).rotated(deg_to_rad(angle)),angle)
 		plates(width,rows,rare)
+		if finish:
+			for n in finish:stud(0,-1+n*7,3,G.FINISH[finish])
 		place(p[1],row[5])
 		plates(16,2,rare)
 		poly([-19,1,-15,-12,-5,-19,7,-18,15,-12,18,0,1,5],HIDE[style] if style>=0 else Color("b47534") if rare else LEATHER)
 		poly([-18,0,-14,-11,-4,-17,7,-16,-2,-13,-9,-7,-11,1],TRIM[style] if style>=0 else GOLD if rare else BRONZE,0)
 		stud(2,-6,4,TRIM[style] if style>=0 else GOLD if rare else BRONZE)
+		if finish:
+			var gem=G.FINISH[finish]
+			poly([-10,-6,1,-18,12,-6,1,2],gem)
+			stud(1,-7,5,gem.darkened(0.33))
 	if gear[4]>=0 and i!=12:
 		place(p[2],row[2])
 		stud(0,1,9,GOLD if gear[4]==10 else BRONZE)
@@ -188,6 +200,15 @@ func draw(c,feet,rect,size,anchor,flip,suit,i,opacity,breath=0.0,strike=false):
 		place(hand,angle)
 		if gear[0]>=12:special(gear[0],sheathed)
 		else:blade(gear[0]==6,sheathed)
+		var lv=G.level(c.career,gear[0])
+		if lv:
+			var gem=G.FINISH[lv]
+			var tip=[69,77,57,75,71,87][[0,6,12,13,14,15].find(gear[0])]
+			var bend=6 if gear[0] in [12,15] else 0
+			poly([-2,19,2,19,bend,tip],gem,0)
+			poly([-15,12,0,17,15,12,9,22,0,26,-9,22],gem)
+			stud(0,19,5,gem.darkened(0.35))
+			for n in lv:stud(0,30+n*8,2.6,gem)
 	if gear[5]>=0:
 		place(p[4])
 		stud(0,0,3.6,GOLD if gear[5]==11 else SILVER)

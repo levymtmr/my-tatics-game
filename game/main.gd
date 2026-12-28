@@ -2,7 +2,7 @@ extends Node2D
 
 const GOLD=Color("f5ce88")
 const PAPER=Color("ffeed1")
-var maker=preload("res://map_maker.gd").new()
+var arenas_data=preload("res://map_arenas_data.gd").new()
 var custom=false
 var base_levels={}
 const BLUE=Color("9fdbb2")
@@ -127,22 +127,22 @@ func reset_battle():
 	spent.clear()
 	configure_field()
 	setup_rules()
-	if custom:maker.terrain(self)
+	if custom:arenas_data.terrain(self)
 	var team=career.party if solo<0 else [solo]
 	enemy_level=battle_rank(team)
 	for k in team:
 		var ally=career.traveler() if expedition.encounter!=null else career.fighter(k)
 		var saved_team=career.formations.get(stage,{})
 		ally.p=saved_team[k] if solo<0 and saved_team.keys()==career.party else zones[army.size()]
-		if custom:ally.p=maker.data.hero
+		if custom:ally.p=arenas_data.data.hero
 		army.append(ally)
 	var slots=[Vector2i(5,3),Vector2i(5,5),Vector2i(5,1),Vector2i(6,2),Vector2i(6,4)]
 	if career.mission>0:
 		slots=[Vector2i(5,3),Vector2i(5,6),Vector2i(5,0),Vector2i(7,2),Vector2i(7,4)]
 	var wave=mission_wave(stage) if solo<0 else [duel_enemy(solo)]
 	if custom:
-		slots=maker.data.foes.keys()
-		if solo<0:wave=maker.data.foes.values()
+		slots=arenas_data.data.foes.keys()
+		if solo<0:wave=arenas_data.data.foes.values()
 	for k in wave:
 		var enemy=career.fighter(k,true,enemy_level)
 		enemy.p=slots[army.size()-team.size()]
@@ -153,7 +153,7 @@ func duel_enemy(k):
 	return [0,1,2,4,3,5][career.duels[k]%6]
 
 func duel():
-	maker.catalog()
+	arenas_data.catalog()
 	open("arenas")
 
 func start_duel():
@@ -164,12 +164,11 @@ func start_duel():
 		hint="Avance na campanha para liberar este campo"
 		return
 	if choice>=5:
-		var selected_map=maker.saved_maps.get(choice-5)
+		var selected_map=arenas_data.saved_maps.get(choice-5)
 		if not selected_map or selected_map.foes.is_empty():
-			hint="Salve um mapa com inimigo no Criador de campos"
+			hint="Campo antigo indisponível"
 			return
-		maker.data=selected_map.duplicate(true)
-		maker.slot=choice-5
+		arenas_data.data=selected_map.duplicate(true)
 	else:career.mission=choice
 	custom=choice>=5
 	solo=6
@@ -195,7 +194,7 @@ func page_options():
 func page_rect(i):
 	if mode=="history":return Rect2(99+i*404,591,348,65)
 	if mode=="classes":return clan_rect(i)
-	if mode=="arenas":return maker.arena_rect(i)
+	if mode=="arenas":return arenas_data.arena_rect(i)
 	if career.elemental and mode=="studio":return Rect2(630,133+i*96,592,80)
 	if mode in ["studio","book"]:return Book.rect(mode,i)
 	if mode=="missions":
@@ -296,7 +295,7 @@ func page_draw():
 		classes_panel()
 		return
 	if mode=="arenas":
-		maker.arenas(self)
+		arenas_data.arenas(self)
 		return
 	if career.elemental and mode=="studio":
 		box(58,38,1244,645,INK)
@@ -397,7 +396,7 @@ func range_at(q,base,launch=true):
 	return maxi(1,base+(levels(q) if launch else 0)-int(submerged(q)))
 
 func throws(u):
-	return u.red and u.mp>=4 and ENEMY_SKILLS[u.kind] in LAUNCH
+	return u.red and u.mp>=4 and enemy_art(u) in LAUNCH
 
 func height_hint(q):
 	return "Nível %d · lançamento +%d · subir custa +1 por nível"%[levels(q),levels(q)]
@@ -495,6 +494,10 @@ func shock(w):
 func health(w,delta):
 	var before=w.hp
 	w.hp=clampi(w.hp+delta,0,w.max)
+	if w.red and w.skin>=Career.BOSS and before*2>w.max and w.hp>0 and w.hp*2<=w.max:
+		w.mp=w.maxmp
+		w.movement+=1
+		notify_event(w.title+" · Fase II · "+ARTS[enemy_art(w)])
 	if before>0 and w.hp==0:
 		seals.erase(army.find(w))
 		if w.red or w.get("clone",false):fallen.append([w,clock])
@@ -1011,6 +1014,58 @@ func advance_turn():
 	open("select")
 	begin()
 
+# Evaluate the same hit calculation as combat at each legal destination.
+func enemy_plan(u):
+	var origin=u.p
+	var old_skill=skill
+	var old_normal=normal
+	skill=enemy_art(u)
+	normal=u.mp<cost(skill)
+	var ranged=u.reach>=3
+	var plan={"dest":origin,"victim":null,"score":-INF}
+	for p in moves():
+		var risk=0
+		if p in fire:risk+=150 if u.hp<=2 else 24
+		if p in sparks:risk+=32
+		if p in ice:risk+=14
+		if submerged(p):risk+=9
+		for caster in seals:
+			if army[caster].red!=u.red and distance(seals[caster].at,p)<=1:risk+=65
+		var support=0
+		for ally in army:
+			if ally!=u and ally.red and ally.hp>0 and distance(p,ally.p)==1:
+				if army.find(ally) in seals:support+=18
+				elif ranged:support-=4
+		for v in army:
+			if v.red or v.hp<=0:continue
+			var gap=distance(p,v.p)
+			var score=support-risk-distance(p,origin)
+			var hidden=v.p in mist and gap>1 and u.kind!=4
+			if not hidden and gap<=range_at(p,u.reach,throws(u)):
+				u.p=p
+				var predicted=calculate(v)
+				var damage=-predicted.get(army.find(v),0)
+				score+=85+damage*5
+				if damage>=v.hp and not delayed():score+=35 if v.get("clone",false) else 450
+				if counter(u,v,-damage):score-=55 if u.hp<=2 else 23
+				if army.find(v) in seals and breaks_cast(u,v):score+=36
+				if delayed():
+					for idx in predicted:
+						if army[idx]!=v:score+=17
+					if v.root>=round_no or v.stun:score+=16
+				if ranged:score+=mini(gap,4)*5+levels(p)*3
+				if v.get("clone",false):score-=12
+				u.p=origin
+			else:
+				var steps=pursuit(p,v.p,1 if hidden else u.reach)
+				score-=steps*16+gap*2
+				if hidden:score-=gap*4
+				if v.get("clone",false):score-=9
+			if score>plan.score:plan={"dest":p,"victim":v,"score":score}
+	skill=old_skill
+	normal=old_normal
+	return plan
+
 func begin():
 	after_action=false
 	var u=army[turn]
@@ -1038,20 +1093,12 @@ func begin():
 						break
 				advance_turn()
 				return
-		var best=99999
-		var victim
-		var dest=start
-		for p in moves():
-			for v in army:
-				if v.red or v.hp<=0:continue
-				var score=pursuit(p,v.p,u.reach)*100+v.hp+distance(p,start)
-				if army.find(v) in seals and distance(p,v.p)==1:score-=50
-				if p in fire or p in sparks or danger(p):score+=30
-				if v.p in mist and distance(p,v.p)>1:score+=60
-				if score<best:
-					best=score
-					dest=p
-					victim=v
+		var plan=enemy_plan(u)
+		var victim=plan.victim
+		var dest=plan.dest
+		if not victim:
+			finish()
+			return
 		threat=[dest,victim.p]
 		queue_redraw()
 		await get_tree().create_timer(0.16 if fast else 0.35).timeout
@@ -1071,7 +1118,7 @@ func finish(v=null):
 	if u.p in sparks:shock(u)
 	var can_move=v!=null and not u.red and u.p==start
 	normal=mode=="basic" or (u.red and u.mp<4)
-	if u.red:skill=ENEMY_SKILLS[u.kind]
+	if u.red:skill=enemy_art(u)
 	if v and not normal and u.mp<cost(skill):return
 	if v and career.elemental and not normal and skill==4 and (not clone_ready() or unit(v.p)):return
 	u.guard=not v
@@ -1195,12 +1242,9 @@ func options():
 	if expedition.encounter!=null:
 		if mode=="end":return ["Continuar explorando" if result=="Vitória" else "Voltar à cidade","Menu inicial"]
 		if mode=="pause":return ["Continuar","Opções","Recuar à cidade"]
-	if custom and solo<0:
-		if mode=="pause":return ["Continuar","Opções","Voltar ao editor"]
-		if mode=="end":return ["Voltar ao editor","Menu inicial"]
 	var u=army[turn]
 	match mode:
-		"home":return ["Campanha","Clãs e técnicas","Opções","Duelo solo","Meu herói" if career.elemental else "Criar ninja","Compêndio","Criador de campos"]
+		"home":return ["Campanha","Clãs e técnicas","Opções","Duelo solo","Meu herói" if career.elemental else "Criar ninja","Compêndio"]
 		"settings":return ["Grade   ·   "+("Visível" if grid else "Oculta"),"Música   ·   "+("Ligada" if sound.music else "Desligada"),"Efeitos   ·   "+("Ligados" if sound.effects else "Desligados"),"Ritmo · "+("Rápido" if fast else "Normal"),update,"Histórico de versões","Voltar"]
 		"pause":return ["Continuar","Opções","Menu inicial"]
 		"end":return [(("Próximo duelo" if career.elemental else "Escolher ninja") if solo>=0 else "Missões") if result=="Vitória" else "Tentar novamente","Menu inicial"]
@@ -1272,9 +1316,6 @@ func back():
 	if mode=="explore":
 		expedition.command(self,5)
 		return
-	if mode=="maker":
-		maker.act(self,16)
-		return
 	if mode=="end" and fallen:return
 	if after_action and mode=="move":
 		end_action()
@@ -1305,7 +1346,7 @@ func back():
 
 func choose():
 	sound.play("ok")
-	if mode=="home" and career.elemental and (choice==1 or (choice in [0,3,6] and career.profession<0)):
+	if mode=="home" and career.elemental and (choice==1 or (choice in [0,3] and career.profession<0)):
 		class_return=-1 if choice==1 else choice
 		open("classes")
 		choice=maxi(0,career.profession)
@@ -1330,12 +1371,9 @@ func choose():
 			elif choice==3:open("duels")
 			elif choice==4:open("studio")
 			elif choice==5:open("book")
-			elif choice==6:maker.load_slot(self,maker.slot)
 		"pause","end":
 			if expedition.encounter!=null and ((mode=="end" and choice==0) or (mode=="pause" and choice==2)):
 				expedition.leave_battle(self)
-			elif custom and solo<0 and ((mode=="pause" and choice==2) or (mode=="end" and choice==0)):
-				maker.enter(self)
 			elif choice==options().size()-1:get_tree().reload_current_scene()
 			elif mode=="pause":open("select")
 			elif solo>=0 and result=="Vitória" and career.elemental:duel()
@@ -1376,6 +1414,11 @@ func choose():
 					aim("heal" if id==3 else ("spell" if (id==20 if career.elemental else choice==0) else "ultimate"))
 
 const ENEMY_SKILLS=[0,1,2,13,14,15]
+func enemy_art(u):
+	if u.skin>=Career.BOSS:
+		var pair=Career.PHASES[u.skin-Career.BOSS]
+		return pair[int(u.hp*2<=u.max)]
+	return [14,1,13][u.skin-11] if u.skin>=11 else ENEMY_SKILLS[u.kind]
 var skill=0
 
 func shared_id(k):
@@ -1440,7 +1483,7 @@ func confirm():
 			open("actions")
 		elif v:
 			if v.red:show_threat(v.p,v)
-			var detail=ARTS[ENEMY_SKILLS[v.kind]] if v.red else "Já agiu"
+			var detail=ARTS[enemy_art(v)] if v.red else "Já agiu"
 			hint="%s   %d PV   %d MP   ·   %s"%[v.title,v.hp,v.mp,detail]
 		elif cursor in fire:hint="Chamas · −2 PV no fim da rodada"
 		elif cursor in mist:hint="Névoa · bloqueia disparos sem sensor"
@@ -1467,9 +1510,6 @@ func tap(p):
 	if mode=="studio" and expedition.town.page=="bag":return expedition.town.tap(self,p)
 	if mode=="explore":
 		expedition.tap(self,p)
-		return
-	if mode=="maker":
-		maker.tap(self,p)
 		return
 	if mode=="select" and Rect2(956,25,358,58).has_point(p):
 		var slot=clampi(int((p.x-955)/58),0,5)
@@ -1550,11 +1590,6 @@ func _input(e):
 		elif e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:close_name(false)
 		return
 	if camera_input(e):return
-	if mode=="maker":
-		if (e is InputEventScreenTouch or e is InputEventMouseButton) and not e.pressed:maker.painting=false
-		if maker.painting and (e is InputEventScreenDrag or e is InputEventMouseMotion):
-			maker.paint(self,cell_at(e.position))
-			return
 	if mode=="end" and result=="Derrota" and career.elemental and clock-fell_at<0.8:return
 	if mode=="deploy" and (e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion):
 		deploy_pointer(e)
@@ -1580,9 +1615,6 @@ func _input(e):
 	if mode=="studio" and expedition.town.page=="bag":return expedition.town.command(self,cmd)
 	if mode=="explore":
 		expedition.command(self,cmd)
-		return
-	if mode=="maker":
-		maker.command(self,cmd)
 		return
 	if mode=="orient":
 		if cmd<4:turn_by(-1 if cmd in [0,2] else 1)
@@ -2159,9 +2191,6 @@ func _draw():
 	var u=army[turn]
 	var cells=moves() if mode=="move" else []
 	world.landscape()
-	if mode=="maker":
-		maker.draw(self)
-		return
 	weather()
 	for q in depth_order:
 		if q in high:world.ground(q,visual_height(q),visual_height(q))
@@ -2351,7 +2380,7 @@ func camera_rect(i):
 	return r
 
 func camera_enabled():
-	return mode in ["maker","deploy","select","move","actions","skills","orient"] or mode in AIM
+	return mode in ["deploy","select","move","actions","skills","orient"] or mode in AIM
 
 func camera_step(angle):
 	world.yaw=angle
@@ -2624,7 +2653,7 @@ func power(u,id):
 	if career.elemental and not u.red:
 		if id==3:return 6 if u.clan==1 else 4
 		return maxi(1,base+u.magic-3+int(u.clan==0))
-	if u.red:return base+int((u.lv-1)/4)
+	if u.red:return base+int((u.lv-1)/4)+int(u.skin>=Career.BOSS and u.hp*2<=u.max)
 	var mastery=career.training[u.kind]
 	if (id==career.basic(u.kind) and mastery&1) or (id==career.special(u.kind) and mastery&2):base+=2
 	return base+int((u.lv-1)/4)
@@ -2864,7 +2893,7 @@ const DEPLOY_BAR=572
 const DEPLOY_BUTTONS=["Auto","Retirar","Iniciar","Voltar"]
 
 func configure_field():
-	stage=maker.data.biome if custom else career.mission
+	stage=arenas_data.data.biome if custom else career.mission
 	zones=Fields.ZONES[stage].map(Fields.coords)
 	props.clear()
 	for code in Fields.PROPS[stage]:props[Fields.coords(code)]=Fields.PROPS[stage][code]
@@ -2875,7 +2904,7 @@ func configure_field():
 			foundations[anchor+offset]=anchor
 			props[anchor+offset]=Fields.BUILDINGS[stage][code]
 	ROCK=props.keys()
-	base_levels=maker.data.levels.duplicate() if custom else {}
+	base_levels=arenas_data.data.levels.duplicate() if custom else {}
 	if not custom:
 		for code in Fields.TERRACES[stage]:
 			for offset in Fields.BASE:base_levels[Fields.coords(code)+offset]=1
@@ -3125,8 +3154,8 @@ func deploy_hud():
 	if scout and scout.red:
 		box(940,17,393,125,INK)
 		label(959,48,"%s   ·   %d PV   %d MP"%[scout.title,scout.hp,scout.mp],21,RED)
-		label(959,82,ARTS[ENEMY_SKILLS[scout.kind]],21)
-		label(959,117,"Movimento 2   ·   Alcance %d"%range_at(scout.p,scout.reach,throws(scout)),19,GOLD)
+		label(959,82,ARTS[enemy_art(scout)],21)
+		label(959,117,"Movimento %d   ·   Alcance %d"%[scout.movement,range_at(scout.p,scout.reach,throws(scout))],19,GOLD)
 	elif selected>=0:
 		var a=career.fighter(selected)
 		box(940,17,393,125,INK)
