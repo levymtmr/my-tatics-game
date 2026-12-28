@@ -1,5 +1,11 @@
 # Histórico de Tatical Ninjas
 
+## 0.37.0
+
+- Opções ganhou três modos gráficos. Equilibrado vem ativo. Alto aumenta a resolução e as amostras da luz. Original desliga os novos efeitos.
+- Na exploração ao ar livre e nas batalhas, a luz atravessa a névoa, com reflexos de lente, partículas suaves e cores próprias de cada região.
+- O chão das batalhas ganhou profundidade nas texturas e ondulações breves nos impactos. O alcance, a altura tática e o custo de movimento permanecem iguais.
+
 ## 0.36.0
 
 - O mapa isométrico mostra o terreno da campanha, pontes, cidades numeradas, inimigos e chefes. Escolha o destino para conferir a rota antes de caminhar.

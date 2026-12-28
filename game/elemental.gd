@@ -32,6 +32,7 @@ static func region(i,sheet=0):
 
 const Worn=preload("res://worn.gd")
 static func sprite(c,feet,i,height,flip=false,second=false,enemy=-1,opacity=1.0,rest_time=null,strike=false):
+	if "atmosphere" in c:c.atmosphere.body(feet,height)
 	var skin=enemy
 	if skin>=14:
 		height*=1.18
@@ -224,6 +225,7 @@ static func walk_sprite(c,feet,t,flip,alt,enemy,z):
 	var rect=region(4+frame,actor)
 	var size=rect.size*(HEIGHT*0.98*z*(1.18 if skin>=14 else 1.0)/rect.size.y)
 	var pivot=preload("res://frames.gd").PIVOTS[actor][4+frame]
+	if "atmosphere" in c:c.atmosphere.body(feet,HEIGHT*z)
 	feet.y-=1.6*z*pow(cos(t*TAU),2)
 	c.draw_set_transform(feet.round(),0,Vector2(-1 if flip else 1,1))
 	c.draw_texture_rect_region(texture,Rect2(-size*Vector2(pivot,0.96),size),rect,tint(skin))

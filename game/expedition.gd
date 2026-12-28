@@ -482,6 +482,7 @@ func draw(c):
 		elif rarity:title+=" · "+G.FOE[rarity]
 		var w=104+title.length()*9
 		c.box(tag[0]-w/2,tag[1],w,24,c.INK)
+		c.atmosphere.shield(Rect2(tag[0]-w/2,tag[1],w,24))
 		c.label(tag[0]-w/2+7,tag[1]+18,"Nv. %d  × %d"%[rank(c,q),groups[q].size()]+"   "+title,16,[c.RED,G.COLORS[2],c.GOLD][rarity])
 	current.signs(c)
 	if transition>0:c.draw_rect(Rect2(0,0,1360,720),Color(0.08,0.08,0.11,transition*2.8))
@@ -510,6 +511,7 @@ func draw(c):
 	if town.page!="":town.draw(c)
 
 func plant(c,q,p,column,height,fade):
+	if column==0:c.atmosphere.canopy(p,height)
 	var rect=LEAVES[zone(q)*3+column]
 	var size=rect.size*minf(height/rect.size.y,height*1.4/rect.size.x)
 	var sway=0.0 if column==2 else sin(c.clock*1.8+q.x*0.6+q.y)*0.023

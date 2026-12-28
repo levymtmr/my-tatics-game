@@ -114,6 +114,7 @@ func mission_wave(m):
 	return [[0,1],[4,1,0],[3,2,4],[3,4,0],[5,3,4]][m] if career.elemental else Career.WAVES[m]
 
 func reset_battle():
+	world.impact_time=-10.0
 	wind_extra=false
 	turn_number=1
 	announced=0
@@ -442,6 +443,9 @@ func vulnerable(id,q):
 	return submerged(q) and (id in LIGHTNING or id==12)
 
 func affect_ground(id,center,r,red,steps=[]):
+	if id in [0,6,11,13,15,18,20,26]:
+		world.impact=center
+		world.impact_time=clock
 	for q in depth_order:
 		if not steps.is_empty():
 			if q not in steps:continue
@@ -1245,7 +1249,7 @@ func options():
 	var u=army[turn]
 	match mode:
 		"home":return ["Campanha","Clãs e técnicas","Opções","Duelo solo","Meu herói" if career.elemental else "Criar ninja","Compêndio"]
-		"settings":return ["Grade   ·   "+("Visível" if grid else "Oculta"),"Música   ·   "+("Ligada" if sound.music else "Desligada"),"Efeitos   ·   "+("Ligados" if sound.effects else "Desligados"),"Ritmo · "+("Rápido" if fast else "Normal"),update,"Histórico de versões","Voltar"]
+		"settings":return ["Grade   ·   "+("Visível" if grid else "Oculta"),"Música   ·   "+("Ligada" if sound.music else "Desligada"),"Efeitos   ·   "+("Ligados" if sound.effects else "Desligados"),"Ritmo · "+("Rápido" if fast else "Normal"),update,"Histórico de versões","Gráficos   ·   "+atmosphere.MODES[atmosphere.quality],"Voltar"]
 		"pause":return ["Continuar","Opções","Menu inicial"]
 		"end":return [(("Próximo duelo" if career.elemental else "Escolher ninja") if solo>=0 else "Missões") if result=="Vitória" else "Tentar novamente","Menu inicial"]
 		"actions":return ["Mover" if u.p==start else "Desfazer movimento","Ataque normal","Jutsus  ·  %d MP"%u.mp,"Respirar e guardar","Voltar"]
@@ -1265,7 +1269,7 @@ func menu_rect(i):
 		return skill_rect(i)
 	if mode in PAGES:return page_rect(i)
 	if mode=="home":return Rect2(66,213+i*68,450,63)
-	if mode=="settings":return Rect2(434,134+i*75,492,65)
+	if mode=="settings":return Rect2(434,121+i*68,492,60)
 	if mode in ["pause","settings"]:return Rect2(480,207+i*79,400,70)
 	if mode=="end":return Rect2(500,327+i*88,360,74)
 	return Rect2(58 if screen(army[turn].p).x>=680 else 982,211+i*79,320,73)
@@ -1657,6 +1661,7 @@ func _input(e):
 	elif cmd==4:confirm()
 
 func plate(r,active=false):
+	atmosphere.shield(r)
 	var p=r.position
 	var e=r.end
 	var shape=PackedVector2Array([p+Vector2(8,0),Vector2(e.x,p.y),e-Vector2(0,8),e-Vector2(8,0),Vector2(p.x,e.y),p+Vector2(0,8)])
@@ -2172,6 +2177,7 @@ var normal=false
 const MOTION=preload("res://motion.png")
 
 func _draw():
+	atmosphere.begin(self)
 	if mode=="studio" and expedition.town.page=="bag":return expedition.town.draw(self)
 	if mode=="explore":
 		expedition.draw(self)
@@ -2273,6 +2279,7 @@ func _draw():
 	for meter in meters:
 		var v=meter[0]
 		var p=meter[1]
+		atmosphere.shield(Rect2(p.x-33,p.y+12,66,16))
 		box(p.x-31,p.y+13,62,13,LACQUER)
 		box(p.x-28,p.y+15,56,4,Color("57352b"))
 		box(p.x-28,p.y+15,56.0*v.hp/v.max,4,meter[2])
@@ -2313,6 +2320,7 @@ var hit_origin
 
 const FIELD=Rect2i(-1,-1,9,9)
 
+var atmosphere=preload("res://atmosphere.gd").new()
 var settings_path="user://options.cfg"
 var sound=preload("res://soundscape.gd").new()
 var grid=false
@@ -2323,6 +2331,7 @@ var depth_order=[]
 func environment_setup():
 	var cfg=ConfigFile.new()
 	cfg.load(settings_path)
+	atmosphere.quality=clampi(cfg.get_value("game","graphics",1),0,2)
 	fast=cfg.get_value("game","fast",false)
 	grid=cfg.get_value("game","grid",false)
 	sound.music=cfg.get_value("game","music",true)
@@ -2341,11 +2350,13 @@ func settings_action():
 		5:
 			open("history")
 			return
-		6:
+		6:atmosphere.quality=(atmosphere.quality+1)%3
+		7:
 			open(previous)
 			return
 	sound.sync()
 	var cfg=ConfigFile.new()
+	cfg.set_value("game","graphics",atmosphere.quality)
 	cfg.set_value("game","grid",grid)
 	cfg.set_value("game","fast",fast)
 	cfg.set_value("game","effects",sound.effects)
@@ -2797,6 +2808,7 @@ func card_header(p,u):
 	box(p.x,p.y-110,320,4,GOLD)
 	draw_circle(p+Vector2(52,-54),42,Color("963c2c"))
 	ninja(u,Rect2(p+Vector2(4,-101),Vector2(94,94)))
+	atmosphere.shield(Rect2(p.x-7,p.y-117,334,122+options().size()*79))
 	label(p.x+108,p.y-70,"%s · Nv. %d"%[u.title,u.lv],20,GOLD)
 	label(p.x+108,p.y-42,"%d/%d PV   %d/%d MP"%[u.hp,u.max,u.mp,u.maxmp],17)
 	box(p.x+108,p.y-28,192,5,Color("45465b"))

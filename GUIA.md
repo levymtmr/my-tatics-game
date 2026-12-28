@@ -114,3 +114,9 @@ Cada chefe garante uma peça. Ao chegar à metade da vida, recupera MP, ganha um
 | Passo de Pedra | Daigo de Pedra | Abalo de Bronze | Corte da Fornalha |
 | Mata Rubra | Aya do Bordo | Plumas da Noite | Lua Escarlate |
 | Serra do Trono | Rainha da Geada | Lua Escarlate | Flecha da Tempestade |
+
+## Gráficos
+
+Em **Opções → Gráficos**, alterne entre Original, Equilibrado e Alto. A escolha fica salva no aparelho. O modo Equilibrado calcula a iluminação volumétrica em 340 × 180 com seis amostras por raio. Alto usa 510 × 270 com doze amostras. Se o aparelho aquecer ou o ritmo cair, selecione Equilibrado ou Original.
+
+A névoa, a luz e as partículas usam uma aproximação de profundidade das copas, personagens e relevos. Nas batalhas, o parallax usa o brilho da pintura para estimar a altura dos detalhes. A ondulação do chão nos impactos é visual. A Muralha de Terra continua alterando a altura real das casas.

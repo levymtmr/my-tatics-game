@@ -15,9 +15,11 @@ func run():
 	assert(is_equal_approx(b.sound.clips["combate"].get_length(),60.0))
 	assert(not b.sound.battling)
 	var initial=[b.grid,b.sound.music,b.sound.effects]
-	assert(b.options().size()==7 and "Como jogar" not in b.options())
+	var graphics=b.atmosphere.quality
+	assert(b.options().size()==6 and "Como jogar" not in b.options())
 	b.tap(b.menu_rect(2).get_center())
 	assert(b.mode=="settings")
+	b.tap(b.menu_rect(6).get_center())
 	for i in 3:b.tap(b.menu_rect(i).get_center())
 	b.back()
 	assert(b.mode=="home")
@@ -26,12 +28,14 @@ func run():
 	b=scene.instantiate()
 	b.settings_path="user://terrain-test.cfg"
 	root.add_child(b)
+	assert(b.atmosphere.quality==(graphics+1)%3)
 	assert([b.grid,b.sound.music,b.sound.effects]==[not initial[0],not initial[1],not initial[2]])
 	b.open("select")
 	assert(b.sound.battling and not b.sound.enabled_track("vale"))
 	b.back()
 	b.tap(b.menu_rect(1).get_center())
 	assert(b.mode=="settings")
+	b.tap(b.menu_rect(6).get_center())
 	for i in 3:b.tap(b.menu_rect(i).get_center())
 	b.back()
 	assert(b.mode=="pause" and b.sound.battling)

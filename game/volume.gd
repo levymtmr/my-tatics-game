@@ -150,9 +150,24 @@ func setup_ground():
 	pass_view.add_child(surface_mesh)
 
 var last_biome=-1
+var impact=Vector2i.ZERO
+var impact_time=-10.0
+var pulse=false
+var last_quality=-1
 
 func landscape():
 	if not pass_view:setup_ground()
+	var quality=canvas.atmosphere.quality
+	if last_quality!=quality:
+		last_quality=quality
+		material.set_shader_parameter("relief_strength",[0.0,0.70,1.0][quality])
+		pass_view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	var t=(canvas.clock-impact_time)/0.78
+	if pulse or (quality>0 and t<1.0):
+		pulse=quality>0 and t<1.0
+		material.set_shader_parameter("impact",Vector2(impact))
+		material.set_shader_parameter("pulse",clampf(t,0,1) if pulse else 1.0)
+		pass_view.render_target_update_mode=SubViewport.UPDATE_ONCE
 	var o=project(Vector2.ZERO)
 	var projection=Transform2D(project(Vector2.RIGHT)-o,project(Vector2.DOWN)-o,o)
 	var biome=canvas.stage if canvas.expedition.encounter!=null else -1
@@ -220,6 +235,7 @@ func scenery(item):
 		canvas.draw_set_transform(Vector2.ZERO)
 		canvas.expedition.plant(canvas,canvas.expedition.CAMPS[canvas.stage],p,0,162*s,1.0)
 		return
+	canvas.atmosphere.canopy(p,162*s)
 	var rect=preload("res://frames.gd").RECTS[15][int(id==7)]
 	var size=rect.size*(162.0/rect.size.y)
 	canvas.draw_texture_rect_region(preload("res://grove.png"),Rect2(-size*Vector2(0.5,0.96),size),rect)
